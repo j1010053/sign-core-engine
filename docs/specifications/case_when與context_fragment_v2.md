@@ -7,6 +7,10 @@
 > `function分支語意與選擇層_v1.0.md`（P69）§3.4。歷時側另有 `choose:`
 > （列舉候選、不執行），共時側無對應物。
 
+> 2026-11-22 增修：[I37](../implementation/partial-base-and-value-calls.md)為 `case` 加入
+> 必要參數尚未綁定 → 本層 base 的明確判定，並允許 Sign 值呼叫。真正錯誤與命中後失敗仍不回退。
+> `when`、各 context 的基底政策與更廣泛的統一 base 提案不因本次變更而採納。
+
 ## 封閉的 Context 型別
 
 V2 的 fragment context 是編譯器封閉型別，不開放 `.lang` 自行註冊：
@@ -64,7 +68,9 @@ case [syn.tense, syn.person, syn.number]:
 - 值的 enum domain 由同位置的 feature 推導，因此列中不用重寫完整路徑。
 - 欄位必須是目前 effective Sign 已宣告的 typed feature；重複欄位、欄數不符、
   未知欄位與值域外的值都是編譯錯誤。
-- 缺失或尚未決定的欄位不匹配常量；`_` 不讀該欄。
+- 缺值遵循 P75（擁有者 2026-09-14 確認統一）：讀取必填 typed feature 而缺值時為執行期 Error，不得落到下一列或 `base`；可選 feature（宣告帶 `?`）缺值時不匹配常量。
+- 尚未決定的多值欄位不等於單一常量；`_` 不讀該欄，因此不觸發缺值錯誤。
+- 此政策共用於 bundle、guard、Equals、Paradigm 與 stored／occurrence filler；各列 AND 仍依來源順序短路求值，未讀取的欄位不觸發缺值錯誤。
 - `case` 仍是來源序 first-match。較早列涵蓋較晚列時，編譯器發出
   `CASE_BUNDLE_BRANCH_SHADOWED` warning。
 - bundle 列一旦匹配，才執行該列結果；結果失敗是 Error，不會再嘗試下一列或

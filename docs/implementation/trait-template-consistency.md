@@ -48,6 +48,6 @@ identity schema 維持 v2；本階段有新綁定的文件使用 `reference_sema
 - `template_contract` 在一般 workspace 測試路徑執行；不以 ignored 測試或接受錯誤快照充當防線。
 - 修改 source／runtime 身分、綁定或編譯語義時，同步檢查儲存格式與 cache version。
 
-既有契約測試位於 language／changeset 的 `tests/template_contract.rs`，推導與持久化使用[可操作範例](../../tutorials/template-scopes/README.md)。測試覆蓋與未執行平台只在驗收紀錄維護；這組防線不宣稱自動證明所有未來語法擴充。
+既有契約測試位於 language／changeset 的 `tests/template_contract.rs`，CLI 與持久化使用[可操作範例](../../tutorials/template-scopes/README.md)。測試覆蓋與未執行平台只在驗收紀錄維護；這組防線不宣稱自動證明所有未來語法擴充。
 
 builder、呼叫引數開啟私有作用域、一般型別推導、執行時新實參家族、同名覆寫及細粒度成員 merge 均未增加。

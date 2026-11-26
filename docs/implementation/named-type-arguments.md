@@ -26,7 +26,7 @@
 來源 NodeId 與編譯實例 SignId 分開；來源保留具名拼寫，實例鍵使用依參數宣告順序排列的具體位置實參。
 
 驗證路徑為 parser／printer → 共用參數綁定 → 套件與成員作用域 → 特化／bound → 完整 derive → 語意及 token identity；
-另檢查來源引用追蹤、改名／reconstruct／replay、GraphStore 重開及編譯 API 的診斷。
+另檢查來源引用追蹤、改名／reconstruct／replay、GraphStore 重開及真正 CLI preview。
 沒有新增 converter 或隨機機制。未擴充一般型別推導、預設型別實參、Sign／Paradigm 自有泛型或執行時建立新家族。
 
 ## 共用實作與保存
@@ -37,7 +37,7 @@
 每個 bound 在既有特化路徑依宣告順序處理，token 的名義型別判定沿用 I35。
 
 role 宣告及 Sign application 的分隔符只在巢狀深度零處切分，避免把 `<Comp=VP>` 的等號當成外層賦值。
-編譯 API 的 ValidationReport 保留診斷碼和訊息，包含未知名稱、重複指定及錯誤實參順序。
+CLI／app preview 保留編譯驗證的診斷碼和訊息，包含未知名稱、重複指定及錯誤實參順序。
 
 `.lang`／`TraitMount.args` 保留具名來源順序；等價語法可有不同來源文字與內容雜湊，但共用相同具體型別綁定。
 來源 identity schema 維持 v2，引用欄位仍按來源位置追蹤實參值；本次不新增 `reference_semantics` 版本。

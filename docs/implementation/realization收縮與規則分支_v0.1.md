@@ -21,6 +21,10 @@
 **終局是 realization 只剩規則。** V3 已把補充形移成 Paradigm 選擇的 stored Sign；
 模板分支仍為其他尚未遷移的語序與詞位內 allomorph 案例保留。
 
+**2026-09-12 擁有者補裁**：`she`／`her` 這類詞位內替換也移交 Paradigm，
+由獨立 Sign 承擔成員身分；不再以同一 Sign 的 realization 模板替換作終局。
+這是預期行為的裁定，當前英文庫尚未遷移。可派生的音段變換仍屬 realization 規則。
+
 ### 1.1 為什麼不是新增 `block` 機制
 
 先前提案是在 realization 內新增位置類 `block`(Stump 的 PFM rule block)。**否決**:
@@ -202,7 +206,7 @@ C1/C3 免費得到,是 P93「不新增 `Expression` variant、改用既有 `DimF
 | D2 | #3 / #4 小句構式 | 去掉 `{$slot.predicate}s`,predicate 改填 D1 的產物 | 可做 |
 | D3 | #2 `EnglishCountNounForm` | 規則分支處理 `mouse`→`mice` | 可做 |
 | D4 | `EnglishPluralNP`、std:cxg 的 `PrefixNegation` / `SuffixNegation` | 三處相鄰槽補 `+` | 可做;三處皆為真缺陷,但 **B1 只抓到第一處**(見 §5 覆蓋缺口) |
-| D5 | #1 `she`/`her` | **不動**,合法的詞位內部替換 | — |
+| D5 | #1 `she`/`her` | **2026-09-12 補裁：移為獨立 Sign，由 Paradigm 選擇**；取代先前「不動」安排 | 待遷移 |
 | D6 | #5–#8 硬編 `is`/`does` | `EnglishBE`／`EnglishDO` 選 stored Sign | **V3 已完成** |
 
 **D6 的 V3 解法**不是把字串分支搬到另一個構式，而是讓 `is`／`does` 成為帶範疇的

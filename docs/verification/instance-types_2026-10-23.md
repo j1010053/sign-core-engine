@@ -1,7 +1,5 @@
 # Sign 實例型別驗證（2026-10-23–24）
 
-> 本報告保留當日工作樹的驗證結果；僅提交 I31–I36 的隔離版本另見[2026-10-26 提交驗證](discussion-scope_2026-10-26.md)。
-
 契約：[I35](../implementation/sign-instance-types.md)。執行環境：Windows／PowerShell、Asia/Taipei，`rustc 1.97.1 (8bab26f4f 2026-07-14)`、`cargo 1.97.1 (c980f4866 2026-06-30)`，離線使用既有依賴快取。
 
 ## 範圍與判準
@@ -26,7 +24,7 @@
 | 來源與語意持久化 | v3 sidecar 原 bytes 保存，編輯升級 v4 且 NodeId 不變；語意 JSON 往返保留 construction_id，缺失名義身分與未知身分被拒絕；GraphStore 重開後完整 token 相同 |
 | 真實 CLI | 執行 `conlang preview` 得到 `a u b`；用同表層的另一個 Sign 代替 DP 時，非零退出且不產生成功輸出 |
 
-主要測試檔為 [language instance_types](../../crates/language/tests/instance_types.rs)、[changeset instance_types](../../crates/changeset/tests/instance_types.rs)、[GraphStore](../../crates/persistence/tests/store_roundtrip.rs)、CLI preview（當時本機工作樹，未包含於本次範圍提交），另含 identity 相容測試及既有語意交換測試。直接 Sign 與套入 trait 的型別位置共用既有內容模型；原有 `template_contract` 與 case 測試一併回歸。
+主要測試檔為 [language instance_types](../../crates/language/tests/instance_types.rs)、[changeset instance_types](../../crates/changeset/tests/instance_types.rs)、[GraphStore](../../crates/persistence/tests/store_roundtrip.rs)、[CLI preview](../../crates/cli/tests/preview.rs)，另含 identity 相容測試及既有語意交換測試。直接 Sign 與套入 trait 的型別位置共用既有內容模型；原有 `template_contract` 與 case 測試一併回歸。
 
 ## 指令與結果
 

@@ -1,7 +1,5 @@
 # 套件 export 與限定引用驗證
 
-> 本報告保留當日工作樹的驗證結果；僅提交 I31–I36 的隔離版本另見[2026-10-26 提交驗證](discussion-scope_2026-10-26.md)。
-
 日期：2026-10-16。範圍：`sign-core-engine` 目前工作目錄，Windows／PowerShell，離線依賴快取。
 契約：[I31](../implementation/package-exports-and-qualified-names.md)。操作入口：
 [English 套件範例](../../tutorials/package-exports/README.md)。

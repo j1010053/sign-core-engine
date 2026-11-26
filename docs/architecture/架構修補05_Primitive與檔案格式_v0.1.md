@@ -178,7 +178,7 @@ Function Y [layer=Goal](t) / t.sem.concept == GO & !t.syn.has(AUX)
 
 `.` 欄位存取。
 
-> **P80 縮減(已落地)**:原另有 `[key]` slot／序數存取,與 trait 的
+> **P92 縮減(已落地)**:原另有 `[key]` slot／序數存取,與 trait 的
 > `TR[1]`、選擇器的 `<syl>[2]` 同一記法。**已自 language 域的 Path 移除**;
 > 那兩處記法本身(trait 引用的序數尾槽、Scan 的序數)不受影響。
 >
@@ -200,7 +200,7 @@ Condition := LinearTemplate            # _# / [+voice] _ / <tone>H _ <tone>H   (
 Path := Anchor ( '.' Name )*           # 欄位
 ```
 
-> **P80 縮減(已落地)**:本產生式原有 `'[' Key ']'`(slot／序數)與
+> **P92 縮減(已落地)**:本產生式原有 `'[' Key ']'`(slot／序數)與
 > `'~' TierRef`(聯結)兩種段,已移除。量測依據見修補13 §6:全庫 201 個
 > `$` 引用與所有 Def lhs **零處**用到這兩種段;`.lang` 的查找端
 > (`project(dim).get(&path)`、`FillerSnapshot::scalar`)是**字串鍵比對**,
@@ -505,19 +505,9 @@ edit    update(sign(go).syn.category, AUX)          # ①
 
 ---
 
-## 11. P 系列決策(本文件新增)
+## 11. P 系列決策入口
 
-| 編號 | 決策 |
-|---|---|
-| **P20** | **音變 DSL 為獨立可分軟體**:`dsl` crate 只知 Word,**禁止 import Sign/Trait/Language/ChangeSet**(CI 檢查);依賴方向 `changeset → language → dsl`;獨立契約 `(規則檔, 詞表) → 詞表′`;**Compiled Grammar 的 phon 側 = DSL 可直接吃的規則集**;**雙軌迴歸**(同一音變經路徑 A/B 表層須逐字相同)列為步驟 11 出口;規則兩域:phon 規則屬 dsl、syn/sem 規則屬 language,語法共用靠 language 擴充 dsl 的文法 |
-| **P21** | **IR dump = Language canonical form + progressive lowering**:採 MLIR round-trip 原則(text↔IR 恆等、無隱藏狀態、同格式跨 pass);compile 的 ①Source→②Expanded→③Resolved→④Ordered 全是合法 Language,僅 ⑤ Codegen 產出 Compiled Grammar;**canonical printer 為步驟 8 必做**(確定性:欄位序、空白、集合排序) |
-| **P22** | **條件語法擴展**:`/` 復用(環境=守衛,同一記法);**`else` 鏈 = Elsewhere Condition**(disjunctive 單趟、第一匹配勝出;與「兩條有序規則」的 feeding 語意明確區別;關閉 docs/02 §13 的 `Else:` 開放項);**tier 相對 adjacency**(模板可含 tier 引用,字串只是預設 tier);**Path 表達式**(`.` 欄位;原有的 `[key]` slot 與 `~` 聯結兩種段已由 **P80**移除,見 §3.5 附註);**三道界**:無量詞(需要時用引擎提供的具名謂詞)、無計算、無副作用必終止 |
-| **P23** | **Primitive Edit = 四原語** `insert / delete / update / move`(GumTree 先例);修補04 的 `rename/set/unset/replace` 皆為 `update` 的參數化;**`update`/`move` 保持節點身分**——D 的 diff 對齊鍵靠它,`update(sign.phon)`=同一詞音變 vs `delete+insert`=生滅,語意不同;12 個 Atomic Rewrite 全數展得開 |
-| **P24** | **引用 = Ref 屬性值,非圖邊**:origin/衍生邊/component/trait 引用一律為節點欄位裡的 Ref 值(沿單一資訊源);「改引用」= `update(field, Ref)`;**這是四原語在樹上封閉的前提**;不變量:懸空 Ref、component DAG 無環、origin 鏈無環 |
-| **P25** | **定址 = Path 文法 + 錨點相對插入**:條件與定址同一套 parser(測試 vs 定址);插入位置用 `start/end/after:/before:` **錨點**而非索引(replay 中索引會漂移,錨點不會) |
-| **P26** | **直譯器執行語意**:**決定性 ID 配發**(純序列性,如 `node_id:counter`;禁隨機/時間戳;同 ChangeSet replay N 次逐位元相同)+ **語句級交易**(一語句展開的 Vec\<Edit\> 原子套用,全成或全不動)+ **後驗證** `check_language()`(仿 `check_word` 分級回報,不 panic)+ **lazy 重編譯**(commit 標 dirty,導出前才重 compile)+ adopt 的跨節點唯讀視圖受無環約束 |
-| **P27** | **Trait Block = Block 節點法(選項 A)**:`Trait { blocks: Vec<Block> }`,`==` 是 Block 邊界而非分隔符 token;insert 可操作 Block 層或 Item 層 |
-| **P28** | **ChangeSet 產物 = Language(非 AST)+ Canonical Empty Language + 對偶性**:直譯器產物經 canonical printer 回到與輸入同格式的 Language 源文字;**必須有永遠存在的根節點**(等同 MLIR `builtin.module`),否則從空 insert 無處掛靠;**Language 源文字 ≡ 對空 Language 的一串 insert 的 ChangeSet**——兩檔案格式互為對偶、共時=已 apply 的歷時快照、建分支 = clone+apply(無需特殊 clone 機制)、**root Evolution_node 就是一份直接給定的 Language 檔** |
+P20–P28 的決策表只維護於[權威彙整 §1](架構修補彙整_05-11_v1.0.md)。本文件保留上文的推導、例子與補裁，避免重複維護決策全文。
 
 ---
 

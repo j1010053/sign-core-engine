@@ -41,14 +41,13 @@ Paradigm 的 body 固定為一個 bundle `case`：
 - selection 固定為來源序 `firstmatch`；不接受 `when`。
 - `base` 必須是最後一列，而且必須有明確的 Sign application；空白 `base:` 是
   一般 `case` 的 identity fallback，在 Paradigm 中不合法。
-- 每列結果必須直接是 Sign application。不可回傳 fragment、`$self`，也不可把另一個
+- 每列結果必須直接是具名 Sign application；值呼叫不能作為成員宣告。不可回傳 fragment、`$self`，也不可把另一個
   Paradigm 當成成員。
 - Paradigm 不擁有 `belongs`；分類仍屬於成員 Sign。
 - 所有成員必須宣告相同的 match-feature domain，且預先套用後留下完全相同的
   residual parameter interface。
 
-列中的非 `_` 值全部以 AND 比對。缺少或未決定的 feature 不匹配常量；`_` 完全不讀
-該欄。較早的列涵蓋較晚列時發出 `PARADIGM_BRANCH_SHADOWED` warning。
+列中的非 `_` 值全部以 AND 比對，依來源順序短路求值。缺值遵循 P75（擁有者 2026-09-14 確認統一）：實際讀到缺值的必填 typed feature 時報 Error，不得繼續選列；宣告帶 `?` 的可選 feature 缺值時不匹配常量。未決定的多值 feature 不匹配單一常量；`_` 完全不讀該欄，也不觸發缺值錯誤。較早的列涵蓋較晚列時發出 `PARADIGM_BRANCH_SHADOWED` warning。
 
 ## 3. Sign 是函式
 
@@ -70,6 +69,13 @@ sign left_form:
 Paradigm 也使用同一套 `SignApplication` 表面。若各分支先回傳 `left_form()`／
 `right_form()`，兩者 residual interface 都是 `value`，則 `FORM()` 回傳 partial member，
 `FORM(value: {$slot.item})` 則把參數轉送給選中的那一個成員。
+
+### 3.1 對選中的 Sign 再提供參數（I37，2026-11-22）
+
+`FORM()(value: word())`、`$slot.form(value: word())` 與 `$self(value: word())` 直接呼叫 Sign 值。
+先完成選擇，再從選中 Sign 的來源及已綁參數重建；不重新選擇外層 Paradigm，也不修改原值。
+選中 Sign 的內層 `case` 讀到未綁必要參數時跳至本層 base；真正的 P75 缺值、型別或結果錯誤仍中止。
+完整語法、共用控制流程、API 與 TP 適用邊界由 [I37](../implementation/partial-base-and-value-calls.md)維護。
 
 ## 4. 消費者寫法
 

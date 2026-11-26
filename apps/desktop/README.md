@@ -30,24 +30,8 @@ cargo check -p langcraft-desktop --locked
 第二行應能在一般 PowerShell 中直接通過；不需要把特定版本的 `link.exe` 路徑寫死進
 repo 或使用者的全域 `PATH`。
 
-一般驗證：
-
-```sh
-cargo test --workspace --locked
-cargo test --manifest-path tshiatun/Cargo.toml --workspace --locked
-pnpm --filter @langcraft/desktop typecheck
-pnpm --filter @langcraft/desktop lint
-pnpm --filter @langcraft/desktop test
-pnpm --filter @langcraft/desktop build
-cargo check -p langcraft-desktop --locked
-```
-
-WebDriver 垂直測試會以 test-only Cargo feature 與 capability 建置，不會擴大正式應用權限：
-
-```sh
-pnpm --filter @langcraft/desktop typecheck:e2e
-pnpm --filter @langcraft/desktop e2e
-```
+驗證命令與平台邊界統一見[驗證入口](../../docs/verification/README.md#commands)。
+WebDriver 使用 test-only Cargo feature 與 capability，不擴大正式應用權限。
 
 ## 疑難排解
 
@@ -91,7 +75,7 @@ corepack enable          # pnpm 版本由根 package.json 的 packageManager 決
 
 ### `cargo test --workspace` 在缺 GUI dev 套件的機器上整組失敗
 
-見 CLAUDE.md §4.1。
+見[部分驗證與覆蓋限制](../../docs/verification/README.md#commands)。
 
 ### Windows E2E 的 stack 預算
 

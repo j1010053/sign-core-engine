@@ -1,10 +1,12 @@
 # A / B 模組需求分配(v0.2)
 
-> v0.2:B1 原語集由草案升級為**三層定稿規格**(L1 資料/L2 語言/L3 理論宏),納入 Drift/SemanticBackend、Reanalyze 結構化 target、Adopt(取代 inject)、cross-layer、macro↔primitive 映射;回填 06 的 ChangeEntry op = L1∪L2。命名分層規約見 CLAUDE.md §6。A 部分不變。
+> v0.2:B1 原語集由草案升級為**三層定稿規格**(L1 資料/L2 語言/L3 理論宏),納入 Drift/SemanticBackend、Reanalyze 結構化 target、Adopt(取代 inject)、cross-layer、macro↔primitive 映射;回填 06 的 ChangeEntry op = L1∪L2。命名分層規約見[四層命名表](架構修補彙整_01-04_v1.0.md)。A 部分不變。
 
 基於 06/07(v0.1.1 修補後)重新分配造詞(A)與語法化(B)的需求。兩個結構性修補直接改寫了分配:06 的 ChangeEntry 需要一套「sign 演化原語」(→ B 的新定位),07 的 entrenchment 需要初值來源(→ A 的新職責)。
 
 ---
+
+> **歷史邊界**：本檔保留 A/B 需求推導；下方 L1/L2/L3、`ChangeOp` 與 Grammar Store 是初稿表述，已由 [P11/P15/P16](架構修補彙整_01-04_v1.0.md)取代。實作不得另建舊三層模型。
 
 ## 1. B 的重定位:從「語法化引擎」到「sign 演化原語集 + 路徑宏」
 
@@ -12,7 +14,7 @@
 
 ### B1 原語集(三層規格,定稿)
 
-命名與分層規約見 **CLAUDE.md §6**(全專案規範,凌駕本檔)。核心:操作屬哪層由**原子性/正交性**決定,不由「是不是術語」決定;名字服務讀者(L1 工程名、L2 慣例名、L3 理論術語)。**`enum ChangeOp` = L1 + L2**(小而穩、正交、原子);**L3 是資料表,非 enum variant**,加新理論只加資料。
+現行命名與分層見[四層命名表](架構修補彙整_01-04_v1.0.md)；下文是初稿的三層推導。核心:操作屬哪層由**原子性/正交性**決定,不由「是不是術語」決定;名字服務讀者(L1 工程名、L2 慣例名、L3 理論術語)。**`enum ChangeOp` = L1 + L2**(小而穩、正交、原子);**L3 是資料表,非 enum variant**,加新理論只加資料。
 
 **L1 — 純資料原語(工程名;讀者=引擎)**
 對 sign/sense/邊 的資料操作,不含語言學語意:

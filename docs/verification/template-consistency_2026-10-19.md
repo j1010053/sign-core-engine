@@ -1,7 +1,5 @@
 # Sign／trait 模板一致性驗證（2026-10-19）
 
-> 本報告保留當日工作樹的驗證結果；僅提交 I31–I36 的隔離版本另見[2026-10-26 提交驗證](discussion-scope_2026-10-26.md)。
-
 範圍：使用者授權的共用內容／作用域實作，以及「同名成員報錯、暫不覆寫」裁定。契約見 [I33](../implementation/trait-template-consistency.md)，操作入口見[成員範例](../../tutorials/template-scopes/README.md)。本報告針對當日既有未提交工作樹；不以 10-18 的測試數代替本次證據。
 
 ## 引擎與變更範圍
@@ -32,7 +30,7 @@
 | 套件封裝：既有 export 保留 | PackageResolver → PackageScope → derive | exported 接收者可公開成員，內部私有依賴可用；私有模板本身不經接收者路徑外洩 |
 | 修改與引用：專案擴充 | identity alias binding → changeset source access／rename → reconstruct／replay | `local(value: leaf())`、多層 `Receiver.Builder.leaf`、origin／components 都指回原來源。leaf 與 owner 依序更名後仍可 derive；被引用來源不可刪，失敗不改原文件；新／刪子樹保留既有 ID，單一成員 diff 只計一次 |
 | 儲存相容：有意版本化 | reference_semantics 3、凍結舊 binder、GraphStore | 舊版本 2 manifest 開啟重存逐位元相同；修改升級且不重配 ID；損壞 refs 拒絕。實際 GraphStore 重開後來源、IDs、公開 alias 與 private 拒絕仍相同 |
-| 正式操作：端到端 | CLI preview（當時本機工作樹，未包含於本次範圍提交） → app → derive | 範例 NP、NP.head、Container 得 a、a、ba；錯誤 filler／private 名稱失敗且 stdout 空；改 noun 音形後結果隨之改變 |
+| 正式操作：端到端 | [CLI preview](../../crates/cli/tests/preview.rs) → app → derive | 範例 NP、NP.head、Container 得 a、a、ba；錯誤 filler／private 名稱失敗且 stdout 空；改 noun 音形後結果隨之改變 |
 
 主要語義對照在 [language template_contract](../../crates/language/tests/template_contract.rs)，來源操作在 [changeset template_contract](../../crates/changeset/tests/template_contract.rs)。持久化測試在 [store_roundtrip](../../crates/persistence/tests/store_roundtrip.rs)。預期結果使用手寫直接 Sign、身分不變量及完整 round trip，沒有呼叫展開器產生 expected。
 

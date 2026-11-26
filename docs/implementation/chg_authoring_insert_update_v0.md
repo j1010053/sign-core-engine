@@ -244,7 +244,7 @@ constraints:                             # sign 級（語意屬 syn）
 
 | 語境 | field 是 | 文法 |
 |---|---|---|
-| Def `field = value` | 一條 **Path** | `anchor`（`.name`）*(`[key]`／`~tier` 已由 P80 移除） |
+| Def `field = value` | 一條 **Path** | `anchor`（`.name`）*(`[key]`／`~tier` 已由 P92 移除） |
 | syn/sem/prag rule `field => …` | 一個**已宣告 feature 名** | 單一 identifier |
 | phon rule `b => p` | **音韻 pattern**（非 field） | Tshiatūn 改寫式 |
 
@@ -384,4 +384,4 @@ insert／update 欄位泛化。
   `docs/verification/Step14_ChangeSetInterpreter_封板_v1.md`）。
 - Application 是 expression 內部件、非獨立 insert target；但已有 stable address／NodeId，
   可用 `.application` 原地更新並在 reconstruct／replay 中保留身分。
-- 本文為 v0 設計稿；封板前不得宣稱已實作。實作各步以測試出口收尾（CLAUDE.md §0-2）。
+- 授權面已依檔頭所列範圍實作；驗證邊界見 [Step 16 矩陣](../verification/Step16_文件契約與驗收矩陣_v1.0.md)。

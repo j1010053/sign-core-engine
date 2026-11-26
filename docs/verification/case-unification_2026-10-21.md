@@ -1,10 +1,8 @@
 # case 共用求值驗證（2026-10-21）
 
-> 本報告保留當日工作樹的驗證結果；僅提交 I31–I36 的隔離版本另見[2026-10-26 提交驗證](discussion-scope_2026-10-26.md)。
-
 對象：Windows 上 `sign-core-engine` 的現有工作目錄，包含原有未提交內容。
 契約見 [I34](../implementation/case-evaluation-unification.md)；實作前反例保存在
-原檢查報告（當時本機工作樹，未包含於本次範圍提交），未覆寫其歷史結果。
+[原檢查報告](../../../audits/2026-10-21-case-implementation/README.md)，未覆寫其歷史結果。
 
 ## 執行模型與範圍
 

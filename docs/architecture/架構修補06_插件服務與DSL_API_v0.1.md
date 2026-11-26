@@ -288,19 +288,9 @@ pub fn brackets(word: &Word) -> &[Bracket];
 
 ---
 
-## 6. P 系列決策(本文件新增)
+## 6. P 系列決策入口
 
-| 編號 | 決策 |
-|---|---|
-| **P29** | **插件 = code/data/config 三層目錄 + export 表**:std 與 plugin 同構;code=會 compile 的宣告、data=查表數值、config=啟用+export+priority+Registry 清單;Goal/Recipe 只是歷時 function layer code,非關鍵字;**export 為唯一穩定契約**(帶穩定 ID,名字僅別名;隔離內部檔案結構,ChangeSet 永不引用內部路徑);auto-discovery 無顯式 import;Priority 四層(未啟用<std<plugin<本地);同名同級衝突 warn+強制消歧(此時才用 `套件::符號`);H&K 路徑庫 = `std::grammaticalization` 的 .chg |
-| **P30** | **程式碼層服務入統一 PluginRegistry**:SemanticBackend(必後端)/ DistributionProvider(執行必後端,產物快照可入 data)/ Strategy(簡單條件式可入 code 宣告,複雜算法式後端);`.lang`/`.chg` 只存名字引用,啟動查表——資料層永不含邏輯 |
-| **P31** | **MVP 插件為編譯期靜態註冊**:受 WASM-safe 約束;執行時動態載入為 N 級,走 host 端橋接(邏輯跑 host、經介面呼叫核心),非 dlopen |
-| **P32** | **ServiceRef{kind, namespace, name, version} + resolve/execution 分離**:kind 供編譯期型別檢查;服務與 trait 同走 export 表;啟動全量 resolve(缺服務立即報錯);resolve 表 = fixture 注入點 + 可 dump 綁定表 |
-| **P33** | **core/host 同一邏輯名稱系統 + request–response 暫停恢復**:部署位置(core/host)是 resolve 細節非呼叫端語意;暫停點可序列化(存檔續跑/進度/取消);**允許語句中途暫停,commit 仍整句原子**(P26 不破) |
-| **P34** | **外部結果經 core 驗證 + History record–replay**:host 回傳為不受信任輸入,過 schema 檢查→轉 Primitive Edit→正常交易+check_language,外部服務無直寫 Language 路徑;History 存 **Evolution_node 側表**(鍵=語句序號+呼叫序;不進 Language、不進 ChangeSet 本文——意圖/事實分離);**replay 一律讀 History 不重呼叫**(非確定性隔離於首次執行;離線 replay 成立);版本檢查僅於 re-roll 時警告 |
-| **P35** | **DSL 兩層 API**:門面層 `change(src, words, start_at?, stop_before?)` 字串進出(Lexurgy 對等,獨立產品用);Word 層(parse/Decls 建構/word_empty·concat·associate·wrap/run(stage, span)/surface/render/check/brackets)供主引擎;**RunSpan 部分執行錨點用 RuleId**(改名不斷);Trace 存 notation、深查重跑;**規範化為 parse 內部職責**(呼叫者不做,防雙重轉換);Stage 為惰性標籤(語意在 language);Decls 多來源 merge 在 language 側 |
-| **P36** | **括號穿越契約**:規則執行後 morph 括號位置正確維護、`brackets()` 可查——sandhi 拆回 sign 的唯一依據;I2 升格為對外契約,配拼接→執行→拆回專測 |
-| **P37** | **雙軌迴歸三比對面**:同 `(Word, Program, Stage)` 下路徑 A/B 的 `(Word′, Diags)` 相同 + P20 §1.4 表層逐字相同;列步驟 11 出口 |
+P29–P37 的決策表只維護於[權威彙整 §1](架構修補彙整_05-11_v1.0.md)。本文件保留上文的推導、例子與補裁，避免重複維護決策全文。
 
 ---
 

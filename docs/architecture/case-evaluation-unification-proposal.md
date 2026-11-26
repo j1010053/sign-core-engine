@@ -11,7 +11,7 @@
 讓 `.lang` 中相同的 case 在直接推導、Sign application、stored filler、derived-token filler、模板套用與 Paradigm 中，遵守同一套條件和分支規則。
 
 目前已有共用 `TypedCase`、parser 和主要 Guard evaluator，但 feature 與 phon 仍有多套求值器。
-2026-10-21 檢查報告（2026-10-21 本機審核紀錄）保存三個可重現缺口：filler feature case 吞掉必填缺值、拒絕巢狀 feature case、拒絕巢狀 phon case。
+[2026-10-21 檢查報告](../../../audits/2026-10-21-case-implementation/README.md)保存三個可重現缺口：filler feature case 吞掉必填缺值、拒絕巢狀 feature case、拒絕巢狀 phon case。
 另有 guard／Equals 與 bundle 遇到結果約束失敗時的回退差異。
 
 本次涵蓋 Sign／維度 context、feature、role、phon、Paradigm 的 case，以及已支援 context 中的 when。

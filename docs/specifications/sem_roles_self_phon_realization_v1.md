@@ -127,7 +127,8 @@ TARGET_SLOT.TARGET_FEATURE = $slot.SOURCE_SLOT.syn.SOURCE_FEATURE
 - 寫入的是 occurrence-local clone，永不修改 lexical sign。完成後才凍結為
   `FillerSnapshot`，供普通 `$slot` rule 唯讀存取。
 - 第一版不傳 phon、sem、prag、category、role、slot identity 或任意結構；也不允許
-  construction 反向改寫 filler。既有 derived token 尚不接受新的 downward feature。
+  construction 永久改寫 filler。stored Sign 與 derived token 都可接受本次 occurrence 的 Syn constraint；
+  重跑 baseline 與來源不變的證據見 [M1+ 補齊紀錄](../implementation/M1plus_共時完整性_英語格位與歷時入口_v0.1.md)。
 
 因此把它稱為「傳遞 slot 訊息」只在窄義上正確：它傳遞的是**由 slot 定位、經 enum
 驗證的 Syn 純量值**，不是通用 message bus。普通 rule 中的 `$slot` 仍然只是讀取已

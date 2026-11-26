@@ -1,7 +1,5 @@
 # 具名型別實參驗證（2026-10-25）
 
-> 本報告保留當日工作樹的驗證結果；僅提交 I31–I36 的隔離版本另見[2026-10-26 提交驗證](discussion-scope_2026-10-26.md)。
-
 契約：[I36](../implementation/named-type-arguments.md)。環境：Windows／PowerShell、Asia/Taipei；
 `rustc 1.97.1 (8bab26f4f 2026-07-14)`、`cargo 1.97.1 (c980f4866 2026-06-30)`。離線使用既有依賴快取。
 
@@ -22,7 +20,7 @@
 
 主要測試為 [language](../../crates/language/tests/named_type_arguments.rs)、
 [changeset](../../crates/changeset/tests/named_type_arguments.rs)、
-[persistence](../../crates/persistence/tests/store_roundtrip.rs)、CLI（當時本機工作樹，未包含於本次範圍提交）。
+[persistence](../../crates/persistence/tests/store_roundtrip.rs)、[CLI](../../crates/cli/tests/preview.rs)。
 型別語法是專案擴充；bound、可見性、token 名義匹配、推導順序及來源身分沿用既有契約。
 
 ## 執行結果

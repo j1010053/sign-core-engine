@@ -168,10 +168,6 @@ individual sign(高優先、窄範圍)
 
 ---
 
-## 8. P 系列決策(本文件新增;權威同修補01 §4 之制度)
+## 8. P 系列決策入口
 
-| 編號 | 決策 |
-|---|---|
-| P5 | **Trait = sign 內容的 macro 展開模板**:`==` 分 block、`<名>[n]` 引用;所有 block 強制顯式寫入(全用或全不用);compile 時以最後修改版展開,compile 後 trait 對引擎不存在;trait 存宣告式資料、不存任意計算(§5 防 God 機制) |
-| P6 | **Priority 欄位粒度、compile 靜態解析**:global(最低)< trait < sign 顯式(最高);不同欄位疊加、同欄位高覆蓋低;`global trait` 無特殊本體 = 預設自動引用的最低優先 trait。*(runtime 語意由修補03/P9 修正:Priority 僅決定 compile 合併,Rule Order 不受影響)* |
-| P7 | **Priority 階梯 = Life Cycle 軸**:`Fossilize`(下移:global→trait→sign,範圍縮優先升;Lexicalization=到底)/ `Generalize`(上移:sign→trait→global;類推擴展/規則泛化/schema 化)為同軸反向搬遷宏,屬 B;統一受控本體範疇、schema、全域約束三機制(§4) |
+P5–P7 的決策表只維護於[權威彙整 §1](架構修補彙整_01-04_v1.0.md)。本文件保留上文的推導、例子與補裁，避免重複維護決策全文。

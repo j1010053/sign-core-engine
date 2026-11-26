@@ -1,4 +1,6 @@
-# 共時 `.lang` V2：FP expression、typed case 與 constraint network
+# 共時 `.lang`：FP expression 與 constraint network
+
+> 檔名保留 v2 供既有引用；分支與 callable 的後續契約以 [V3 規格](Paradigm與SignApplication_V3.md)為準。
 
 `<SynContext>`／`<SemContext>`／`<PragContext>` 與累加式 `when:` 的補充規格見
 [`case_when與context_fragment_v2.md`](case_when與context_fragment_v2.md)。
@@ -21,24 +23,13 @@ stored Sign / deep construction
 provenance；部分套用不建立另一種實體，再次填參數時從同一 Sign value 保存的 baseline
 重播 immutable fillers，原值保持不變。
 
-## 2. V1/V2 邊界
+## 2. 來源與身分格式
 
-V2 文件必須明示：
-
-```lang
-schema conlang.lang/v2
-```
-
-Step 13 期間只 frozen V1 `.lang` reader、printer 與 digest，供明示遷移；V1 不接受
-application、typed `case` 或 `constraints:`。`LanguageDocument::migrate_to_v2()` 加入 schema、
-保持既有 NodeId／address，並原子更新 source digest。後續新增的 Application、Case、
-CaseBranch、Constraint 節點由 active identity namespace 配號。混合 package 可編譯；只要
-任一 library 使用 V2，effective language 以 V2 canonical form 輸出，caller 原檔不會被
-自動改寫。
-
-這不是舊檔直接 replay 承諾：舊 `.chg`、舊 sidecar 或舊 source digest 不必直接套用到
-遷移後文件。持久變更的 base 是明示遷移後重新釘住的 V2 source／identity snapshot；
-Step 14 完成與相容性測試前，replay 介面都只視為 preview。
+現行 `.lang` 不接受 `schema conlang.lang/v2` 標頭；直接使用 FP、`case`、`when` 與 constraints。
+舊 V1 reader／migration API 已移除，identity sidecar 只接受 v2。格式證據見
+[fp_v2](../../crates/language/tests/fp_v2.rs)與[identity_sidecar](../../crates/language/tests/identity_sidecar.rs)。
+replay 的 digest 與來源身分契約統一見 [Step 14](../verification/Step14_ChangeSetInterpreter_封板_v1.md)，
+不沿用本檔初稿的「replay 僅為 preview」限制。
 
 ## 3. Slots 是 Sign parameters
 
@@ -52,10 +43,10 @@ sign Pairing:
         /{$slot.first} {$slot.second}/
 ```
 
-canonical application 使用具名參數；一個參數時可用位置 shorthand：
+canonical application 使用 `name: value` 具名參數；舊 `=` 可讀但會正規化。一個參數時可用位置 shorthand：
 
 ```lang
-Pairing(first = {$self})
+Pairing(first: {$self})
 en_3sg({$self})
 ```
 
@@ -68,105 +59,22 @@ phon input 時才拒絕尚未填入的自由變數。
 
 ## 4. Context-typed case
 
-`case<TContext>` 是 expression，context type 由位置決定。它描述「該位置允許合併的
-fragment」，不要求每個 branch 都重新回傳所在層的完整值。context type 是引擎封閉列舉：
-`SignContext`、`PhonContext`、宣告過 enum 的 Feature context，以及 Role context；`.lang`
-不能註冊新的 context type。無匹配且沒有 `base` 時，使用 case 外的 default；明寫空白
-`base:` 也代表同一個 implicit base：Sign body 保留目前 Sign、feature 保留既有值、role
-保留既有 binding，phon realization 保留 deep template。`else` 只屬於 `when`。
+現行 `case`／`when`、context type、fragment、base、命中後錯誤、巢狀分支與 frozen guard
+統一由 [V3 case／when 規格](case_when與context_fragment_v2.md)定義。
+本檔不另維護舊版分支規格與模板範例。
 
-```lang
-sign en_3sg:
-    belongs ThirdSingular
-    syn:
-        slots:
-            stem [Verb]
-    phon:
-        /{$slot.stem}+s/
-        realization:
-            case:
-                $slot.stem == [SibilantFinal]:
-                    /{$slot.stem}+es/
-                base:
-                    /{$slot.stem}+s/
-```
-
-Sign body 的 branch 有兩種合法結果：
-
-1. Sign application／`$self`：產生完整 `SignValue`。
-2. `SignContext` fragment：產生匿名 Sign body 片段，合併進目前正在建構的 Sign；不建立
-   新 Sign、不配發新的 `SignId`。
-
-完整 Sign application 後仍可增加 membership：
-
-```lang
-sign walk:
-    belongs Verb
-    phon:
-        /walk/
-    case:
-        $self.syn.number == singular && $self.syn.person == third:
-            en_3sg({$self})
-            belongs FiniteVerb
-```
-
-`SignContext` fragment 可直接寫 `belongs`、四維內容、feature／role／rule／realization，
-也可寫 trait 名。後者沿用正常 Sign 的 trait expansion 路徑，可視為匿名 trait 展開：
-
-```lang
-trait EnglishThirdPersonFragment:
-    belongs ThirdSingular
-    syn:
-        feature:
-            inflection = enum(base, third)
-            inflection = third
-    phon:
-        /walks/
-
-sign walk:
-    phon:
-        /walk/
-    case:
-        $self.syn.person == third:
-            EnglishThirdPersonFragment
-            prag:
-                licensed = yes
-```
-
-這個 branch 的結果仍是 `walk` 的同一個 Sign；trait 內容與本地 `prag` fragment 合併後，
-從未求值的 source/deep baseline 重跑 Syn→Sem→Prag。它不在已提交結果上疊加 Patch，
-因此原 `SignId`、source provenance 與未命中的 `$self` 都保持不變。
-
-trait 只能展開到 `SignContext`。`PhonContext` 只能回傳純 phon template 或完整 Sign 的
-phon projection，不能寫 trait、`belongs`、Syn/Sem/Prag。需要在 phon 位置呼叫 Sign
-函數時，必須明示完整求值後的 projection：
-
-```lang
-phon:
-    realization:
-        case:
-            $self == [FiniteVerb]:
-                /{en_3sg({$self}).phon.ret}/
-```
-
-branch 依來源序求值。只有 Unmatched 繼續；guard／Equals／bundle 命中後，
-任何結果或約束錯誤立即停止，不能繼續其他列或落入 `base`（I34）。`Base:` 可讀，
-canonical 一律輸出 `base:`；`when` 的 fallback 則仍為 `else:`。
-
-branch 結果也可再是相容 context type 的 `case`；parser／printer、validator、runtime、
-identity sidecar 與 Primitive Edit 都遞迴處理。巢狀 branch 的 enum domain、guard path、
-slot／trait reference 在 compile/edit commit 時驗證，不延到 derive 才失敗。Sign branch 的
-`belongs` 會從未求值 baseline 重新物化完整 trait contract（Def、Feature、Slot、Rule、
-Role、Realization 與 Sem types），不是只增加分類標籤。
+FP 表示保留以下身分邊界：匿名 fragment 合併不配發新 SignId；
+完整 Sign application 回傳 SignValue。實際 Stored／Applied 推導缺口
+見[共時待辦](../implementation/待辦清冊_P72-P96_v0.1.md)及[預覽邊界](../implementation/lang_preview.md#limitations)。
 
 ## 5. Binary constraint network
 
 ```lang
 constraints:
-    equal(subject.syn.number, predicate.syn.number)
-    before(subject, predicate)
-    before(predicate, object)
-    adjacent(subject, predicate)
+    equal($slot.subject.syn.number, $slot.predicate.syn.number)
+    before($slot.subject, $slot.predicate)
+    before($slot.predicate, $slot.object)
+    adjacent($slot.subject, $slot.predicate)
 ```
 
 - `equal` 要求兩端是相同 effective enum domain；值均 concrete 時必須相等。V1 `unify(a,b)` lowering 到相同 predicate。
@@ -191,10 +99,10 @@ context／rule／feature／role／Sign-case pipeline 驗證所有候選，回傳
 
 | Requirement | Runtime evidence |
 |---|---|
-| V1 source/dump 不變 | 全既有 round-trip、golden、identity tests |
+| 無 schema 標頭／舊標頭拒絕 | `fp_v2::case_syntax_parses_without_any_schema_header` 與舊標頭反例 |
 | Sign application 回傳完整 Sign | `fp_v2::sign_application_returns_a_full_typed_sign` |
 | 未飽和 Sign 可續填且 immutable | `fp_v2::unsaturated_sign_can_receive_arguments_without_becoming_another_entity` |
-| typed case default／type boundary | V2 round-trip、V1 rejection、sign/phon runtime tests |
+| typed case default／type boundary | round-trip、舊標頭拒絕、sign/phon runtime tests |
 | SignContext fragment 合併且不產生新 Sign | `fp_v2::sign_context_case_merges_anonymous_trait_fragment_into_the_same_sign` |
 | trait 只可展開到 SignContext | `fp_v2::trait_expansion_is_closed_to_sign_context` |
 | feature／role typed case | `fp_v2.rs` 的 enum-domain、role-slot 與 default/error 反例 |
@@ -207,7 +115,7 @@ context／rule／feature／role／Sign-case pipeline 驗證所有候選，回傳
 | entrenchment 極大有限權重仍維持比例／決定性 | `fp_v2::entrenchment_sampling_normalizes_finite_weights_before_they_overflow` |
 | candidate 完整求值／零候選／命中後不回退 | `runtime_sealing.rs` 的 candidate 與 hard-constraint 反例 |
 | Stored `$self` 不重播規則且保留 deep/source provenance | `runtime_sealing.rs` 的 inherited-rule 與 contextual source-baseline 反例 |
-| identity-preserving migration | `fp_v2::explicit_document_migration_preserves_existing_node_ids` |
+| identity v2 持久化／舊版拒絕 | `identity_sidecar.rs` |
 | expression identity 可由四原語定址 | `identity_sidecar.rs` 與 `primitive_edits.rs` 的 Application／Case／CaseBranch／Constraint 反例；匿名 fragment 的 items／Refs 另由 `anonymous_sign_context_fragment_items_keep_stable_identity_and_refs` 固定 |
 | English abstract/concrete migration | English count、case、copula、do-support 與 12-construction E2E |
 

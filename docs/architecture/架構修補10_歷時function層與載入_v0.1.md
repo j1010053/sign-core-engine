@@ -212,19 +212,9 @@ pub fn expand(rewrite, document, services: &ServiceContext) -> Result<Vec<Primit
 
 ---
 
-## 8. P 系列決策(本文件新增)
+## 8. P 系列決策入口
 
-| # | 決策 |
-|---|---|
-| **P47** | **層①=語句、層②③④=函數呼叫**:一律 `name(位置參數, key: value)`,**層級由名字解析決定不靠關鍵字**;呼叫是未解析層的糖,resolve 即降成四原語,`ResolvedChangeSet` 維持 primitive-only(P26/步驟14 契約不動);`.lang` sign application 具名參數一併統一為 `key: value`(舊 `=` 接受、printer 排 `:`) |
-| **P48** | **Recipe/Goal 非關鍵字,是 `code/` 檔案分工**;body 語意由既有 `case`(選一)/`when`(**所有 Matched 都執行**——P69 修訂,原記為「收集候選」)/`choose`(收集候選,P69 新增)/純序列(全跑)承載,**不新增 layer 標記**;function 可互相呼叫,**必須偵測循環**;日後若需顯式層標記,`@layer` 為選填、預設 recipe |
-| **P49** | **定義住套件 `code/*.chg`**,語法 = `function Name(參數 [約束]) [/ guard]:` + 縮排 body;參數約束沿用 slot 寫法並取代大部分 guard;**定義文件模式**(`package` 頭、無 base digest、只收 function 不收 statement) |
-| **P50** | **載入沿用 P29 auto-discovery,明確否決顯式 `import`**;可重現性由既有 `library …@ver sha256:` lock 提供(std 自動入鎖);引用走 export 穩定 ID 不碰內部路徑;MVP 編譯期靜態註冊(P31),crate 維持無檔案 IO;衝突走 priority 四層 + warn 強制消歧。**必補四缺口**:data 路徑複數化、`ExportKind::Function`、`code/` 收 `.chg`、定義文件模式 |
-| **P51** | **Recipe body 接力展開**(逐條展開並套用到暫存文件),**否決快照展開**;仍為純函數,golden 可做 |
-| **P52** | **路徑庫 = 1 個參數化 function(code) + 30–50 條路徑表(data)**,非 30–50 個 function;依 P29 code/data 判準;加新路徑 = 加 data 一行 |
-| **P53** | **`expand` 現在就加 `ServiceContext` 參數**(實作留空):外部服務(SemanticBackend)、暫停恢復(P33)、History record–replay(P34)的統一接點;避免日後一次改 12 個簽名 |
-| **P55** | **`.chg` 表面語法收斂**:①**語句標記 `statement N:` → `#N:`**(`#` 讀作編號,去除每筆交易的冗詞);②**註解統一為 `/* … */`**——`.qy` 與 `.lang` 早已如此(擁有者 2026-07-12 定案,因 **`#` 在 `.qy` 被詞界 D19 佔用**),只有 `.chg` 用 `#` 當註解,三者不一致;改註解後 `#` 正好空出來當標記。序號**必須保留**(P34 History 側表以「語句序號+呼叫序」為鍵)。舊形 `statement N:` 仍接受、dump 一律排新形(非 canonical 正規化為不動點,同 P47 對 `.lang` 具名參數的作法)。動到步驟 14 已封板的表面語法,但**契約語意零改變**(交易邊界、三道 digest、primitive-only 全不動) |
-| **P54** | **sign 增 `components` metadata**(至少兩個 `sign(x)`,逗號分隔):兌現《修補05》§4.3 對 `fuse` 的「component 引用」要求。與 `origin` **職責不同**——`origin` 是**單一**來源(衍生自誰,split/adopt 用),`components` 是**線性組合的各成分**(au = à + le)。缺它時 `fuse(a,b)` 與 `fuse(a,c)` 產出相同(第二成分只驗證存在就丟掉);驗證拒絕少於兩個成分(單一來源請用 `origin`) |
+P47–P55 的決策表只維護於[權威彙整 §1](架構修補彙整_05-11_v1.0.md)。本文件保留上文的推導、例子與補裁，避免重複維護決策全文。
 
 ---
 

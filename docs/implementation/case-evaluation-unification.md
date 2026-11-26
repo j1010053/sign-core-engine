@@ -5,6 +5,9 @@
 語言契約仍以 [case／when 規格](../specifications/case_when與context_fragment_v2.md)與
 [Paradigm 規格](../specifications/Paradigm與SignApplication_V3.md)為準。
 
+後續修訂：[I37](partial-base-and-value-calls.md)於 2026-11-22 區分未綁必要參數與真正錯誤；
+前者直接進入該層 base。下文仍記錄 I34 當時保留的政策，不將後續範圍追溯為 I34 已實作。
+
 ## 共用邊界
 
 `crates/language/src/case_eval.rs` 是執行期唯一的分支控制核心，負責 first-match、巢狀 case、

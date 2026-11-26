@@ -326,9 +326,6 @@ Deep → Surface
 
 ---
 
-# 十、P 系列決策(本文件新增)
+# 十、P 系列決策入口
 
-| 編號 | 決策 |
-|---|---|
-| P8 | **Compiled Grammar(Grammar Store 更名 + 責任分離)**:語言知識住 Global/Trait/Sign(Grammar Source);Compiled Grammar = compile 後供引擎執行的共時文法表示(Builder 編譯產物,非語言模型),僅負責 rule lookup / layer dispatch / stage dispatch / rule execution,不得保存 Trait/Priority/compile metadata;Engine 只讀 Compiled Grammar。Trait 查詢索引為 Compile Artifact(IDE/搜尋用),不得影響語意。**修訂 P2 的表述**:「節點第二儲存」= Grammar Source(Global/Trait/Sign),其編譯結果才是引擎所見 |
-| P9 | **Definition/Rule 二分 + Rule Order 與 Priority 完全分離**:Definition 用 `=`(描述語言知識,無執行順序,compile 依欄位 Merge Strategy 合併);Rule 用 `=>`(狀態轉換,一律依書寫順序執行,不因 trait/priority 改變,phon/syn/sem 皆然);Trait Priority 僅決定 compile 時多 trait block 進入同一 sign 的合併順序,不參與 runtime,compile 後消失。**修正 P6 的 runtime 語意** |
+P8–P9 的決策表只維護於[權威彙整 §1](架構修補彙整_01-04_v1.0.md)。本文件保留上文的推導、例子與補裁，避免重複維護決策全文。

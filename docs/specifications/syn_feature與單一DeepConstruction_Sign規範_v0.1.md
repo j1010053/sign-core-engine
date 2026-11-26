@@ -2,7 +2,7 @@
 
 > 狀態：已實作。parser、effective-sign validation、runtime、`std` 與
 > `natural:en-standard` 已依此契約遷移；可執行證據見
-> `tests/sem_roles_realization.rs` 與 `tests/library_cxg_english.rs`。
+> [語義角色與實現測試](../../crates/language/tests/sem_roles_realization.rs)與[英語庫測試](../../crates/language/tests/library_cxg_english.rs)。
 >
 > 本文件補充《14_共時lang語法與資料貼合度》與《16_lib_std_cxg與標準英語參考庫》。若既有文件把未宣告的 `syn` path 當成可自由寫入欄位，或把同一 deep construction 的表層變體建成不同 construction sign，以本文件為準。
 
@@ -11,7 +11,7 @@
 1. **資料欄位必須先有型別宣告，才能保存或產生值。** `syn:` 與 `sem:` 的 `feature:` 都必須宣告為有限 `enum`。
 2. `feature:` 是與 `slots:` 同級的語法容器，不是 runtime path 的一部分。宣告為 `syn.feature:number` 的欄位，規則仍以 `syn.number` 或 `$slot.subject.syn.number` 讀取。
 3. feature 宣告衝突沿用普通 `=` Definition 的同一套 priority resolution；不得另設 feature 專用優先規則，也不得合併兩個 enum domain。
-4. **一個 deep construction 由一個穩定的 `sign` 表示。** 因環境、filler feature、語言 profile 或 allomorphy 而不同的表層實現，必須由該 sign 內的條件規則導出，不得只因表層不同而複製 construction sign。
+4. **一個 deep construction 由一個穩定的 `sign` 表示。** 可由規則派生的環境、filler feature 或 profile 表層差異，由該 sign 內的條件規則導出；補充形的獨立 stored Sign 依 [V3 Paradigm](Paradigm與SignApplication_V3.md)處理，不得只因表層不同而複製 construction sign。
 5. `std` 的 `.lang` 可以用 trait 宣告抽象本體、feature schema、slot schema 或可重用規則片段；但凡是可實例化／可套用的 construction export，必須以 sign 承載 deep construction 身分，再由其規則導出 surface。
 6. trait membership 與 enum feature value 是不同機制。類別使用 `belongs`／`== [Trait]`；有限資料值使用 `feature:`／`== value`。
 
@@ -36,15 +36,7 @@ sign dog:
             person = third
 ```
 
-同一個 `feature:` 容器容納三種 item：
-
-```text
-NAME = enum(VALUE, VALUE, ...)   # schema declaration
-NAME = VALUE                    # value constraint/assignment
-NAME => EXPRESSION              # rule-produced value
-```
-
-辨識依 RHS 的 AST 型別完成，不以命名慣例猜測。
+feature 宣告、賦值與規則的三種語法統一見[feature 語法 §1](sem_roles_self_phon_realization_v1.md)。
 
 ### 2.2 「先宣告」的精確語意
 
@@ -70,7 +62,7 @@ NAME => EXPRESSION              # rule-produced value
 - 對 feature path 寫入結構值、任意字串或未宣告 enum member；
 - 將 feature declaration 當成 runtime Patch 變更。
 
-宣告只規定「此欄位可存在及其值域」，不等於每個部分描述都必須立即給值。缺值不是隱含的 `?` enum member；匹配時依規則契約成為 `Unmatched`，要求完整值的 construction validation 則應報 error。
+宣告只規定「此欄位可存在及其值域」，不等於每個部分描述都必須立即給值。缺值不是隱含的 `?` enum member；讀取時的必填／可選政策以 [P75](feature缺席語意與optional標記_v1.0.md)為準。
 
 ### 2.3 enum 不可變式
 
@@ -183,22 +175,8 @@ Deep construction 是一個 conventional form–meaning pairing，其穩定身�
 - 從 deep state 選擇 surface realization 的 Rule／Then／Else；
 - provenance、來源 package 與原 `.lang` 行號。
 
-推導順序固定為：
-
-```text
-解析同一 deep construction sign
-  -> context-free 評估 filler，建立 frozen probe
-  -> 原子解析 construction 的 slot_features constraints
-  -> stored sign 從 effective base、derived token 從 deep baseline 重跑 Syn→Sem→Prag
-  -> 重選 filler occurrence realization
-  -> 凍結 FillerSnapshot
-  -> 組合含 phon/syn/sem/prag 的 DerivedToken
-  -> 執行 construction/token rules
-  -> 依 finalized token 選擇 construction realization branch
-  -> phon runtime 導出 surface
-```
-
-surface 是衍生結果，不回寫成另一個 construction sign。
+完整推導順序統一見[sem roles／realization 規格](sem_roles_self_phon_realization_v1.md)；
+本節只維護 deep identity 的判準。
 
 ### 6.2 哪些差異仍屬同一 sign
 
@@ -285,5 +263,5 @@ Grambank trait 可以表達類型學觀察並授權某個 deep construction cons
 - 不新增 `class=` 作 category 的平行資料欄位。
 - 不以 `form:`／`meaning:` 重包裝既有 `phon+syn`／`sem+prag`。
 - 不把 `recipe`／`goal` 當成共時 `.lang` 關鍵字；它們仍是歷時 function 的分層 code 名稱。
-- 不以 `?` 充當 enum member。feature optionality／underspecification若要成為一等型別，另案定義。
+- 不以 `?` 充當 enum member；宣告尾綴 `?` 已由 [P75](feature缺席語意與optional標記_v1.0.md)定義。
 - 不因本文件直接新增 `where`、`order`、`when` 或 Grambank 專屬關鍵字。

@@ -1,7 +1,5 @@
 # 巢狀宣告與型別參數傳遞驗證
 
-> 本報告保留當日工作樹的驗證結果；僅提交 I31–I36 的隔離版本另見[2026-10-26 提交驗證](discussion-scope_2026-10-26.md)。
-
 日期：2026-10-18。環境：Windows／PowerShell，既有離線 Cargo／npm 依賴。本次驗證工作目錄含先前未提交內容；未排除 desktop crate，未修改相鄰 `lang-preview`。
 
 契約與限制集中於 [I32](../implementation/nested-types-and-specialization.md)。可操作的來源見 [phrases.lang](../../tutorials/nested-types/phrases.lang)。
@@ -34,8 +32,8 @@
 | 來源編輯與歷史身分 | [identity](../../crates/language/src/identity.rs)、changeset edit／reconstruct／diff | [changeset nested_types](../../crates/changeset/tests/nested_types.rs)：來源 path selector、更名、插入／刪除、reconstruct、replay、重開穩定；來源 diff 不重複計數；新增參數不保留同名全域錯誤綁定 |
 | 舊 sidecar 相容而不容忍損壞 | reference_semantics 版本與凍結 binder | [identity_sidecar](../../crates/language/tests/identity_sidecar.rs)：舊泛型／同名參數綁定的 canonical manifest 位元組不變，編輯升級時 NodeId 不變；損壞與未知版本拒絕 |
 | 實際儲存／重開 | GraphStore | [store_roundtrip](../../crates/persistence/tests/store_roundtrip.rs)：source／sidecar 相同，重開後 compile→derive `a`，實例來源 ID 仍等於存檔的 leaf ID |
-| 使用者實際操作 | CLI／preview | preview（當時本機工作樹，未包含於本次範圍提交）：讀取教學檔推導 `ba`；公開成員 `a`；錯誤 head 非零 exit；改來源後得到 `bu`。涵蓋巢狀 private Bar、slot／role 捕捉與普通巢狀呼叫 |
-| 編輯器 | TextMate grammar | grammar.test.cjs（當時本機工作樹，未包含於本次範圍提交）：巢狀宣告、遞迴實參、限定成員名稱；教學 corpus tokenization |
+| 使用者實際操作 | CLI／preview | [preview](../../crates/cli/tests/preview.rs)：讀取教學檔推導 `ba`；公開成員 `a`；錯誤 head 非零 exit；改來源後得到 `bu`。涵蓋巢狀 private Bar、slot／role 捕捉與普通巢狀呼叫 |
+| 編輯器 | TextMate grammar | [grammar.test.cjs](../../editors/vscode/test/grammar.test.cjs)：巢狀宣告、遞迴實參、限定成員名稱；教學 corpus tokenization |
 
 ## 執行結果
 

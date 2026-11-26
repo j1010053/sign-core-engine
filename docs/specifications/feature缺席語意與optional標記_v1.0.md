@@ -21,6 +21,18 @@
 
 ---
 
+### 1.1 跨入口統一（擁有者確認，2026-09-14）
+
+bundle、guard、Equals、Paradigm 與 stored／occurrence filler 共用此讀取政策：必填缺值報錯，可選缺值不匹配。這是實際讀取時的檢查，不要求宣告當下就賦值。bundle 的 `_` 不讀值；AND 依來源順序短路，未執行到的讀取不報缺值錯誤。
+
+此裁定取代 V3 bundle／Paradigm 文件原先未區分必填與可選的「缺值不匹配」敘述。範圍仍限 typed feature，封閉清單座標依 R3 維持缺席容忍。實作入口為 `synchronic/case.rs`，底層沿用既有 guard 讀值器；回歸證據見 `case_condition_parity.rs` 與 `authoring_contract_audit.rs`。
+
+### 1.2 未綁參數與 feature 缺值分開（I37，2026-11-22）
+
+`case` 實際讀到已宣告但尚未綁定的必要 slot 時，回傳 Unbound 並直接進入本層 base；
+這不表示已提供 filler 的必要 feature 可以缺席。後者仍由 R2 報錯，optional 缺席仍為 Unmatched。
+一般 feature 規則與 `when` 未取得自動延後語意。完整邊界見 [I37](../implementation/partial-base-and-value-calls.md)。
+
 ## 2. 為何是 `?`、為何在宣告處
 
 `?` 在本語言裡**已經有且只有一個意思**——「這東西可以不提供」——而且已經在兩個
@@ -56,7 +68,7 @@ feature:
 | filler 在、有值 | `Value` | — |
 | filler 在、**那個 feature 沒值** | ~~`Unmatched`~~ → **P75:視宣告有無 `?`** | 本檔 |
 | 槽未填,槽宣告了 `?` | `Unmatched` | 槽的 `?` |
-| 槽未填,槽**沒有** `?` | `Error`,訊息帶路徑 | 槽的 `?` |
+| 槽未填,槽**沒有** `?` | `case` 依 I37 為 Unbound → base；一般規則維持 `Error` | I37／槽的 `?` |
 
 後兩列說明「宣告處決定缺席容不容忍」早就是本語言的規約。P75 只是把第二列補齊,
 並把同一條規約給 `$self`——它原本連類比物都沒有,永遠 `Unmatched`。
