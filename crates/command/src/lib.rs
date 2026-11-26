@@ -91,9 +91,17 @@ pub enum ViewCommand {
     /// 方言分群的**分類指派**(D-f2:不是 merge/split)。
     ///
     /// 指派是函數不是關係,故不可能互相矛盾,結果由建構保證唯一。
-    AssignGroup { view: String, node: String, group: String },
+    AssignGroup {
+        view: String,
+        node: String,
+        group: String,
+    },
     /// 群組**顯示名**。純展示,不影響群組身分。
-    LabelGroup { view: String, group: String, label: String },
+    LabelGroup {
+        view: String,
+        group: String,
+        label: String,
+    },
 }
 
 /// 只改**單一節點的雜湊外中繼資料**的意圖。**不產生 `PrimitiveEdit`,不進 replay。**
@@ -132,7 +140,11 @@ pub enum NodeMetadataCommand {
 #[derive(Debug, Clone, PartialEq)]
 pub enum ProjectDataCommand {
     /// 手動覆寫某個音段的抽樣權重(統計先驗 §2 的最高層)。
-    SetWeight { table: String, key: String, weight: f64 },
+    SetWeight {
+        table: String,
+        key: String,
+        weight: f64,
+    },
     /// 專案的直接依賴宣告(R3;R15 已裁定其合法性)。
     DeclarePackage { id: String, version: String },
 }
@@ -163,9 +175,7 @@ pub fn lower(
         LanguageCommand::AdoptProposal { need, chosen } => {
             Ok(build(need, chosen, document, strategies)?)
         }
-        LanguageCommand::ApplyRewrite(rewrite) => {
-            Ok(expand(rewrite, document, services, donors)?)
-        }
+        LanguageCommand::ApplyRewrite(rewrite) => Ok(expand(rewrite, document, services, donors)?),
     }
 }
 
@@ -179,7 +189,9 @@ pub fn lower(
 /// 「設計期加 50 個詞不該變成 50 個演化節點」的作法(流 D 框架 §5.2)。
 pub fn stage(pending: &mut ResolvedChangeSet, edits: Vec<PrimitiveEdit>) -> u64 {
     let ordinal = pending.statements.len() as u64;
-    pending.statements.push(ResolvedStatement { ordinal, edits });
+    pending
+        .statements
+        .push(ResolvedStatement { ordinal, edits });
     ordinal
 }
 

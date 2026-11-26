@@ -67,7 +67,9 @@ impl WeightTable {
 
     /// 鍵序固定(`BTreeMap`),故可直接餵抽樣器。
     pub fn iter(&self) -> impl Iterator<Item = (&str, f64)> {
-        self.entries.iter().map(|(key, weight)| (key.as_str(), *weight))
+        self.entries
+            .iter()
+            .map(|(key, weight)| (key.as_str(), *weight))
     }
 
     pub fn keys(&self) -> impl Iterator<Item = &str> {
@@ -309,7 +311,11 @@ fn parse_prior(table: &mut WeightTable, path: &str, source: &str) -> Result<(), 
 /// 因為沒有東西依賴它,日後要別的口徑就多一個函數,不會有既有行為被改壞。
 pub fn project_phoneme_freq(language: &Language, inventory: &[&str]) -> WeightTable {
     // 最長匹配:長的排前面,先試長的。
-    let mut ordered: Vec<&str> = inventory.iter().copied().filter(|s| !s.is_empty()).collect();
+    let mut ordered: Vec<&str> = inventory
+        .iter()
+        .copied()
+        .filter(|s| !s.is_empty())
+        .collect();
     ordered.sort_by_key(|segment| std::cmp::Reverse(segment.chars().count()));
 
     let mut table = WeightTable::new();

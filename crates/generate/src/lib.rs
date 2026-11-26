@@ -106,16 +106,17 @@ pub struct Proposal {
 pub enum GenerationError {
     #[error("GENERATE_DISTRIBUTION_EMPTY: no weighted segments were supplied")]
     EmptyDistribution,
-    #[error(
-        "GENERATE_DISTRIBUTION_NO_POSITIVE_WEIGHT: no weighted segment has a positive weight"
-    )]
+    #[error("GENERATE_DISTRIBUTION_NO_POSITIVE_WEIGHT: no weighted segment has a positive weight")]
     NoPositiveDistributionWeight,
     #[error(
         "GENERATE_DISTRIBUTION_INVALID: segment {segment:?} has non-finite or negative weight {weight}"
     )]
     InvalidWeight { segment: String, weight: f64 },
     #[error("GENERATE_TEMPLATE_CLASS_MISSING: slot {slot} requires Class {class_name}")]
-    MissingClass { slot: char, class_name: &'static str },
+    MissingClass {
+        slot: char,
+        class_name: &'static str,
+    },
     #[error("GENERATE_TEMPLATE_NO_SEGMENTS: slot {slot} has no matching weighted segments")]
     NoSegments { slot: char },
     #[error("GENERATE_TEMPLATE_NO_POSITIVE_WEIGHT: slot {slot} has no positive matching weight")]
@@ -265,7 +266,11 @@ pub fn build(
 fn materialize(need: &Need, chosen: &Proposal) -> SignDef {
     let mut items = Vec::new();
     for category in &need.categories {
-        items.push(SignItem::TraitMount { name: category.clone(), kind: conlang_language::TraitMountKind::Declaration, args: vec![] });
+        items.push(SignItem::TraitMount {
+            name: category.clone(),
+            kind: conlang_language::TraitMountKind::Declaration,
+            args: vec![],
+        });
     }
     items.push(SignItem::Def(conlang_language::Def {
         path: "phon".to_owned(),
@@ -384,11 +389,7 @@ impl Generator for DistributionGenerator<'_> {
                 });
             }
         }
-        if !self
-            .distribution
-            .iter()
-            .any(|(_, weight)| weight > 0.0)
-        {
+        if !self.distribution.iter().any(|(_, weight)| weight > 0.0) {
             return Err(GenerationError::NoPositiveDistributionWeight);
         }
 

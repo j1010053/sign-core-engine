@@ -36,11 +36,8 @@ pub trait BlockingStrategy: std::fmt::Debug {
 
 /// 衝突解決。可改寫 sign(例如改名)後放行。
 pub trait ResolveStrategy: std::fmt::Debug {
-    fn resolve(
-        &self,
-        sign: SignDef,
-        document: &LanguageDocument,
-    ) -> Result<SignDef, StrategyError>;
+    fn resolve(&self, sign: SignDef, document: &LanguageDocument)
+        -> Result<SignDef, StrategyError>;
 }
 
 /// 三個策略的集合。
