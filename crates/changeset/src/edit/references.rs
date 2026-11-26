@@ -1,4 +1,5 @@
 //! Identity-preserving rename and reference rewriting.
+//! Debug: set `CONLANG_LOG=changeset::edit::references=debug` in the host.
 
 use crate::edit::access::field_mismatch;
 use crate::edit::access::SlotRenameScope;
@@ -15,6 +16,7 @@ pub(crate) fn slot_rename_scope(
     node: &NodeEntryV1,
     old: &str,
 ) -> Result<SlotRenameScope, EditError> {
+    conlang_observability::trace_entry!("changeset::edit::references", "slot_rename_scope");
     let mut scope = SlotRenameScope {
         trait_indices: BTreeSet::new(),
         sign_indices: BTreeSet::new(),

@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::synchronic::case=debug`; logs go to the host subscriber.
 //! Shared case-condition lowering for Sign, token, Paradigm and filler callers.
 use super::{
     guard_matches, parse_guard, token_sign, EvalContext, Guard, GuardBindings, GuardResult,

@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=app::cache=debug`; logs go to the host subscriber.
 //! 派生視圖快取(流 D 框架 §6.2)。
 //!
 //! # 核心主張:**快取身分 ≠ 依賴失效**
@@ -81,6 +82,7 @@ impl<K: Ord + Clone, V: Clone> QueryCache<K, V> {
     ///
     /// `compute` 取 `FnOnce` 而非值:**沒命中才算**,否則快取毫無意義。
     pub fn get_or_insert_with(&mut self, key: K, compute: impl FnOnce() -> V) -> V {
+        conlang_observability::trace_entry!("app::cache", "get_or_insert_with");
         if let Some(hit) = self.entries.get(&key) {
             self.hits += 1;
             return hit.clone();

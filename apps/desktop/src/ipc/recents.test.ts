@@ -10,6 +10,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(load).mockResolvedValue(store as unknown as Awaited<ReturnType<typeof load>>);
   store.get.mockResolvedValue(null);
+  localStorage.removeItem("CONLANG_LOG");
 });
 afterEach(() => vi.useRealTimers());
 

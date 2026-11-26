@@ -9,6 +9,8 @@ name = "conlang"
 path = "src/main.rs"
 
 [dependencies]
+conlang-observability = { path = "../observability", features = ["host"] }
+tracing = "0.1"
 conlang-app = { path = "../app" }
 conlang-changeset = { path = "../changeset" }
 conlang-command = { path = "../command" }
@@ -20,4 +22,5 @@ conlang-stats = { path = "../stats" }
 thiserror = "2"
 
 [dev-dependencies]
+serde_json = "1"
 conlang-changeset = { path = "../changeset" }

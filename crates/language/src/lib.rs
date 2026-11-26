@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language=debug`; logs go to the host subscriber.
 //! conlang-language — 共時語言知識檔(2.0 步驟 8)。
 //!
 //! **Language = 語言知識的唯一存放處**(P8):Global / Trait / Paradigm / Sign 容器 +
@@ -113,6 +114,7 @@ impl Dim {
         }
     }
     pub fn parse(s: &str) -> Option<Dim> {
+        conlang_observability::trace_entry!("language", "parse");
         match s {
             "phon" => Some(Dim::Phon),
             "syn" => Some(Dim::Syn),
@@ -417,6 +419,7 @@ impl DerivationKind {
         }
     }
     pub fn parse(value: &str) -> Option<DerivationKind> {
+        conlang_observability::trace_entry!("language", "parse");
         match value {
             "metaphor" => Some(DerivationKind::Metaphor),
             "metonymy" => Some(DerivationKind::Metonymy),
@@ -460,6 +463,7 @@ impl SenseTransparency {
         }
     }
     pub fn parse(value: &str) -> Option<SenseTransparency> {
+        conlang_observability::trace_entry!("language", "parse");
         match value {
             "transparent" => Some(SenseTransparency::Transparent),
             "opaque" => Some(SenseTransparency::Opaque),
@@ -1391,6 +1395,7 @@ impl Language {
     /// 解析 canonical(或使用者)`.lang` 原文(步驟 9);round-trip:
     /// `Language::parse(src)?.dump()` 對 canonical 輸入恆等(P21)。
     pub fn parse(src: &str) -> Result<Language, parser::ParseError> {
+        conlang_observability::trace_entry!("language", "parse");
         parser::parse(src)
     }
 
@@ -1423,6 +1428,7 @@ impl Language {
 
     /// IR dump = canonical form(P21)。
     pub fn dump(&self) -> String {
+        conlang_observability::trace_entry!("language", "dump");
         printer::print(self)
     }
 

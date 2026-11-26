@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::system::paradigm=debug`; logs go to the host subscriber.
 //! Paradigm member contracts and identity-preserving first-match evaluation.
 //! Slot binding and frozen autofill orchestration remain in the Sign runtime.
 
@@ -139,6 +140,7 @@ pub(super) fn validate_paradigms(
     registry: &OntologyRegistry,
     report: &mut ValidationReport,
 ) {
+    conlang_observability::trace_entry!("language::system::paradigm", "validate_paradigms");
     let mut names = BTreeSet::new();
     for paradigm in &language.paradigms {
         if !names.insert(&paradigm.name) {
@@ -422,6 +424,10 @@ impl CompiledSystem {
         rules: &mut Vec<UnitRuleRecord>,
         cases: &mut Vec<CaseRecord>,
     ) -> Result<SignValue, SystemError> {
+        conlang_observability::trace_entry!(
+            "language::system::paradigm",
+            "apply_paradigm_application"
+        );
         let parameters =
             paradigm_parameters(&self.effective_language, &self.ontology, &paradigm.name)
                 .ok_or_else(|| {
@@ -515,6 +521,7 @@ impl CompiledSystem {
         name: &str,
         context: &DerivationContext,
     ) -> Result<SignExpressionEvaluation, SystemError> {
+        conlang_observability::trace_entry!("language::system::paradigm", "evaluate_paradigm");
         let name = self
             .package_scope
             .external_name(

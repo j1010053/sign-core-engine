@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::ontology=debug`; logs go to the host subscriber.
 //! Ontology registry + `belongs` 閉包(步驟 12a;修補07 P38 **v0.2:單一分類樹**)。
 //!
 //! **一棵維度中立的分類樹**(owner 裁決 2026-07-20):`trait` 是分類節點,`belongs`
@@ -1214,6 +1215,7 @@ impl OntologyRegistry {
         langs: &[&Language],
         legacy: &[OntologyDiag],
     ) -> ValidationReport {
+        conlang_observability::trace_entry!("language::ontology", "validation_report");
         let mut report = ValidationReport::new();
         let type_param_scopes = trait_type_param_scopes(langs);
         report.extend(block_shape_diagnostics(langs));
@@ -1780,6 +1782,7 @@ fn detect_cycles(tree: &BTreeMap<String, OntoNode>, diags: &mut Vec<OntologyDiag
 /// 最小本體:額外引用的 stdlib `.lang` trait(I20;資料層,非 Rust 硬編碼)。
 /// Load the embedded official ontology and Grambank packages without panicking.
 pub fn try_std_ontology() -> Result<Language, crate::stdlib::StdLoadError> {
+    conlang_observability::trace_entry!("language::ontology", "try_std_ontology");
     crate::stdlib::load_default()
 }
 

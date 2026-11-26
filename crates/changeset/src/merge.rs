@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=changeset::merge=debug`; logs go to the host subscriber.
 //! 步驟 16 ⑤a —— **多親機械合併的分析層**(《修補11》P61 §6)。
 //!
 //! ## 為什麼合併只是「算出計畫」,不直接產文件
@@ -182,6 +183,7 @@ pub fn plan_merge(
     base: Option<&LanguageDocument>,
     sides: &[&LanguageDocument],
 ) -> Result<MergePlan, MergeError> {
+    conlang_observability::trace_entry!("changeset::merge", "plan_merge");
     if sides.len() < 2 {
         return Err(MergeError::TooFewParents);
     }
@@ -344,6 +346,7 @@ pub fn materialize(
     sides: &[&LanguageDocument],
     namespace: &str,
 ) -> Result<LanguageDocument, MergeError> {
+    conlang_observability::trace_entry!("changeset::merge", "materialize");
     if !plan.is_clean() {
         return Err(MergeError::UnresolvedConflicts(plan.conflicts.len()));
     }

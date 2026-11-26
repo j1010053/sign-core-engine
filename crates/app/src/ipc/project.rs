@@ -1,4 +1,5 @@
 //! Project ownership and dirty-session replacement guard.
+//! Debug: set `CONLANG_LOG=app::ipc::project=debug` in the host.
 
 use crate::ipc::model::{ui_error, UiError};
 use crate::ipc::session::UiSession;
@@ -14,6 +15,7 @@ pub struct ProjectSlot {
 
 impl ProjectSlot {
     pub fn summary(&self) -> Option<ProjectSummaryV1> {
+        conlang_observability::trace_entry!("app::ipc::project", "summary");
         self.session.as_ref().map(UiSession::summary)
     }
 
@@ -22,6 +24,7 @@ impl ProjectSlot {
         path: impl AsRef<Path>,
         discard_dirty: bool,
     ) -> Result<ProjectSummaryV1, UiError> {
+        conlang_observability::trace_entry!("app::ipc::project", "open");
         self.ensure_replace_allowed(discard_dirty)?;
         let next = UiSession::open(path, LibrarySpec::default())?;
         let summary = next.summary();
@@ -37,6 +40,7 @@ impl ProjectSlot {
         namespace: &str,
         discard_dirty: bool,
     ) -> Result<ProjectSummaryV1, UiError> {
+        conlang_observability::trace_entry!("app::ipc::project", "create");
         self.ensure_replace_allowed(discard_dirty)?;
         let next = UiSession::create(path, source_path, name, namespace)?;
         let summary = next.summary();
@@ -45,6 +49,7 @@ impl ProjectSlot {
     }
 
     pub fn close(&mut self, discard_dirty: bool) -> Result<(), UiError> {
+        conlang_observability::trace_entry!("app::ipc::project", "close");
         self.ensure_replace_allowed(discard_dirty)?;
         self.session = None;
         Ok(())

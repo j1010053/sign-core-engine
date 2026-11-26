@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::system::validation::expressions=debug`; logs go to the host subscriber.
 //! Context-typed expressions, callable references and application cycles.
 
 use super::super::bundle::pattern_covers;
@@ -15,6 +16,10 @@ pub(in crate::system) fn validate_fp_expressions(
     registry: &OntologyRegistry,
     report: &mut ValidationReport,
 ) {
+    conlang_observability::trace_entry!(
+        "language::system::validation::expressions",
+        "validate_fp_expressions"
+    );
     fn application_and_nested<'a>(
         application: &'a SignApplication,
         output: &mut Vec<&'a SignApplication>,

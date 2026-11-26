@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::sampling=debug`; logs go to the host subscriber.
 //! Stateless, deterministic weighted sampling shared by synchronous and
 //! diachronic authoring paths.
 
@@ -33,6 +34,7 @@ pub fn sample_weighted_index(
     weights: &[f64],
     seed: u64,
 ) -> Result<WeightedSampleTrace, WeightedSampleError> {
+    conlang_observability::trace_entry!("language::sampling", "sample_weighted_index");
     if weights.is_empty() {
         return Err(WeightedSampleError::Empty);
     }

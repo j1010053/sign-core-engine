@@ -1,4 +1,5 @@
 //! Source selector resolution, independent of function evaluation.
+//! Debug: `CONLANG_LOG=changeset::format::address=debug`.
 
 use crate::edit::access::{case_at, item_at_address};
 use crate::edit::model::Anchor;
@@ -11,6 +12,7 @@ pub(crate) fn resolve_selector(
     selector: &Selector,
     document: &LanguageDocument,
 ) -> Result<NodeRef, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::address", "resolve_selector");
     let reference = match selector {
         Selector::Stable(reference) => reference.clone(),
         Selector::Language => document.root_ref(),
@@ -35,6 +37,7 @@ pub(crate) fn resolve_authoring_path(
     value: &str,
     document: &LanguageDocument,
 ) -> Result<NodeRef, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::address", "resolve_authoring_path");
     let split = if let Some(suffix) = value.strip_prefix("language.") {
         ("language", suffix)
     } else {
@@ -52,6 +55,7 @@ pub(crate) fn resolve_authoring_path(
 }
 
 pub(crate) fn split_path_segments(value: &str) -> Result<Vec<String>, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::address", "split_path_segments");
     let mut segments = Vec::new();
     let mut start = 0usize;
     let mut depth = 0usize;
@@ -76,6 +80,7 @@ pub(crate) fn split_path_segments(value: &str) -> Result<Vec<String>, ReplayErro
 }
 
 pub(crate) fn selector_argument(segment: &str) -> Result<(&str, &str), ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::address", "selector_argument");
     segment
         .split_once('[')
         .and_then(|(kind, rest)| rest.strip_suffix(']').map(|argument| (kind, argument)))
@@ -112,6 +117,7 @@ pub(crate) fn resolve_path_child(
     parent: &NodeRef,
     segment: &str,
 ) -> Result<NodeRef, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::address", "resolve_path_child");
     let (kind, argument) = selector_argument(segment)?;
     let mut children = document
         .identities()
@@ -305,6 +311,7 @@ pub(crate) fn resolve_anchor(
     anchor: &UnresolvedAnchor,
     document: &LanguageDocument,
 ) -> Result<Anchor, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::address", "resolve_anchor");
     Ok(match anchor {
         UnresolvedAnchor::Start => Anchor::Start,
         UnresolvedAnchor::End => Anchor::End,

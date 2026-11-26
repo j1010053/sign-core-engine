@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=query::intelligibility=debug`; logs go to the host subscriber.
 //! 互通度:**只定接口,不定公式**(`演化圖本體論` §6.2)。
 //!
 //! > 此「可替換函數」設計同 DSL 的 strategy 模組化(D28):本體**不綁死**
@@ -60,6 +61,7 @@ pub fn intelligibility(
     target: &LanguageDocument,
     measure: &dyn IntelligibilityMeasure,
 ) -> IntelligibilityScore {
+    conlang_observability::trace_entry!("query::intelligibility", "intelligibility");
     let diff = diff_vector(source, target);
     measure.score(&IntelligibilityInput {
         source,

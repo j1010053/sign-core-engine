@@ -33,6 +33,7 @@ fn locked<'r>(
 // the async runtime. The ProjectSlot mutex remains the single serialization
 // boundary for reads and mutations.
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn project_summary(
     state: State<'_, Mutex<ProjectSlot>>,
 ) -> Result<Option<ProjectSummaryV1>, UiError> {
@@ -40,6 +41,7 @@ async fn project_summary(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn open_project(
     state: State<'_, Mutex<ProjectSlot>>,
     path: String,
@@ -50,6 +52,7 @@ async fn open_project(
 
 /// `source_path` 省略 ⇒ **空白專案**(P28:canonical empty root 永遠存在)。
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn create_project(
     state: State<'_, Mutex<ProjectSlot>>,
     path: String,
@@ -62,6 +65,7 @@ async fn create_project(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn close_project(
     state: State<'_, Mutex<ProjectSlot>>,
     discard_dirty: bool,
@@ -70,6 +74,7 @@ async fn close_project(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn package_catalog(
     state: State<'_, Mutex<ProjectSlot>>,
 ) -> Result<PackageCatalogV1, UiError> {
@@ -77,6 +82,7 @@ async fn package_catalog(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn configure_packages(
     state: State<'_, Mutex<ProjectSlot>>,
     input: PackageSelectionInput,
@@ -85,11 +91,13 @@ async fn configure_packages(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn weight_config(state: State<'_, Mutex<ProjectSlot>>) -> Result<WeightConfigV1, UiError> {
     locked(&state)?.session()?.weight_config()
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn set_weights(
     state: State<'_, Mutex<ProjectSlot>>,
     entries: Vec<SegmentWeight>,
@@ -98,11 +106,13 @@ async fn set_weights(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn tree(state: State<'_, Mutex<ProjectSlot>>) -> Result<EvolutionTreeV1, UiError> {
     Ok(locked(&state)?.session()?.tree())
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn select_node(
     state: State<'_, Mutex<ProjectSlot>>,
     id: String,
@@ -111,6 +121,7 @@ async fn select_node(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn lexicon(
     state: State<'_, Mutex<ProjectSlot>>,
     query: LexiconQuery,
@@ -119,11 +130,13 @@ async fn lexicon(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn node_detail(state: State<'_, Mutex<ProjectSlot>>) -> Result<NodeDetailV1, UiError> {
     locked(&state)?.session()?.node_detail()
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn set_label(
     state: State<'_, Mutex<ProjectSlot>>,
     label: Option<String>,
@@ -132,6 +145,7 @@ async fn set_label(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn set_state(
     state: State<'_, Mutex<ProjectSlot>>,
     value: EvolutionState,
@@ -140,6 +154,7 @@ async fn set_state(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn write_annotation(
     state: State<'_, Mutex<ProjectSlot>>,
     path: String,
@@ -151,6 +166,7 @@ async fn write_annotation(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn read_annotation(
     state: State<'_, Mutex<ProjectSlot>>,
     path: String,
@@ -159,6 +175,7 @@ async fn read_annotation(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn begin_edit(
     state: State<'_, Mutex<ProjectSlot>>,
     namespace: String,
@@ -167,11 +184,13 @@ async fn begin_edit(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn pending_change(state: State<'_, Mutex<ProjectSlot>>) -> Result<PendingChangeV1, UiError> {
     locked(&state)?.session()?.pending_change()
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn replace_pending_source(
     state: State<'_, Mutex<ProjectSlot>>,
     source: String,
@@ -182,6 +201,7 @@ async fn replace_pending_source(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn authoring_catalog(
     state: State<'_, Mutex<ProjectSlot>>,
 ) -> Result<AuthoringCatalogV1, UiError> {
@@ -189,6 +209,7 @@ async fn authoring_catalog(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn authoring_move_options(
     state: State<'_, Mutex<ProjectSlot>>,
     target: String,
@@ -200,6 +221,7 @@ async fn authoring_move_options(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn stage_structured_edit(
     state: State<'_, Mutex<ProjectSlot>>,
     input: StructuredEditInput,
@@ -208,6 +230,7 @@ async fn stage_structured_edit(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn stage_sound_change(
     state: State<'_, Mutex<ProjectSlot>>,
     input: SoundChangeInput,
@@ -216,6 +239,7 @@ async fn stage_sound_change(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn discard_last_edit(
     state: State<'_, Mutex<ProjectSlot>>,
 ) -> Result<PendingChangeV1, UiError> {
@@ -223,6 +247,7 @@ async fn discard_last_edit(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn save_working_copy(
     state: State<'_, Mutex<ProjectSlot>>,
     path: String,
@@ -231,6 +256,7 @@ async fn save_working_copy(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn save_working_copy_source(
     state: State<'_, Mutex<ProjectSlot>>,
     path: String,
@@ -242,6 +268,7 @@ async fn save_working_copy_source(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn load_working_copy(
     state: State<'_, Mutex<ProjectSlot>>,
     path: String,
@@ -250,6 +277,7 @@ async fn load_working_copy(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn commit_change(
     state: State<'_, Mutex<ProjectSlot>>,
     label: Option<String>,
@@ -258,21 +286,25 @@ async fn commit_change(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn save_project(state: State<'_, Mutex<ProjectSlot>>) -> Result<ProjectSummaryV1, UiError> {
     locked(&state)?.session_mut()?.save_project()
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn undo_navigation(state: State<'_, Mutex<ProjectSlot>>) -> Result<NodeDetailV1, UiError> {
     locked(&state)?.session_mut()?.undo_navigation()
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn redo_navigation(state: State<'_, Mutex<ProjectSlot>>) -> Result<NodeDetailV1, UiError> {
     locked(&state)?.session_mut()?.redo_navigation()
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn remove_active_leaf(
     state: State<'_, Mutex<ProjectSlot>>,
 ) -> Result<EvolutionTreeV1, UiError> {
@@ -280,6 +312,7 @@ async fn remove_active_leaf(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn propose(
     state: State<'_, Mutex<ProjectSlot>>,
     query: ProposalQuery,
@@ -288,6 +321,7 @@ async fn propose(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn adopt_proposal(
     state: State<'_, Mutex<ProjectSlot>>,
     query: ProposalQuery,
@@ -297,6 +331,7 @@ async fn adopt_proposal(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn stats(
     state: State<'_, Mutex<ProjectSlot>>,
     inventory: Vec<String>,
@@ -305,6 +340,7 @@ async fn stats(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn grouping(
     state: State<'_, Mutex<ProjectSlot>>,
     query: GroupingQuery,
@@ -313,6 +349,7 @@ async fn grouping(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn assign_group(
     state: State<'_, Mutex<ProjectSlot>>,
     query: GroupingQuery,
@@ -323,6 +360,7 @@ async fn assign_group(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn label_group(
     state: State<'_, Mutex<ProjectSlot>>,
     query: GroupingQuery,
@@ -333,6 +371,7 @@ async fn label_group(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn intelligibility(
     state: State<'_, Mutex<ProjectSlot>>,
     source: String,
@@ -342,6 +381,7 @@ async fn intelligibility(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn derivation(
     state: State<'_, Mutex<ProjectSlot>>,
     sign: String,
@@ -350,11 +390,13 @@ async fn derivation(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn source(state: State<'_, Mutex<ProjectSlot>>) -> Result<SourceViewV1, UiError> {
     locked(&state)?.session()?.source()
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn reconcile_source(
     state: State<'_, Mutex<ProjectSlot>>,
     source: String,
@@ -363,6 +405,7 @@ async fn reconcile_source(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn preview_rebase(
     state: State<'_, Mutex<ProjectSlot>>,
     node: String,
@@ -372,6 +415,7 @@ async fn preview_rebase(
 }
 
 #[tauri::command]
+#[tracing::instrument(target = "conlang_request", level = "info", skip_all, fields(trace_id = conlang_observability::next_trace_id()), err(Debug))]
 async fn apply_rebase(
     state: State<'_, Mutex<ProjectSlot>>,
     node: String,
@@ -382,6 +426,8 @@ async fn apply_rebase(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Set CONLANG_LOG before starting Tauri; invalid logging config is non-fatal.
+    let _ = conlang_observability::init_from_env();
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::default().build());

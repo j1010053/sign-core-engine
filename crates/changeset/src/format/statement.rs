@@ -1,4 +1,5 @@
 //! Atomic statement validation and commit.
+//! Debug: set `CONLANG_LOG=changeset::format::statement=debug` in the host.
 
 use crate::edit::apply_structural;
 use crate::edit::model::{EditError, LanguageDiff, PrimitiveEdit};
@@ -16,6 +17,10 @@ pub(crate) fn apply_statement_structural(
     edits: &[PrimitiveEdit],
     libraries: &LibrarySpec,
 ) -> Result<(LanguageDocument, StatementRecord), ReplayError> {
+    conlang_observability::trace_entry!(
+        "changeset::format::statement",
+        "apply_statement_structural"
+    );
     apply_statement_structural_impl(source, ordinal, edits, |candidate| {
         check_document(candidate, libraries)
     })
@@ -27,6 +32,10 @@ pub(crate) fn apply_statement_structural_with_packages(
     edits: &[PrimitiveEdit],
     packages: &ResolvedPackages,
 ) -> Result<(LanguageDocument, StatementRecord), ReplayError> {
+    conlang_observability::trace_entry!(
+        "changeset::format::statement",
+        "apply_statement_structural_with_packages"
+    );
     apply_statement_structural_impl(source, ordinal, edits, |candidate| {
         check_document_with_packages(candidate, packages)
     })
@@ -38,6 +47,10 @@ pub(crate) fn apply_statement_structural_impl(
     edits: &[PrimitiveEdit],
     validate: impl FnOnce(&LanguageDocument) -> ValidationReport,
 ) -> Result<(LanguageDocument, StatementRecord), ReplayError> {
+    conlang_observability::trace_entry!(
+        "changeset::format::statement",
+        "apply_statement_structural_impl"
+    );
     let before = source.clone();
     let mut candidate = source.clone();
     let mut transitions = Vec::new();

@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=generate=debug`; logs go to the host subscriber.
 //! conlang-generate — 模組 A:**造詞流水線**(鳥瞰步驟 18;`Sign生成引擎本體論`)。
 //!
 //! ```text
@@ -198,6 +199,7 @@ pub fn sample_proposal(
     proposals: &[Proposal],
     seed: u64,
 ) -> Result<Option<ProposalSelectionTrace>, SelectionError> {
+    conlang_observability::trace_entry!("generate", "sample_proposal");
     if proposals.is_empty() {
         return Ok(None);
     }
@@ -241,6 +243,7 @@ pub fn build(
     document: &LanguageDocument,
     strategies: &Strategies,
 ) -> Result<Vec<PrimitiveEdit>, BuildError> {
+    conlang_observability::trace_entry!("generate", "build");
     let sign = materialize(need, chosen);
 
     // 委派,不內建(本體論 §0 紅線)
@@ -369,6 +372,7 @@ impl Generator for DistributionGenerator<'_> {
         _need: &Need,
         system: &CompiledSystem,
     ) -> Result<Vec<Proposal>, GenerationError> {
+        conlang_observability::trace_entry!("generate", "DistributionGenerator::propose");
         if self.distribution.is_empty() {
             return Err(GenerationError::EmptyDistribution);
         }

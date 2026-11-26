@@ -1,4 +1,5 @@
 //! Vendored package discovery and file loading.
+//! Debug: set `CONLANG_LOG=persistence::packages=debug` in the host.
 
 use crate::error::StoreError;
 use crate::filesystem::read_utf8_file;
@@ -39,6 +40,7 @@ pub(crate) fn discover_package_manifests(
     directory: &Path,
     manifests: &mut Vec<PathBuf>,
 ) -> Result<(), StoreError> {
+    conlang_observability::trace_entry!("persistence::packages", "discover_package_manifests");
     let metadata = fs::symlink_metadata(directory).map_err(|source| StoreError::Io {
         path: directory.to_path_buf(),
         source,
@@ -84,6 +86,7 @@ pub(crate) fn normalize_manifest_path(
     field: &'static str,
     raw: &str,
 ) -> Result<(String, PathBuf), StoreError> {
+    conlang_observability::trace_entry!("persistence::packages", "normalize_manifest_path");
     let normalized = raw.trim().replace('\\', "/");
     let segments = normalized.split('/').collect::<Vec<_>>();
     if normalized.is_empty()
@@ -122,6 +125,7 @@ pub(crate) fn read_manifest_files(
     field: &'static str,
     paths: &[String],
 ) -> Result<Vec<PackageFile>, StoreError> {
+    conlang_observability::trace_entry!("persistence::packages", "read_manifest_files");
     paths
         .iter()
         .map(|path| read_manifest_file(package_root, manifest, field, path))
@@ -134,6 +138,7 @@ pub(crate) fn read_optional_manifest_file(
     field: &'static str,
     raw: &str,
 ) -> Result<Option<PackageFile>, StoreError> {
+    conlang_observability::trace_entry!("persistence::packages", "read_optional_manifest_file");
     let (normalized, relative) = normalize_manifest_path(manifest, field, raw)?;
     let root_metadata = fs::symlink_metadata(package_root).map_err(|source| StoreError::Io {
         path: package_root.to_path_buf(),
@@ -195,6 +200,7 @@ pub(crate) fn read_manifest_file(
     field: &'static str,
     raw: &str,
 ) -> Result<PackageFile, StoreError> {
+    conlang_observability::trace_entry!("persistence::packages", "read_manifest_file");
     let (normalized, relative) = normalize_manifest_path(manifest, field, raw)?;
     let root_metadata = fs::symlink_metadata(package_root).map_err(|source| StoreError::Io {
         path: package_root.to_path_buf(),

@@ -1,4 +1,5 @@
 //! Traversal checks and atomic filesystem operations.
+//! Debug: set `CONLANG_LOG=persistence::filesystem=debug` in the host.
 
 use crate::error::StoreError;
 use conlang_changeset::evolution::NodeId;
@@ -10,6 +11,7 @@ use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
 
 pub(crate) fn checked_relative(path: &Path) -> Result<&Path, StoreError> {
+    conlang_observability::trace_entry!("persistence::filesystem", "checked_relative");
     let mut any = false;
     for component in path.components() {
         match component {
@@ -28,6 +30,7 @@ pub(crate) fn annotation_target(
     relative: &Path,
     create_parents: bool,
 ) -> Result<PathBuf, StoreError> {
+    conlang_observability::trace_entry!("persistence::filesystem", "annotation_target");
     let root_metadata = fs::symlink_metadata(root).map_err(|source| StoreError::Io {
         path: root.to_path_buf(),
         source,
@@ -83,6 +86,7 @@ pub(crate) fn annotation_target(
 }
 
 pub(crate) fn read_utf8_file(path: &Path) -> Result<String, StoreError> {
+    conlang_observability::trace_entry!("persistence::filesystem", "read_utf8_file");
     String::from_utf8(read_bytes(path)?).map_err(|_| StoreError::PackageFileNotUtf8(path.into()))
 }
 
@@ -106,16 +110,19 @@ pub(crate) fn path_to_slash_string(path: &Path) -> Option<String> {
 }
 
 pub(crate) fn json_bytes<T: Serialize>(value: &T) -> Result<Vec<u8>, StoreError> {
+    conlang_observability::trace_entry!("persistence::filesystem", "json_bytes");
     let mut bytes = serde_json::to_vec_pretty(value)?;
     bytes.push(b'\n');
     Ok(bytes)
 }
 
 pub(crate) fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<T, StoreError> {
+    conlang_observability::trace_entry!("persistence::filesystem", "read_json");
     Ok(serde_json::from_slice(&read_bytes(path)?)?)
 }
 
 pub(crate) fn read_bytes(path: &Path) -> Result<Vec<u8>, StoreError> {
+    conlang_observability::trace_entry!("persistence::filesystem", "read_bytes");
     let mut file = File::open(path).map_err(|source| StoreError::Io {
         path: path.to_path_buf(),
         source,
@@ -130,6 +137,7 @@ pub(crate) fn read_bytes(path: &Path) -> Result<Vec<u8>, StoreError> {
 }
 
 pub(crate) fn write_new_file(path: &Path, content: &[u8]) -> Result<(), StoreError> {
+    conlang_observability::trace_entry!("persistence::filesystem", "write_new_file");
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -149,6 +157,7 @@ pub(crate) fn write_new_file(path: &Path, content: &[u8]) -> Result<(), StoreErr
 }
 
 pub(crate) fn atomic_write(path: &Path, content: &[u8]) -> Result<(), StoreError> {
+    conlang_observability::trace_entry!("persistence::filesystem", "atomic_write");
     let name = path
         .file_name()
         .and_then(OsStr::to_str)
@@ -163,6 +172,7 @@ pub(crate) fn atomic_write(path: &Path, content: &[u8]) -> Result<(), StoreError
 
 #[cfg(not(windows))]
 pub(crate) fn replace_file(temporary: &Path, path: &Path) -> Result<(), StoreError> {
+    conlang_observability::trace_entry!("persistence::filesystem", "replace_file");
     fs::rename(temporary, path).map_err(|source| StoreError::Io {
         path: path.to_path_buf(),
         source,
@@ -171,6 +181,7 @@ pub(crate) fn replace_file(temporary: &Path, path: &Path) -> Result<(), StoreErr
 
 #[cfg(windows)]
 pub(crate) fn replace_file(temporary: &Path, path: &Path) -> Result<(), StoreError> {
+    conlang_observability::trace_entry!("persistence::filesystem", "replace_file");
     if path.exists() {
         windows_atomic_replace::replace_existing(path, temporary)
     } else {
@@ -230,6 +241,7 @@ pub(crate) fn ensure_same(
     id: &NodeId,
     field: &'static str,
 ) -> Result<(), StoreError> {
+    conlang_observability::trace_entry!("persistence::filesystem", "ensure_same");
     if read_bytes(path)? == expected {
         Ok(())
     } else {
@@ -241,6 +253,7 @@ pub(crate) fn ensure_same(
 }
 
 pub(crate) fn create_dir_all(path: &Path) -> Result<(), StoreError> {
+    conlang_observability::trace_entry!("persistence::filesystem", "create_dir_all");
     fs::create_dir_all(path).map_err(|source| StoreError::Io {
         path: path.to_path_buf(),
         source,
@@ -248,6 +261,7 @@ pub(crate) fn create_dir_all(path: &Path) -> Result<(), StoreError> {
 }
 
 pub(crate) fn require_directory(path: &Path) -> Result<(), StoreError> {
+    conlang_observability::trace_entry!("persistence::filesystem", "require_directory");
     let metadata = fs::metadata(path).map_err(|source| StoreError::Io {
         path: path.to_path_buf(),
         source,
@@ -263,10 +277,12 @@ pub(crate) fn require_directory(path: &Path) -> Result<(), StoreError> {
 }
 
 pub(crate) fn require_node_dir(path: &Path) -> Result<(), StoreError> {
+    conlang_observability::trace_entry!("persistence::filesystem", "require_node_dir");
     require_directory(path)
 }
 
 pub(crate) fn remove_file(path: &Path) -> Result<(), StoreError> {
+    conlang_observability::trace_entry!("persistence::filesystem", "remove_file");
     fs::remove_file(path).map_err(|source| StoreError::Io {
         path: path.to_path_buf(),
         source,
@@ -274,6 +290,7 @@ pub(crate) fn remove_file(path: &Path) -> Result<(), StoreError> {
 }
 
 pub(crate) fn remove_dir_all(path: &Path) -> Result<(), StoreError> {
+    conlang_observability::trace_entry!("persistence::filesystem", "remove_dir_all");
     fs::remove_dir_all(path).map_err(|source| StoreError::Io {
         path: path.to_path_buf(),
         source,
@@ -285,6 +302,7 @@ pub(crate) fn collect_files(
     current: &Path,
     output: &mut Vec<PathBuf>,
 ) -> Result<(), StoreError> {
+    conlang_observability::trace_entry!("persistence::filesystem", "collect_files");
     let mut entries = fs::read_dir(current).map_err(|source| StoreError::Io {
         path: current.to_path_buf(),
         source,

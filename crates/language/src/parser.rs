@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::parser=debug`; logs go to the host subscriber.
 #![allow(clippy::doc_lazy_continuation)]
 //! Language parser(步驟 9 + I22 語法重設計):`.lang` 原文 → [`Language`]。
 //!
@@ -113,6 +114,7 @@ fn split_type_params(
 /// `.lang` 宣告與 `.chg` 的 `type_params` update 共用這個入口，避免兩套
 /// `name: Bound` 文法各自漂移。
 pub fn parse_trait_type_param_list(value: &str) -> Result<Vec<crate::TraitTypeParam>, ParseError> {
+    conlang_observability::trace_entry!("language::parser", "parse_trait_type_param_list");
     if value.trim().is_empty() {
         return Ok(Vec::new());
     }
@@ -277,12 +279,14 @@ fn parse_sign_application(source: &str, line: usize) -> Result<SignApplication, 
 /// `.lang` Sign-valued expression. Changeset and other authoring surfaces use
 /// this entry point so nested/named argument syntax has one parser.
 pub fn parse_sign_application_source(source: &str) -> Result<SignApplication, ParseError> {
+    conlang_observability::trace_entry!("language::parser", "parse_sign_application_source");
     parse_sign_application(source.trim(), 0)
 }
 
 /// Parse the editable surface of one case-branch condition. Bundle arity is
 /// checked again against its owning case during document validation.
 pub fn parse_case_condition_source(source: &str) -> Result<CaseCondition, ParseError> {
+    conlang_observability::trace_entry!("language::parser", "parse_case_condition_source");
     let source = source.trim();
     if source == "base" {
         return Ok(CaseCondition::Base);
@@ -2198,6 +2202,7 @@ pub fn strip_comments(src: &str) -> String {
 }
 
 pub fn parse(src: &str) -> Result<Language, ParseError> {
+    conlang_observability::trace_entry!("language::parser", "parse");
     let mut lang = Language::new();
     let src = strip_comments(src);
     let lines: Vec<Line> = src

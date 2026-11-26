@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=changeset::reconstruct=debug`; logs go to the host subscriber.
 //! **從兩份狀態還原成四原語**(#8;docs/12「手改 → diff → changeset」的後半段)。
 //!
 //! ## 為什麼不沿用 `LanguageDiff`
@@ -132,6 +133,7 @@ pub fn reconstruct(
     before: &LanguageDocument,
     after: &LanguageDocument,
 ) -> Result<Vec<PrimitiveEdit>, ReconstructError> {
+    conlang_observability::trace_entry!("changeset::reconstruct", "reconstruct");
     let old = entries(before);
     let new = entries(after);
     let mut edits = Vec::new();

@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::compile=debug`; logs go to the host subscriber.
 //! Compile pipeline ①–④(步驟 10;P21 progressive lowering)。
 //!
 //! ```text
@@ -86,6 +87,7 @@ fn check_names(l: &Language) -> Result<(), CompileError> {
 /// phase.  Keeping it here prevents callers with a programmatically-built
 /// Ordered Language from silently concatenating several automatic templates.
 pub(crate) fn check_global_trait_selection(l: &Language) -> Result<(), CompileError> {
+    conlang_observability::trace_entry!("language::compile", "check_global_trait_selection");
     let mut globals = l
         .traits
         .iter()
@@ -428,6 +430,7 @@ pub fn trait_view(
     externals: &[&Language],
     trait_name: &str,
 ) -> Result<Vec<SignItem>, CompileError> {
+    conlang_observability::trace_entry!("language::compile", "trait_view");
     let args = find_trait(src, externals, trait_name)
         .map(|t| t.type_params.iter().map(|p| p.name.clone()).collect())
         .unwrap_or_default();
@@ -452,6 +455,7 @@ pub fn trait_view(
 /// path as top-level Sign items.  The fragment remains anonymous: expansion
 /// contributes Sign items but never creates another Sign node.
 pub fn expand_traits(src: &Language) -> Result<Language, CompileError> {
+    conlang_observability::trace_entry!("language::compile", "expand_traits");
     expand_traits_with(src, &[])
 }
 
@@ -460,6 +464,7 @@ pub fn expand_traits_with(
     src: &Language,
     externals: &[&Language],
 ) -> Result<Language, CompileError> {
+    conlang_observability::trace_entry!("language::compile", "expand_traits_with");
     check_names(src)?;
     let mut out = src.clone();
     out.signs.clear();
@@ -485,6 +490,7 @@ pub fn expand_traits_with(
 /// 同 path 的 Def 依文件序「後者勝」(位置語意 = P6 欄位級 priority 的實現);
 /// Rule 不合併不去重(有序語意)。
 pub fn resolve(expanded: &Language) -> Language {
+    conlang_observability::trace_entry!("language::compile", "resolve");
     let mut out = expanded.clone();
     for sign in out.signs.iter_mut() {
         // 由後往前掃:保留每個 path 的最後一次出現(於其原位置)
@@ -569,11 +575,13 @@ pub fn order_stages(resolved: &Language) -> Language {
 
 /// 全管線(① → ④)+ Trait 索引。
 pub fn compile(src: &Language) -> Result<Pipeline, CompileError> {
+    conlang_observability::trace_entry!("language::compile", "compile");
     compile_with(src, &[])
 }
 
 /// 同上,但展開時可額外查**外部語言**的 trait(std / 套件)——見 [`find_trait`]。
 pub fn compile_with(src: &Language, externals: &[&Language]) -> Result<Pipeline, CompileError> {
+    conlang_observability::trace_entry!("language::compile", "compile_with");
     if crate::specialization::needs_lowering(src)
         || externals
             .iter()

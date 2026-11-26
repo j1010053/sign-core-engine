@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=app::view=debug`; logs go to the host subscriber.
 //! 把應用層的 [`ViewCommand`] 翻成資料層的 [`ViewDocument`] 修改。
 //!
 //! # 為什麼翻譯住這裡
@@ -17,6 +18,7 @@ use conlang_persistence::ViewDocument;
 /// **不寫檔**——寫入由呼叫端在攢完一批之後做一次
 /// (同 §3.3 的「多步操作合併成一次」)。
 pub fn apply_view_command(document: &mut ViewDocument, command: &ViewCommand) -> String {
+    conlang_observability::trace_entry!("app::view", "apply_view_command");
     match command {
         ViewCommand::SetViewConfig { view, sort } => {
             document.sort = Some(sort.clone());

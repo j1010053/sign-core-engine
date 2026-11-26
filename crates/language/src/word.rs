@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::word=debug`; logs go to the host subscriber.
 //! 臨時 Word 建構 + 循環套用(步驟 12;P1/P3/P4,裁決 docs/13 §4-2)。
 //!
 //! **Word 是臨時韻律域,不是儲存單位**(P1):由 sign 組合樹按需建構,
@@ -197,6 +198,7 @@ fn flatten<'a>(c: &'a Component, out: &mut Vec<&'a str>) {
 
 /// 組合樹 → `build_phrase` 文字(cophonology 前趟已套用)。
 pub fn phrase_text(a: &Artifacts, spec: &PhraseSpec) -> Result<String, WordError> {
+    conlang_observability::trace_entry!("language::word", "phrase_text");
     let mut pwords = Vec::with_capacity(spec.0.len());
     for pword in &spec.0 {
         let mut leaves = Vec::new();
@@ -212,6 +214,7 @@ pub fn phrase_text(a: &Artifacts, spec: &PhraseSpec) -> Result<String, WordError
 
 /// 臨時 Word 建構(P1):組合樹 → 韻律域(括號由引擎維護)。
 pub fn build_word(a: &Artifacts, spec: &PhraseSpec) -> Result<Word, WordError> {
+    conlang_observability::trace_entry!("language::word", "build_word");
     let text = phrase_text(a, spec)?;
     build_phrase(&a.grammar.program, &text).map_err(|e| WordError::Engine(e.to_string()))
 }
@@ -229,6 +232,7 @@ fn stage_slice(p: &Program, stage: Stage) -> Program {
 /// (切片保書寫序;等價性由測試釘住)——但驅動權在呼叫端,後續步驟
 /// (真組合樹逐環重跑)在此擴充,引擎不變。
 pub fn derive(a: &Artifacts, spec: &PhraseSpec) -> Result<Derivation, WordError> {
+    conlang_observability::trace_entry!("language::word", "derive");
     let input_text = phrase_text(a, spec)?;
     let mut w = build_phrase(&a.grammar.program, &input_text)
         .map_err(|e| WordError::Engine(e.to_string()))?;

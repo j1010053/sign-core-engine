@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+conlang-observability = { path = "../observability" }
 conlang-language = { path = "../language" }
 conlang-changeset = { path = "../changeset" }
 conlang-stats = { path = "../stats" }

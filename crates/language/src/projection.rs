@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::projection=debug`; logs go to the host subscriber.
 //! 四維 typed projection(步驟 12a;修補07 P39)。
 //!
 //! `sign.project(dim, &registry)` = 對 **`Defs` 的型別化解讀**——不另存一份易失
@@ -66,6 +67,7 @@ impl SignDef {
     /// 某維的 typed projection(對 `Defs` 的解讀 + registry 繼承)。
     /// **分類閉包維度中立**(P38 v0.2 單一樹);`defs` 才依維度過濾。
     pub fn project(&self, dim: Dim, reg: &OntologyRegistry) -> DimProjection {
+        conlang_observability::trace_entry!("language::projection", "project");
         let categories = reg.sign_categories(self); // 維度中立
                                                     // 繼承 precedence 由 registry 統一計算:遠祖先、近祖後;
                                                     // 同距離後寫 belongs 後套用;菱形節點只出現一次。

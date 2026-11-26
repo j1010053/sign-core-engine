@@ -5,6 +5,7 @@ edition = "2021"
 description = "Language: the synchronic knowledge file (Global/Trait/Paradigm/Sign) with canonical printer"
 
 [dependencies]
+conlang-observability = { path = "../observability" }
 # P20 依賴方向:language → dsl(→ core);禁反向。
 # core 直依賴僅為 Word 型別存取(裁決 2 接口 language::build_word → dsl::Word;
 # dsl 未 re-export Word,I18)。

@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::semantic_dto=debug`; logs go to the host subscriber.
 //! Stable semantic interchange boundary. This module intentionally contains
 //! no provider, prompt, model, or mutation API.
 
@@ -187,6 +188,7 @@ impl SemanticDocumentV1 {
     }
 
     pub fn to_json(&self) -> Result<String, SemanticDocumentError> {
+        conlang_observability::trace_entry!("language::semantic_dto", "to_json");
         if self.schema != SEMANTIC_SCHEMA_V1 {
             return Err(SemanticDocumentError::UnknownSchema(self.schema.clone()));
         }
@@ -199,6 +201,7 @@ impl SemanticDocumentV1 {
     }
 
     pub fn from_json(source: &str) -> Result<SemanticDocumentV1, SemanticDocumentError> {
+        conlang_observability::trace_entry!("language::semantic_dto", "from_json");
         let mut document: SemanticDocumentV1 = serde_json::from_str(source)?;
         if document.schema != SEMANTIC_SCHEMA_V1 {
             return Err(SemanticDocumentError::UnknownSchema(document.schema));

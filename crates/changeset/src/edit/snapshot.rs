@@ -1,4 +1,5 @@
 //! Stable snapshots, diff ordering, and edit records.
+//! Debug: set `CONLANG_LOG=changeset::edit::snapshot=debug` in the host.
 
 use crate::edit::access::{
     application_at, case_at, case_branch_at, expression_case, item_at_address, rule_at,
@@ -205,6 +206,7 @@ pub(crate) fn primitive_record(
 }
 
 pub(crate) fn snapshots(document: &LanguageDocument) -> BTreeMap<NodeId, NodeSnapshot> {
+    conlang_observability::trace_entry!("changeset::edit::snapshot", "snapshots");
     document
         .identities()
         .nodes
@@ -228,6 +230,7 @@ pub(crate) fn snapshots(document: &LanguageDocument) -> BTreeMap<NodeId, NodeSna
 /// The values are diagnostic summaries suitable for authoring target pickers;
 /// mutation still goes through parsed and replayed `.chg` statements.
 pub fn source_node_snapshots(document: &LanguageDocument) -> Vec<NodeSnapshot> {
+    conlang_observability::trace_entry!("changeset::edit::snapshot", "source_node_snapshots");
     snapshots(document).into_values().collect()
 }
 
@@ -235,10 +238,12 @@ pub(crate) fn snapshot_for(
     document: &LanguageDocument,
     reference: &NodeRef,
 ) -> Option<NodeSnapshot> {
+    conlang_observability::trace_entry!("changeset::edit::snapshot", "snapshot_for");
     snapshot_by_id(document, &reference.id).filter(|snapshot| snapshot.kind == reference.expected)
 }
 
 pub(crate) fn snapshot_by_id(document: &LanguageDocument, id: &NodeId) -> Option<NodeSnapshot> {
+    conlang_observability::trace_entry!("changeset::edit::snapshot", "snapshot_by_id");
     snapshots(document).remove(id)
 }
 

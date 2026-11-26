@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=query::grouping=debug`; logs go to the host subscriber.
 //! 分群:**兩個不同的問題,兩個函式**(P72)。
 //!
 //! | 函式 | 比什麼 | 範圍 | 答什麼 |
@@ -121,6 +122,7 @@ impl Grouping {
 
     /// 全部群組 id,排序後。
     pub fn groups(&self) -> Vec<&str> {
+        conlang_observability::trace_entry!("query::grouping", "groups");
         let mut ids: Vec<&str> = self.members.values().map(String::as_str).collect();
         ids.sort_unstable();
         ids.dedup();
@@ -417,6 +419,7 @@ pub fn dialect_groups(
     measure: &dyn IntelligibilityMeasure,
     override_: &GroupingOverride,
 ) -> Grouping {
+    conlang_observability::trace_entry!("query::grouping", "dialect_groups");
     let mut union = Union::new(slice.nodes.iter().map(|id| id.as_str().to_owned()));
 
     for (index, left) in slice.nodes.iter().enumerate() {

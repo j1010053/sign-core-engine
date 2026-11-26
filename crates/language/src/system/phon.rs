@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::system::phon=debug`; logs go to the host subscriber.
 //! Phon realization and rule execution after full Sign evaluation.
 //! Branch rules and final grammar phonology deliberately remain separate passes.
 
@@ -113,6 +114,7 @@ impl CompiledSystem {
     /// 取得 [`EvaluatedToken`]:[`Self::evaluate_token`](完整求值但不跑音變)或
     /// [`Self::derive`](一路到表層)。
     pub fn realize_phon(&self, token: &EvaluatedToken) -> Result<PhonRealization, SystemError> {
+        conlang_observability::trace_entry!("language::system::phon", "realize_phon");
         let token = &token.0;
         let realization = token.rule_sign.items.iter().find_map(|item| match item {
             SignItem::Realization(realization) => Some(realization),
@@ -175,6 +177,7 @@ impl CompiledSystem {
         &self,
         token: &DerivedToken,
     ) -> Result<tshiatun_dsl::Program, SystemError> {
+        conlang_observability::trace_entry!("language::system::phon", "phon_program");
         let mut source = self.artifacts.grammar.phon_source.clone();
         let mut number = self.artifacts.grammar.program.rules.len() as u32 + 1;
         for item in &token.rule_sign.items {

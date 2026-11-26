@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::reference=debug`; logs go to the host subscriber.
 //! 兩個正交的算子:`$` 選出對象,`{…}` 求值並嵌入。
 //!
 //! ```text
@@ -253,6 +254,7 @@ pub const SUBJECT_ONLY: RefSpec = RefSpec {
 
 /// 依 `spec` 解析一個 `$` 引用。
 pub fn parse(spec: &RefSpec, value: &str) -> Result<Reference, RefError> {
+    conlang_observability::trace_entry!("language::reference", "parse");
     let value = value.trim();
     let (subject, tail) = split_subject(value)?;
     match &subject {

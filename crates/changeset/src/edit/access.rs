@@ -1,4 +1,5 @@
 //! Typed source-node navigation.
+//! Debug: set `CONLANG_LOG=changeset::edit::access=debug` in the host.
 
 use crate::edit::model::{expression_node_kind, item_kind, EditError};
 use conlang_language::{
@@ -63,6 +64,7 @@ pub(crate) fn segment_index(value: &AddressSegment, key: ListKey) -> Option<usiz
 }
 
 pub(crate) fn address_list_position(address: &NodeAddress) -> Result<(ListKey, usize), EditError> {
+    conlang_observability::trace_entry!("changeset::edit::access", "address_list_position");
     let segment = address.0.last().ok_or(EditError::RootImmutable)?;
     let result = match segment {
         AddressSegment::DslDeclarations(index) => (ListKey::Dsl, *index),
@@ -126,6 +128,7 @@ pub(crate) fn dim_base(dim: Dim) -> u16 {
 }
 
 pub(crate) fn item_group(item: &SignItem) -> u16 {
+    conlang_observability::trace_entry!("changeset::edit::access", "item_group");
     match item {
         // `pass` 與內容互斥(驗證擋),故與 `belongs` 同組不會造成排序歧義
         SignItem::Pass => 0,
@@ -287,6 +290,7 @@ pub(crate) fn case_at_mut<'a>(
         .ok_or_else(|| EditError::FieldMismatch("invalid lexical scope".into()))?;
     let address = &NodeAddress(local_address.to_vec());
 
+    conlang_observability::trace_entry!("changeset::edit::access", "case_at_mut");
     if let [AddressSegment::Paradigms(index), AddressSegment::CaseExpression, tail @ ..] =
         address.0.as_slice()
     {
@@ -311,6 +315,7 @@ pub(crate) fn case_branch_at<'a>(
     language: &'a Language,
     address: &NodeAddress,
 ) -> Result<&'a CaseBranch, EditError> {
+    conlang_observability::trace_entry!("changeset::edit::access", "case_branch_at");
     let parent = address.parent().ok_or(EditError::RootImmutable)?;
     let Some(AddressSegment::CaseBranches(index)) = address.0.last() else {
         return Err(EditError::FieldMismatch(
@@ -326,6 +331,7 @@ pub(crate) fn case_branch_at_mut<'a>(
     language: &'a mut Language,
     address: &NodeAddress,
 ) -> Result<&'a mut CaseBranch, EditError> {
+    conlang_observability::trace_entry!("changeset::edit::access", "case_branch_at_mut");
     let parent = address.parent().ok_or(EditError::RootImmutable)?;
     let Some(AddressSegment::CaseBranches(index)) = address.0.last() else {
         return Err(EditError::FieldMismatch(
@@ -347,6 +353,7 @@ pub(crate) fn application_at<'a>(
         .ok_or_else(|| EditError::FieldMismatch("invalid lexical scope".into()))?;
     let address = &NodeAddress(local_address.to_vec());
 
+    conlang_observability::trace_entry!("changeset::edit::access", "application_at");
     if let [AddressSegment::Paradigms(index), AddressSegment::CaseExpression, tail @ ..] =
         address.0.as_slice()
     {
@@ -381,6 +388,7 @@ pub(crate) fn application_at_mut<'a>(
         .ok_or_else(|| EditError::FieldMismatch("invalid lexical scope".into()))?;
     let address = &NodeAddress(local_address.to_vec());
 
+    conlang_observability::trace_entry!("changeset::edit::access", "application_at_mut");
     if let [AddressSegment::Paradigms(index), AddressSegment::CaseExpression, tail @ ..] =
         address.0.as_slice()
     {
@@ -639,6 +647,7 @@ pub(crate) fn application_at_tail_mut<'a>(
 }
 
 pub(crate) fn parse_belongs_target(value: &str) -> (String, Vec<String>) {
+    conlang_observability::trace_entry!("changeset::edit::access", "parse_belongs_target");
     conlang_language::type_ref::TypeRef::parse(value)
         .map(|value| value.split_mount())
         .unwrap_or_else(|_| (value.to_owned(), vec![]))
@@ -682,6 +691,7 @@ pub(crate) fn trait_at<'a>(
         .ok_or_else(|| EditError::FieldMismatch("invalid lexical scope".into()))?;
     let address = &NodeAddress(local_address.to_vec());
 
+    conlang_observability::trace_entry!("changeset::edit::access", "trait_at");
     let [AddressSegment::Traits(index)] = address.0.as_slice() else {
         return Err(EditError::FieldMismatch(
             "expected trait address".to_owned(),
@@ -702,6 +712,7 @@ pub(crate) fn trait_at_mut<'a>(
         .ok_or_else(|| EditError::FieldMismatch("invalid lexical scope".into()))?;
     let address = &NodeAddress(local_address.to_vec());
 
+    conlang_observability::trace_entry!("changeset::edit::access", "trait_at_mut");
     let [AddressSegment::Traits(index)] = address.0.as_slice() else {
         return Err(EditError::FieldMismatch(
             "expected trait address".to_owned(),
@@ -722,6 +733,7 @@ pub(crate) fn sign_at_mut<'a>(
         .ok_or_else(|| EditError::FieldMismatch("invalid lexical scope".into()))?;
     let address = &NodeAddress(local_address.to_vec());
 
+    conlang_observability::trace_entry!("changeset::edit::access", "sign_at_mut");
     let [AddressSegment::Signs(index)] = address.0.as_slice() else {
         return Err(EditError::FieldMismatch("expected sign address".to_owned()));
     };
@@ -742,6 +754,7 @@ pub(crate) fn items_at<'a>(
     local_parent.address = NodeAddress(local_address.to_vec());
     let parent = &local_parent;
 
+    conlang_observability::trace_entry!("changeset::edit::access", "items_at");
     match parent.address.0.as_slice() {
         [AddressSegment::Signs(index)] => Ok(&language.signs[*index].items),
         [AddressSegment::Traits(trait_index), AddressSegment::Blocks(block)] => {
@@ -776,6 +789,7 @@ pub(crate) fn items_at_mut<'a>(
     local_parent.address = NodeAddress(local_address.to_vec());
     let parent = &local_parent;
 
+    conlang_observability::trace_entry!("changeset::edit::access", "items_at_mut");
     match parent.address.0.as_slice() {
         [AddressSegment::Signs(index)] => Ok(&mut language.signs[*index].items),
         [AddressSegment::Traits(trait_index), AddressSegment::Blocks(block)] => {
@@ -1006,6 +1020,7 @@ pub(crate) fn item_at_address_mut<'a>(
     language: &'a mut Language,
     address: &NodeAddress,
 ) -> Result<&'a mut SignItem, EditError> {
+    conlang_observability::trace_entry!("changeset::edit::access", "item_at_address_mut");
     item_at_address_mut_option(language, address)
         .ok_or_else(|| EditError::FieldMismatch("item address is stale".to_owned()))
 }
@@ -1014,6 +1029,7 @@ pub(crate) fn rule_at<'a>(
     language: &'a Language,
     address: &NodeAddress,
 ) -> Result<&'a Rule, EditError> {
+    conlang_observability::trace_entry!("changeset::edit::access", "rule_at");
     match item_at_address(language, address) {
         Some(SignItem::Rule(rule) | SignItem::FeatureRule(rule)) => Ok(rule),
         _ => Err(EditError::FieldMismatch("expected rule address".to_owned())),
@@ -1024,6 +1040,7 @@ pub(crate) fn rule_at_mut<'a>(
     language: &'a mut Language,
     address: &NodeAddress,
 ) -> Result<&'a mut Rule, EditError> {
+    conlang_observability::trace_entry!("changeset::edit::access", "rule_at_mut");
     match item_at_address_mut(language, address)? {
         SignItem::Rule(rule) | SignItem::FeatureRule(rule) => Ok(rule),
         _ => Err(EditError::FieldMismatch("expected rule address".to_owned())),
@@ -1103,6 +1120,7 @@ pub(crate) fn phon_element_raw_mut<'a>(
     language: &'a mut Language,
     address: &NodeAddress,
 ) -> Result<&'a mut PhonBlock, EditError> {
+    conlang_observability::trace_entry!("changeset::edit::access", "phon_element_raw_mut");
     let (last, head) = address
         .0
         .split_last()
@@ -1132,6 +1150,7 @@ pub(crate) fn phon_container_block<'a>(
     language: &'a Language,
     address: &NodeAddress,
 ) -> Result<&'a PhonBlock, EditError> {
+    conlang_observability::trace_entry!("changeset::edit::access", "phon_container_block");
     let (rule_address, path) = split_phon_address(address);
     let root = rule_at(language, &rule_address)?
         .phon_block
@@ -1145,6 +1164,7 @@ pub(crate) fn phon_container_block_mut<'a>(
     language: &'a mut Language,
     address: &NodeAddress,
 ) -> Result<&'a mut PhonBlock, EditError> {
+    conlang_observability::trace_entry!("changeset::edit::access", "phon_container_block_mut");
     let (rule_address, path) = split_phon_address(address);
     let root = rule_at_mut(language, &rule_address)?
         .phon_block
@@ -1190,6 +1210,7 @@ pub(crate) fn phon_statement_at_mut<'a>(
     language: &'a mut Language,
     address: &NodeAddress,
 ) -> Result<&'a mut String, EditError> {
+    conlang_observability::trace_entry!("changeset::edit::access", "phon_statement_at_mut");
     let Some(&AddressSegment::PhonLeaf(index)) = address.0.last() else {
         return Err(EditError::FieldMismatch(
             "expected phon statement address".to_owned(),
@@ -1210,6 +1231,7 @@ pub(crate) fn definition_at_mut<'a>(
     language: &'a mut Language,
     address: &NodeAddress,
 ) -> Result<&'a mut Def, EditError> {
+    conlang_observability::trace_entry!("changeset::edit::access", "definition_at_mut");
     match item_at_address_mut(language, address)? {
         SignItem::Def(value) => Ok(value),
         _ => Err(EditError::FieldMismatch(
@@ -1222,6 +1244,7 @@ pub(crate) fn slot_at_mut<'a>(
     language: &'a mut Language,
     address: &NodeAddress,
 ) -> Result<&'a mut Slot, EditError> {
+    conlang_observability::trace_entry!("changeset::edit::access", "slot_at_mut");
     match item_at_address_mut(language, address)? {
         SignItem::Slot(value) => Ok(value),
         _ => Err(EditError::FieldMismatch("expected slot address".to_owned())),
@@ -1233,6 +1256,7 @@ pub(crate) fn set_rule_branch(
     address: &NodeAddress,
     value: String,
 ) -> Result<(), EditError> {
+    conlang_observability::trace_entry!("changeset::edit::access", "set_rule_branch");
     let parent = address.parent().ok_or(EditError::RootImmutable)?;
     let (index, chain, field) = match address.0.last() {
         Some(AddressSegment::RuleElse(index)) => {
@@ -1267,6 +1291,7 @@ pub(crate) fn set_rule_branch(
 /// 進來,下一次 round-trip 會把它從 Leaf 提走——那個語句節點就此消失,成為
 /// 另一種形式的靜默吞掉。單一資訊源(實作原則 3):stratum 只有 `.stage` 一個入口。
 pub(crate) fn reject_stage_statement(text: &str) -> Result<(), EditError> {
+    conlang_observability::trace_entry!("changeset::edit::access", "reject_stage_statement");
     if !text.trim().starts_with("stage:") {
         return Ok(());
     }
@@ -1278,6 +1303,10 @@ pub(crate) fn reject_stage_statement(text: &str) -> Result<(), EditError> {
 }
 
 pub(crate) fn reject_flat_field_on_phon_block(rule: &Rule, field: &str) -> Result<(), EditError> {
+    conlang_observability::trace_entry!(
+        "changeset::edit::access",
+        "reject_flat_field_on_phon_block"
+    );
     if rule.phon_block.is_none() {
         return Ok(());
     }

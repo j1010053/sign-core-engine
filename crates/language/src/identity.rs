@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::identity=debug`; logs go to the host subscriber.
 //! Persistent source identity for Step 13.
 //!
 //! `.lang` remains the linguistic source.  A versioned sidecar binds every
@@ -322,6 +323,7 @@ impl LanguageDocument {
         source: &str,
         namespace: impl Into<String>,
     ) -> Result<LanguageDocument, IdentityError> {
+        conlang_observability::trace_entry!("language::identity", "import_new_root");
         let namespace = namespace.into();
         validate_namespace(&namespace)?;
         let parsed =
@@ -356,6 +358,7 @@ impl LanguageDocument {
     /// Reopen an exact canonical source/sidecar pair.  No recovery or fuzzy
     /// identity matching is attempted on mismatch.
     pub fn open(source: &str, manifest_json: &str) -> Result<LanguageDocument, IdentityError> {
+        conlang_observability::trace_entry!("language::identity", "open");
         let envelope: serde_json::Value = serde_json::from_str(manifest_json)
             .map_err(|error| IdentityError::InvalidManifest(error.to_string()))?;
         let schema = envelope
@@ -420,6 +423,7 @@ impl LanguageDocument {
     }
 
     pub fn fork(&self, namespace: impl Into<String>) -> Result<LanguageDocument, IdentityError> {
+        conlang_observability::trace_entry!("language::identity", "fork");
         let namespace = namespace.into();
         validate_namespace(&namespace)?;
         if self
@@ -449,6 +453,7 @@ impl LanguageDocument {
     }
 
     pub fn manifest_json(&self) -> Result<String, IdentityError> {
+        conlang_observability::trace_entry!("language::identity", "manifest_json");
         let mut json = serde_json::to_string_pretty(&self.identities)
             .map_err(|error| IdentityError::Serialize(error.to_string()))?;
         json.push('\n');
@@ -456,6 +461,7 @@ impl LanguageDocument {
     }
 
     pub fn dump_pair(&self) -> Result<(String, String), IdentityError> {
+        conlang_observability::trace_entry!("language::identity", "dump_pair");
         Ok((self.source(), self.manifest_json()?))
     }
 
@@ -487,6 +493,7 @@ impl LanguageDocument {
     }
 
     pub fn resolve_node(&self, reference: &NodeRef) -> Result<ResolvedTarget, IdentityError> {
+        conlang_observability::trace_entry!("language::identity", "resolve_node");
         let entry = self.node(reference).ok_or_else(|| {
             IdentityError::Resolve(format!(
                 "unknown {:?} node {}",
@@ -517,6 +524,7 @@ impl LanguageDocument {
         anchor: &NodeRef,
         path: &crate::path::Path,
     ) -> Result<ResolvedTarget, IdentityError> {
+        conlang_observability::trace_entry!("language::identity", "resolve_path");
         let mut resolved = self.resolve_node(anchor)?;
         // P92 之後 Path 只有具名段,故不再需要過濾非 Name 段。
         let names: Vec<_> = path
@@ -582,6 +590,7 @@ impl LanguageDocument {
         mut language: Language,
         mut identities: IdentityManifestV2,
     ) -> Result<LanguageDocument, IdentityError> {
+        conlang_observability::trace_entry!("language::identity", "from_edit_parts");
         canonicalize_named_containers(&mut language, &mut identities);
         validate_shape(&language, &identities)?;
         bind_runtime_ids(&mut language, &identities.nodes)?;

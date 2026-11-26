@@ -1,4 +1,5 @@
 //! Package and source identity digests.
+//! Debug: set `CONLANG_LOG=changeset::format::locks=debug` in the host.
 
 use crate::format::model::{LibraryLock, ReplayError, CHANGESET_SCHEMA_V1};
 use conlang_language::{sha256_hex, LanguageDocument, LibraryId, LibrarySpec, ResolvedPackages};
@@ -54,6 +55,7 @@ pub fn __lock_content_for_tests(package: &conlang_language::LibraryPackage) -> S
 /// 提供它是為了讓呼叫端(如 `conlang-app` 的編譯快取)把「載了哪些套件」
 /// 納入鍵,而**不必自己重寫一份鎖計算**——那會讓「鎖怎麼算」有兩個答案。
 pub fn library_lock_digest(spec: &LibrarySpec) -> Result<String, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::locks", "library_lock_digest");
     let locks = package_locks(spec)?;
     Ok(lock_set_digest(&locks))
 }
@@ -89,6 +91,7 @@ pub(crate) fn package_lock_order_key(id: &LibraryId) -> (u8, &str, &str) {
 }
 
 pub(crate) fn package_locks(spec: &LibrarySpec) -> Result<Vec<LibraryLock>, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::locks", "package_locks");
     let catalog = conlang_language::library::embedded_catalog()
         .map_err(|error| ReplayError::Library(error.to_string()))?;
     let packages = catalog
@@ -98,6 +101,7 @@ pub(crate) fn package_locks(spec: &LibrarySpec) -> Result<Vec<LibraryLock>, Repl
 }
 
 pub(crate) fn package_locks_from_resolved(packages: &ResolvedPackages) -> Vec<LibraryLock> {
+    conlang_observability::trace_entry!("changeset::format::locks", "package_locks_from_resolved");
     let mut locks = packages
         .selection
         .resolved
@@ -115,6 +119,7 @@ pub(crate) fn package_locks_from_resolved(packages: &ResolvedPackages) -> Vec<Li
 }
 
 pub fn identity_manifest_digest(document: &LanguageDocument) -> Result<String, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::locks", "identity_manifest_digest");
     Ok(sha256_hex(document.manifest_json()?.as_bytes()))
 }
 
@@ -123,6 +128,7 @@ pub fn change_set_prelude(
     spec: &LibrarySpec,
     namespace: &str,
 ) -> Result<String, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::locks", "change_set_prelude");
     let locks = package_locks(spec)?;
     change_set_prelude_with_locks(document, namespace, &locks)
 }
@@ -132,6 +138,10 @@ pub fn change_set_prelude_with_packages(
     packages: &ResolvedPackages,
     namespace: &str,
 ) -> Result<String, ReplayError> {
+    conlang_observability::trace_entry!(
+        "changeset::format::locks",
+        "change_set_prelude_with_packages"
+    );
     let mut source =
         change_set_prelude_with_locks(document, namespace, &package_locks_from_resolved(packages))?;
     if let Some(digest) = packages.alias_digest() {
@@ -145,6 +155,10 @@ pub(crate) fn change_set_prelude_with_locks(
     namespace: &str,
     locks: &[LibraryLock],
 ) -> Result<String, ReplayError> {
+    conlang_observability::trace_entry!(
+        "changeset::format::locks",
+        "change_set_prelude_with_locks"
+    );
     let mut source = format!(
         "changeset {namespace}:\n    schema = {CHANGESET_SCHEMA_V1}\n    base_source = sha256:{}\n    base_identities = sha256:{}\n",
         document.identities().source_sha256,
@@ -167,6 +181,7 @@ pub(crate) fn verify_base_and_locks(
     locks: &[LibraryLock],
     aliases: Option<&str>,
 ) -> Result<(), ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::locks", "verify_base_and_locks");
     let catalog = conlang_language::library::embedded_catalog()
         .map_err(|error| ReplayError::Library(error.to_string()))?;
     let packages = catalog
@@ -190,6 +205,10 @@ pub(crate) fn verify_base_and_locks_with_packages(
     locks: &[LibraryLock],
     aliases: Option<&str>,
 ) -> Result<(), ReplayError> {
+    conlang_observability::trace_entry!(
+        "changeset::format::locks",
+        "verify_base_and_locks_with_packages"
+    );
     if base.identities().source_sha256 != source_digest {
         return Err(ReplayError::BaseSourceMismatch);
     }

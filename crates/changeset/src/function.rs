@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=changeset::function=debug`; logs go to the host subscriber.
 //! P49/P50 ④ —— **`.chg` 定義文件模式**(歷時 function 層的定義)。
 //!
 //! 定義是**函數,不綁特定 Language**,故沒有 `base_source`/`base_identities`;
@@ -205,6 +206,7 @@ pub struct WeightDb {
 
 impl WeightDb {
     pub fn weight(&self, goal: &str, recipe: &str) -> Result<f64, ReplayError> {
+        conlang_observability::trace_entry!("changeset::function", "weight");
         self.entries
             .get(&(goal.to_owned(), recipe.to_owned()))
             .map(|entry| entry.weight)
@@ -248,6 +250,7 @@ pub struct PathDb {
 impl PathDb {
     /// 這條路徑的預設 δ。
     pub fn delta(&self, source: &str, target: &str) -> Result<f64, ReplayError> {
+        conlang_observability::trace_entry!("changeset::function", "delta");
         self.entries
             .get(&(source.to_owned(), target.to_owned()))
             .map(|entry| entry.delta)
@@ -308,6 +311,7 @@ fn indent_of(line: &str) -> usize {
 
 /// 解析一份定義文件。**只收 `function`**;遇到 `statement` 明確拒絕。
 pub fn parse_functions(source: &str) -> Result<FunctionPackage, ReplayError> {
+    conlang_observability::trace_entry!("changeset::function", "parse_functions");
     // 與 `.chg`/`.lang`/`.qy` 共用 `/* … */` 區塊註解。
     let source = conlang_language::parser::strip_comments(source);
     let lines: Vec<&str> = source.lines().collect();
@@ -659,6 +663,7 @@ impl FunctionTable {
         name: &str,
         from_package: Option<&str>,
     ) -> Result<&ResolvedFunction, ReplayError> {
+        conlang_observability::trace_entry!("changeset::function", "resolve");
         let visible = |entry: &&ResolvedFunction| {
             entry.exported || from_package.is_some_and(|package| package == entry.package)
         };
@@ -1359,6 +1364,7 @@ pub fn evaluate_function_offline(
     document: &LanguageDocument,
     libraries: &LibrarySpec,
 ) -> Result<FunctionEvaluation, ReplayError> {
+    conlang_observability::trace_entry!("changeset::function", "evaluate_function_offline");
     evaluate_function_runtime(
         table,
         invocation,
@@ -1373,6 +1379,7 @@ pub fn evaluate_function_with_packages(
     document: &LanguageDocument,
     packages: &ResolvedPackages,
 ) -> Result<FunctionEvaluation, ReplayError> {
+    conlang_observability::trace_entry!("changeset::function", "evaluate_function_with_packages");
     evaluate_function_runtime(
         table,
         invocation,
@@ -1430,6 +1437,7 @@ pub fn select_goal_candidate(
     weights: &WeightDb,
     seed: u64,
 ) -> Result<Option<GoalSelectionTrace>, ReplayError> {
+    conlang_observability::trace_entry!("changeset::function", "select_goal_candidate");
     if candidates.candidates.is_empty() {
         return Ok(None);
     }
@@ -1482,6 +1490,7 @@ pub fn load_functions(
     catalog: &LibraryCatalog,
     spec: &LibrarySpec,
 ) -> Result<FunctionTable, ReplayError> {
+    conlang_observability::trace_entry!("changeset::function", "load_functions");
     let selection = catalog
         .select(spec)
         .map_err(|error| ReplayError::Parse(error.to_string()))?;
@@ -1502,6 +1511,7 @@ pub fn load_functions(
 pub fn load_functions_from_resolved(
     packages: &ResolvedPackages,
 ) -> Result<FunctionTable, ReplayError> {
+    conlang_observability::trace_entry!("changeset::function", "load_functions_from_resolved");
     functions_from_packages(&packages.packages().iter().collect::<Vec<_>>())
 }
 
@@ -1509,6 +1519,7 @@ pub fn load_weight_db(
     catalog: &LibraryCatalog,
     spec: &LibrarySpec,
 ) -> Result<WeightDb, ReplayError> {
+    conlang_observability::trace_entry!("changeset::function", "load_weight_db");
     let selection = catalog
         .select(spec)
         .map_err(|error| ReplayError::Parse(error.to_string()))?;
@@ -1527,10 +1538,12 @@ pub fn load_weight_db(
 }
 
 pub fn load_weight_db_from_resolved(packages: &ResolvedPackages) -> Result<WeightDb, ReplayError> {
+    conlang_observability::trace_entry!("changeset::function", "load_weight_db_from_resolved");
     weight_db_from_packages(&packages.packages().iter().collect::<Vec<_>>())
 }
 
 pub fn load_path_db(catalog: &LibraryCatalog, spec: &LibrarySpec) -> Result<PathDb, ReplayError> {
+    conlang_observability::trace_entry!("changeset::function", "load_path_db");
     let selection = catalog
         .select(spec)
         .map_err(|error| ReplayError::Parse(error.to_string()))?;
@@ -1549,12 +1562,14 @@ pub fn load_path_db(catalog: &LibraryCatalog, spec: &LibrarySpec) -> Result<Path
 }
 
 pub fn load_path_db_from_resolved(packages: &ResolvedPackages) -> Result<PathDb, ReplayError> {
+    conlang_observability::trace_entry!("changeset::function", "load_path_db_from_resolved");
     path_db_from_packages(&packages.packages().iter().collect::<Vec<_>>())
 }
 
 /// P52 路徑庫載入。與 [`weight_db_from_packages`] 同形:認表型不認路徑(P29),
 /// 同一條路徑被多個套件宣告時走 priority 四層,同優先級撞號**強制消歧**。
 pub fn path_db_from_packages(packages: &[&LibraryPackage]) -> Result<PathDb, ReplayError> {
+    conlang_observability::trace_entry!("changeset::function", "path_db_from_packages");
     let mut database = PathDb::default();
     for package in packages.iter().copied() {
         let priority = package_priority(package);
@@ -1653,6 +1668,7 @@ fn parse_path_source(
 }
 
 pub fn weight_db_from_packages(packages: &[&LibraryPackage]) -> Result<WeightDb, ReplayError> {
+    conlang_observability::trace_entry!("changeset::function", "weight_db_from_packages");
     let mut database = WeightDb::default();
     for package in packages.iter().copied() {
         let priority = package_priority(package);
@@ -1756,6 +1772,7 @@ fn parse_weight_source(
 /// 載入核心:直接吃一組套件。與 `load_functions` 分開是為了可用合成套件測到
 /// **export 過濾**與**export/定義不一致**這兩條路徑(catalog 只能由嵌入建構)。
 pub fn functions_from_packages(packages: &[&LibraryPackage]) -> Result<FunctionTable, ReplayError> {
+    conlang_observability::trace_entry!("changeset::function", "functions_from_packages");
     let mut table = FunctionTable::default();
     for package in packages.iter().copied() {
         if package.function_sources.is_empty() && package.functions.trim().is_empty() {

@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::system=debug`; logs go to the host subscriber.
 //! Public M1++ runtime path: Language -> validated compiled system -> stored
 //! signs / constructions / derived tokens -> phon surface and complete trace.
 //!
@@ -401,10 +402,12 @@ pub const COMPILER_SEMANTICS_VERSION: &str = "conlang-compile/10";
 /// Exact owned entry point requested by P38–P44. Use `compile_system_ref` when
 /// the caller wants to retain its original `Language` without cloning first.
 pub fn compile_system(language: Language) -> Result<CompiledSystem, CompileSystemError> {
+    conlang_observability::trace_entry!("language::system", "compile_system");
     compile_with_libraries(language, LibrarySpec::default())
 }
 
 pub fn compile_system_ref(language: &Language) -> Result<CompiledSystem, CompileSystemError> {
+    conlang_observability::trace_entry!("language::system", "compile_system_ref");
     compile_with_libraries_ref(language, &LibrarySpec::default())
 }
 
@@ -412,6 +415,7 @@ pub fn compile_with_libraries(
     language: Language,
     spec: LibrarySpec,
 ) -> Result<CompiledSystem, CompileSystemError> {
+    conlang_observability::trace_entry!("language::system", "compile_with_libraries");
     compile_with_libraries_ref(&language, &spec)
 }
 
@@ -419,6 +423,7 @@ pub fn compile_with_libraries_ref(
     language: &Language,
     spec: &LibrarySpec,
 ) -> Result<CompiledSystem, CompileSystemError> {
+    conlang_observability::trace_entry!("language::system", "compile_with_libraries_ref");
     let catalog = library::embedded_catalog()?;
     let packages = catalog.resolve_legacy(spec)?;
     compile_with_packages_ref(language, &packages)
@@ -430,6 +435,7 @@ pub fn compile_with_packages_ref(
     language: &Language,
     packages: &ResolvedPackages,
 ) -> Result<CompiledSystem, CompileSystemError> {
+    conlang_observability::trace_entry!("language::system", "compile_with_packages_ref");
     let (std, effective_source) = packages.compilation_sources(language).map_err(|message| {
         let mut report = ValidationReport::new();
         report.push(
@@ -518,6 +524,7 @@ pub fn compile_document(
     document: &LanguageDocument,
     spec: &LibrarySpec,
 ) -> Result<CompiledSystem, CompileSystemError> {
+    conlang_observability::trace_entry!("language::system", "compile_document");
     let catalog = library::embedded_catalog()?;
     let packages = catalog.resolve_legacy(spec)?;
     compile_document_with_packages(document, &packages)
@@ -527,6 +534,7 @@ pub fn compile_document_with_packages(
     document: &LanguageDocument,
     packages: &ResolvedPackages,
 ) -> Result<CompiledSystem, CompileSystemError> {
+    conlang_observability::trace_entry!("language::system", "compile_document_with_packages");
     let report = check_document_with_packages(document, packages);
     if report.has_errors() {
         return Err(CompileSystemError::Validation(report));
@@ -660,6 +668,7 @@ impl CompiledSystem {
         &self,
         document: &SemanticDocumentV1,
     ) -> Result<crate::sem::SemNode, SemanticDocumentError> {
+        conlang_observability::trace_entry!("language::system", "validate_semantic_document");
         if document.schema != crate::SEMANTIC_SCHEMA_V1 {
             return Err(SemanticDocumentError::UnknownSchema(
                 document.schema.clone(),
@@ -797,6 +806,7 @@ impl CompiledSystem {
     }
 
     pub fn evaluate_sign(&self, name: &str) -> Result<SignEvaluation, SystemError> {
+        conlang_observability::trace_entry!("language::system", "evaluate_sign");
         let name = self.external_callable(name)?;
         self.evaluate_sign_with_context_internal(&name, &DerivationContext::new())
             .map(|(evaluation, _)| evaluation)
@@ -893,6 +903,7 @@ impl CompiledSystem {
         name: &str,
         context: &DerivationContext,
     ) -> Result<SignEvaluation, SystemError> {
+        conlang_observability::trace_entry!("language::system", "evaluate_sign_with_context");
         let name = self.external_callable(name)?;
         self.evaluate_sign_with_context_internal(&name, context)
             .map(|(evaluation, _)| evaluation)
@@ -1403,6 +1414,7 @@ impl CompiledSystem {
         name: &str,
         context: &DerivationContext,
     ) -> Result<SignExpressionEvaluation, SystemError> {
+        conlang_observability::trace_entry!("language::system", "evaluate_sign_expression");
         let resolved = self.external_callable(name)?;
         let name = resolved.as_str();
         let (evaluated, mut cases) = self.evaluate_sign_with_context_internal(name, context)?;
@@ -1443,6 +1455,7 @@ impl CompiledSystem {
         current: &SignValue,
         application: &SignApplication,
     ) -> Result<SignExpressionEvaluation, SystemError> {
+        conlang_observability::trace_entry!("language::system", "evaluate_application");
         let application = self
             .external_application(application)
             .map_err(SystemError::InvalidSignExpression)?;
@@ -1461,6 +1474,7 @@ impl CompiledSystem {
     /// 那種情形不是一個可實現的 token,故回 `InvalidSignExpression`,與
     /// `derive_with_context` 的處置一致。
     pub fn evaluate_token(&self, token: DerivedToken) -> Result<EvaluatedToken, SystemError> {
+        conlang_observability::trace_entry!("language::system", "evaluate_token");
         let stack = vec![token.construction.clone()];
         let mut rules = Vec::new();
         let mut cases = Vec::new();
@@ -1483,6 +1497,7 @@ impl CompiledSystem {
         fillers: &[SlotFiller<'a>],
         mapping: &SlotMap,
     ) -> Result<DerivedToken, SystemError> {
+        conlang_observability::trace_entry!("language::system", "apply_construction");
         let names = self.external_filler_names(fillers)?;
         let mapped = Self::bind_external_fillers(fillers, &names);
         let fillers = mapped.as_slice();
@@ -1604,6 +1619,7 @@ impl CompiledSystem {
         sign: &SignValue,
         additional: &[SlotFiller<'a>],
     ) -> Result<SignValue, SystemError> {
+        conlang_observability::trace_entry!("language::system", "apply_arguments");
         let names = self.external_filler_names(additional)?;
         let mapped = Self::bind_external_fillers(additional, &names);
         let additional = mapped.as_slice();
@@ -1651,6 +1667,7 @@ impl CompiledSystem {
         token: &DerivedToken,
         context: &DerivationContext,
     ) -> Result<(DerivedToken, Vec<RuleRecord>), SystemError> {
+        conlang_observability::trace_entry!("language::system", "recontextualize_token");
         let mut merged = DerivationContext::new();
         for ((dim, name), value) in token.context_features() {
             merged = merged.feature(*dim, name.clone(), value.clone());
@@ -1867,6 +1884,7 @@ impl CompiledSystem {
         fillers: &[SlotFiller<'a>],
         mapping: &SlotMap,
     ) -> Result<SystemDerivation, SystemError> {
+        conlang_observability::trace_entry!("language::system", "derive");
         self.derive_with_context(construction, fillers, mapping, DerivationContext::new())
     }
 
@@ -1877,6 +1895,7 @@ impl CompiledSystem {
         mapping: &SlotMap,
         context: &DerivationContext,
     ) -> Result<CandidateSet, SystemError> {
+        conlang_observability::trace_entry!("language::system", "derive_candidates");
         let names = self.external_filler_names(fillers)?;
         let mapped = Self::bind_external_fillers(fillers, &names);
         let fillers = mapped.as_slice();
@@ -1993,6 +2012,7 @@ impl CompiledSystem {
         selector: CandidateSelector,
         deterministic_id: Option<&SignId>,
     ) -> Result<CandidateSelectionTrace, SystemError> {
+        conlang_observability::trace_entry!("language::system", "select_candidate");
         let selected = match selector {
             CandidateSelector::Deterministic => {
                 let id = deterministic_id.ok_or_else(|| SystemError::AmbiguousConstruction {
@@ -2051,6 +2071,7 @@ impl CompiledSystem {
         mapping: &SlotMap,
         context: DerivationContext,
     ) -> Result<SystemDerivation, SystemError> {
+        conlang_observability::trace_entry!("language::system", "derive_category");
         let candidates = self.derive_candidates(category, fillers, mapping, &context)?;
         if candidates.candidates.is_empty() {
             return Err(SystemError::NoMatchingConstruction {
@@ -2080,6 +2101,7 @@ impl CompiledSystem {
         mapping: &SlotMap,
         context: DerivationContext,
     ) -> Result<SystemDerivation, SystemError> {
+        conlang_observability::trace_entry!("language::system", "derive_with_context");
         let names = self.external_filler_names(fillers)?;
         let mapped = Self::bind_external_fillers(fillers, &names);
         let fillers = mapped.as_slice();

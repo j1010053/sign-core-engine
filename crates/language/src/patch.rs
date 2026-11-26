@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::patch=debug`; logs go to the host subscriber.
 //! 四維 typed patch 接口(步驟 12e;修補07 P30/P39,I27)。
 //!
 //! **僅介面 + 資料欄位**(擁有者定案):`Sign × Patch → Sign'`([`apply`],**保留原
@@ -123,6 +124,7 @@ impl Patch {
     /// Fallible form for user-provided field names. Invalid input never yields
     /// a [`Patch`], so callers cannot construct a cross-dimensional patch.
     pub fn try_set(mut self, field: &str, value: &str) -> Result<Patch, PatchError> {
+        conlang_observability::trace_entry!("language::patch", "try_set");
         let path = self.checked_path(field)?;
         self.ops.push(PatchOp::Set {
             path,
@@ -140,6 +142,7 @@ impl Patch {
     }
 
     pub fn try_unset(mut self, field: &str) -> Result<Patch, PatchError> {
+        conlang_observability::trace_entry!("language::patch", "try_unset");
         let path = self.checked_path(field)?;
         self.ops.push(PatchOp::Unset { path });
         Ok(self)
@@ -151,6 +154,7 @@ impl Patch {
 
     /// 套用於 sign(P30):**保留原 Sign**;Set upsert、Unset 移除本地 Def。
     pub fn apply(&self, sign: &SignDef) -> SignDef {
+        conlang_observability::trace_entry!("language::patch", "apply");
         apply(sign, self)
     }
 
@@ -176,6 +180,7 @@ impl Patch {
 
     /// 反序列化(round-trip:`parse(render(p)) == p`)。
     pub fn parse(text: &str) -> Result<Patch, PatchError> {
+        conlang_observability::trace_entry!("language::patch", "parse");
         let (dimkw, rest) = text
             .split_once(':')
             .ok_or_else(|| PatchError::MalformedOperation("patch must be `<dim>: …`".into()))?;
@@ -204,6 +209,7 @@ impl Patch {
 
 /// `Sign × Patch → Sign'`(P30):保留原 Sign。Set upsert 本地 Def、Unset 移除本地 Def。
 pub fn apply(sign: &SignDef, patch: &Patch) -> SignDef {
+    conlang_observability::trace_entry!("language::patch", "apply");
     let mut s = sign.clone();
     for op in &patch.ops {
         match op {
@@ -277,6 +283,7 @@ fn local_dim_values(sign: &SignDef, dim: Dim) -> BTreeMap<String, String> {
 /// result makes the target dimension observationally equal to `after` while
 /// leaving the other three dimensions and metadata untouched.
 pub fn diff(before: &SignDef, after: &SignDef, dim: Dim) -> Patch {
+    conlang_observability::trace_entry!("language::patch", "diff");
     let old = local_dim_values(before, dim);
     let new = local_dim_values(after, dim);
     let mut patch = Patch::for_dim(dim);

@@ -1,4 +1,5 @@
 //! IPC request DTOs and error conversion.
+//! Debug: set `CONLANG_LOG=app::ipc::model=debug` in the host.
 
 use crate::AppError;
 use conlang_generate::{Need, Proposal};
@@ -29,15 +30,24 @@ impl UiError {
             }
             _ => ("APP_ERROR".to_owned(), text.clone()),
         };
-        UiError { code, message }
+        let error = UiError { code, message };
+        log_error(&error);
+        error
     }
 }
 
 pub(crate) fn ui_error(code: &str, message: impl Into<String>) -> UiError {
-    UiError {
+    let error = UiError {
         code: code.to_owned(),
         message: message.into(),
-    }
+    };
+    log_error(&error);
+    error
+}
+
+#[inline(never)]
+fn log_error(error: &UiError) {
+    tracing::error!(target: "app::ipc::model", code = %error.code, error = %error.message);
 }
 
 impl From<AppError> for UiError {
@@ -269,6 +279,7 @@ where
     D: serde::Deserializer<'de>,
     T: Deserialize<'de>,
 {
+    conlang_observability::trace_entry!("app::ipc::model", "present_optional");
     Option::<T>::deserialize(deserializer).map(Some)
 }
 
@@ -276,6 +287,7 @@ pub(crate) fn non_null<T, E>(field: &'static str, value: Option<Option<T>>) -> R
 where
     E: serde::de::Error,
 {
+    conlang_observability::trace_entry!("app::ipc::model", "non_null");
     match value {
         None => Ok(None),
         Some(Some(value)) => Ok(Some(value)),
@@ -350,6 +362,7 @@ impl LexiconQuery {
 
 /// 整個應用的**唯一**狀態(裁定 ③:單一 session)。
 pub(crate) fn authoring_revision(document: &LanguageDocument) -> Result<String, UiError> {
+    conlang_observability::trace_entry!("app::ipc::model", "authoring_revision");
     let source = document.source();
     let identities = document
         .manifest_json()

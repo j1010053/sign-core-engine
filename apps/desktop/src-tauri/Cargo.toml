@@ -20,6 +20,8 @@ path = "src/main.rs"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+tracing = "0.1"
+conlang-observability = { path = "../../../crates/observability", features = ["host"] }
 conlang-app = { path = "../../../crates/app" }
 conlang-changeset = { path = "../../../crates/changeset" }
 serde = { version = "1", features = ["derive"] }

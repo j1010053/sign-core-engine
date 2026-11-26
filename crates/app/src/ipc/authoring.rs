@@ -1,4 +1,5 @@
 //! Authoring catalog, validation, and primitive lowering.
+//! Debug: set `CONLANG_LOG=app::ipc::authoring=debug` in the host.
 
 use crate::ipc::model::{authoring_revision, ui_error, BodyItemInput, StructuredEdit, UiError};
 use crate::wire::{
@@ -20,6 +21,7 @@ pub(crate) fn ensure_authoring_revision(
     document: &LanguageDocument,
     expected: &str,
 ) -> Result<(), UiError> {
+    conlang_observability::trace_entry!("app::ipc::authoring", "ensure_authoring_revision");
     if authoring_revision(document)? != expected {
         return Err(ui_error(
             "APP_AUTHORING_STALE",
@@ -91,6 +93,7 @@ pub(crate) fn snapshot_path(
     snapshots: &BTreeMap<SourceNodeId, NodeSnapshot>,
     cache: &mut BTreeMap<SourceNodeId, String>,
 ) -> String {
+    conlang_observability::trace_entry!("app::ipc::authoring", "snapshot_path");
     if let Some(path) = cache.get(id) {
         return path.clone();
     }
@@ -310,6 +313,7 @@ pub(crate) fn build_authoring_catalog(
     libraries: &LibrarySpec,
     packages: Option<&ResolvedPackages>,
 ) -> Result<AuthoringCatalogV1, UiError> {
+    conlang_observability::trace_entry!("app::ipc::authoring", "build_authoring_catalog");
     let revision = authoring_revision(document)?;
     let legacy_packages = if packages.is_none() {
         Some(
@@ -446,6 +450,7 @@ pub(crate) fn build_authoring_catalog(
 }
 
 pub(crate) fn authored_identifier(value: &str, label: &str) -> Result<String, UiError> {
+    conlang_observability::trace_entry!("app::ipc::authoring", "authored_identifier");
     let value = value.trim();
     if value.is_empty()
         || value.contains(char::is_whitespace)
@@ -466,6 +471,7 @@ pub(crate) fn authored_line(
     label: &str,
     allow_empty: bool,
 ) -> Result<String, UiError> {
+    conlang_observability::trace_entry!("app::ipc::authoring", "authored_line");
     let value = value.trim();
     if value.contains('\r') || value.contains('\n') || (!allow_empty && value.is_empty()) {
         return Err(ui_error(
@@ -477,6 +483,7 @@ pub(crate) fn authored_line(
 }
 
 pub(crate) fn authored_dim(value: &str) -> Result<String, UiError> {
+    conlang_observability::trace_entry!("app::ipc::authoring", "authored_dim");
     let value = value.trim();
     if matches!(value, "phon" | "syn" | "sem" | "prag") {
         Ok(value.to_owned())
@@ -489,6 +496,7 @@ pub(crate) fn authored_dim(value: &str) -> Result<String, UiError> {
 }
 
 pub(crate) fn authored_stage(value: &str) -> Result<String, UiError> {
+    conlang_observability::trace_entry!("app::ipc::authoring", "authored_stage");
     let value = value.trim();
     if matches!(value, "stem" | "word" | "phrase") {
         Ok(value.to_owned())
@@ -520,6 +528,7 @@ pub(crate) fn resolve_authoring_statement(
     _namespace: &str,
     operation: &str,
 ) -> Result<Vec<PrimitiveEdit>, UiError> {
+    conlang_observability::trace_entry!("app::ipc::authoring", "resolve_authoring_statement");
     // Resolution itself forks its base document. Reusing the real pending
     // namespace against a pending preview would therefore collide with the
     // allocator that the earlier statements already installed. This
@@ -560,6 +569,7 @@ pub(crate) fn catalog_node<'a>(
     catalog: &'a AuthoringCatalogV1,
     selector: &str,
 ) -> Result<&'a AuthoringNodeV1, UiError> {
+    conlang_observability::trace_entry!("app::ipc::authoring", "catalog_node");
     catalog
         .nodes
         .iter()
@@ -577,6 +587,7 @@ pub(crate) fn catalog_trait<'a>(
     name: &str,
     allow_global: bool,
 ) -> Result<&'a AuthoringTraitV1, UiError> {
+    conlang_observability::trace_entry!("app::ipc::authoring", "catalog_trait");
     catalog
         .traits
         .iter()
@@ -601,6 +612,7 @@ pub(crate) fn structured_operation(
     catalog: &AuthoringCatalogV1,
     edit: &StructuredEdit,
 ) -> Result<String, UiError> {
+    conlang_observability::trace_entry!("app::ipc::authoring", "structured_operation");
     let root = stable_node_selector(&document.root_ref());
     match edit {
         StructuredEdit::InsertSign {
@@ -736,6 +748,7 @@ pub(crate) fn structured_body_fragment(
     catalog: &AuthoringCatalogV1,
     body: &BodyItemInput,
 ) -> Result<String, UiError> {
+    conlang_observability::trace_entry!("app::ipc::authoring", "structured_body_fragment");
     match body {
         BodyItemInput::Belongs { trait_name } => {
             let name = authored_identifier(trait_name, "belongs target")?;
@@ -886,6 +899,7 @@ pub(crate) fn legal_move_options(
     catalog: &AuthoringCatalogV1,
     target: &str,
 ) -> Result<Vec<AuthoringMoveOptionV1>, UiError> {
+    conlang_observability::trace_entry!("app::ipc::authoring", "legal_move_options");
     let target_node = catalog_node(catalog, target)?;
     if !target_node.movable {
         return Err(ui_error(

@@ -5,6 +5,7 @@ edition = "2021"
 description = "Host filesystem persistence for P60/P64 evolution graphs"
 
 [dependencies]
+conlang-observability = { path = "../observability" }
 conlang-changeset = { path = "../changeset" }
 conlang-language = { path = "../language" }
 serde = { version = "1", features = ["derive"] }

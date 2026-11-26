@@ -7,10 +7,11 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 beforeEach(() => {
   vi.mocked(invoke).mockReset();
+  localStorage.removeItem("CONLANG_LOG");
 });
 
 describe("IPC transport compatibility", () => {
-  it("passes the original command and arguments", async () => {
+  it("passes the original command and arguments without trace fields", async () => {
     vi.mocked(invoke).mockResolvedValue({ value: "ok" });
     const args = { source: "original" };
     expect(await call("read", args, z.object({ value: z.string() }))).toEqual({ value: "ok" });

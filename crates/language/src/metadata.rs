@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::metadata=debug`; logs go to the host subscriber.
 //! Sign 頂層共時資料。這些欄位不屬 phon/syn/sem/prag 任一維，也不在此
 //! 實作歷時或 usage 動力學；日期、文本出處、可信度等 attestation 資料不屬
 //! `.lang`。
@@ -17,6 +18,7 @@ pub enum SignProvenance {
 
 impl SignProvenance {
     pub(crate) fn parse(value: &str) -> Option<SignProvenance> {
+        conlang_observability::trace_entry!("language::metadata", "parse");
         match value {
             "native" => Some(SignProvenance::Native),
             "loan" => Some(SignProvenance::Loan),
@@ -51,6 +53,7 @@ pub enum SignLifecycle {
 
 impl SignLifecycle {
     pub(crate) fn parse(value: &str) -> Option<SignLifecycle> {
+        conlang_observability::trace_entry!("language::metadata", "parse");
         match value {
             "active" => Some(SignLifecycle::Active),
             "obsolete" => Some(SignLifecycle::Obsolete),
@@ -74,6 +77,7 @@ fn ident_ok(value: &str) -> bool {
 }
 
 pub(crate) fn parse_origin(value: &str) -> Option<SignRef> {
+    conlang_observability::trace_entry!("language::metadata", "parse_origin");
     value
         .strip_prefix("sign(")
         .and_then(|inner| inner.strip_suffix(')'))
@@ -84,6 +88,7 @@ pub(crate) fn parse_origin(value: &str) -> Option<SignRef> {
 /// `sign(a), sign(b)` —— 融合成分清單(P54)。與 `origin` 的差別:`origin` 是
 /// **單一**來源(衍生自誰),`components` 是**線性組合的各成分**(au = à + le)。
 pub(crate) fn parse_components(value: &str) -> Option<Vec<SignRef>> {
+    conlang_observability::trace_entry!("language::metadata", "parse_components");
     let mut depth = 0usize;
     let parsed: Option<Vec<SignRef>> = value
         .split(|ch| match ch {

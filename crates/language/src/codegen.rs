@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::codegen=debug`; logs go to the host subscriber.
 //! ⑤ Codegen(步驟 11):④Ordered Language → **Compiled Grammar + Compiled Sign**。
 //!
 //! 接口(P20 §1.3):**Compiled Grammar 的 phon 側 = DSL 引擎可直接吃的規則集**——
@@ -108,6 +109,7 @@ fn stage_str(s: Stage) -> &'static str {
 /// 一條 ④ 規則 → dsl 規則塊文字。`n` 為合成標籤計數器(決定性,P26 精神)。
 /// (`pub(crate)`:word 模組的 cophonology 小規則組沿用同一排放,I18。)
 pub(crate) fn emit_rule(out: &mut String, n: &mut u32, r: &Rule) -> Result<(), CodegenError> {
+    conlang_observability::trace_entry!("language::codegen", "emit_rule");
     emit_rule_mapped(out, n, r, &mut Vec::new())
 }
 
@@ -452,6 +454,7 @@ fn ordered_global_items(
 }
 
 pub fn codegen(ordered: &Language) -> Result<(CompiledGrammar, Vec<CompiledSign>), CodegenError> {
+    conlang_observability::trace_entry!("language::codegen", "codegen");
     compile::check_global_trait_selection(ordered)?;
     let global_items = match ordered_global_items(ordered, &[]) {
         Ok(items) => items,
@@ -478,6 +481,7 @@ pub fn codegen(ordered: &Language) -> Result<(CompiledGrammar, Vec<CompiledSign>
 
 /// ①–⑤ 一步到位(compile 管線 + codegen)。
 pub fn compile_full(source: &Language) -> Result<Artifacts, CodegenError> {
+    conlang_observability::trace_entry!("language::codegen", "compile_full");
     compile_full_with(source, &[])
 }
 
@@ -486,6 +490,7 @@ pub fn compile_full_with(
     source: &Language,
     externals: &[&Language],
 ) -> Result<Artifacts, CodegenError> {
+    conlang_observability::trace_entry!("language::codegen", "compile_full_with");
     let pipeline = compile::compile_with(source, externals)?;
     // A global trait is a template inheritance root, not merely a bag of
     // directly declared rules.  Expand its complete trait view and then run

@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::library=debug`; logs go to the host subscriber.
 //! Deterministic embedded library catalog shared by standard, plugin, and
 //! natural-language packages.
 
@@ -270,6 +271,7 @@ impl PackageSpec {
         alias: impl Into<String>,
         package: PackageId,
     ) -> Result<Self, LibraryLoadError> {
+        conlang_observability::trace_entry!("language::library", "with_alias");
         let alias = alias.into();
         if !valid_identifier(&alias) {
             return Err(LibraryLoadError::InvalidPackageAlias(alias));
@@ -1962,6 +1964,7 @@ fn sort_catalog(packages: &mut [LibraryPackage]) {
 
 impl LibraryCatalog {
     pub fn embedded() -> Result<Self, LibraryLoadError> {
+        conlang_observability::trace_entry!("language::library", "embedded");
         let mut packages = EMBEDDED_PACKAGES
             .iter()
             .map(load_embedded)
@@ -1983,6 +1986,7 @@ impl LibraryCatalog {
     pub fn with_packages(
         extra: impl IntoIterator<Item = PackageSources>,
     ) -> Result<Self, LibraryLoadError> {
+        conlang_observability::trace_entry!("language::library", "with_packages");
         let mut packages = EMBEDDED_PACKAGES
             .iter()
             .map(load_embedded)
@@ -2002,6 +2006,7 @@ impl LibraryCatalog {
         vendored: impl IntoIterator<Item = PackageSources>,
         installed: impl IntoIterator<Item = PackageSources>,
     ) -> Result<Self, LibraryLoadError> {
+        conlang_observability::trace_entry!("language::library", "with_source_precedence");
         fn load_tier(
             sources: impl IntoIterator<Item = PackageSources>,
         ) -> Result<Vec<LibraryPackage>, LibraryLoadError> {
@@ -2038,6 +2043,7 @@ impl LibraryCatalog {
     }
 
     pub fn resolve_legacy(&self, spec: &LibrarySpec) -> Result<ResolvedPackages, LibraryLoadError> {
+        conlang_observability::trace_entry!("language::library", "resolve_legacy");
         self.validate_legacy_spec(spec)?;
         self.resolve(&PackageSpec::from_legacy(spec))
     }
@@ -2102,6 +2108,7 @@ impl LibraryCatalog {
         kind: LibraryKind,
         alias: &str,
     ) -> Result<LibraryExport, LibraryLoadError> {
+        conlang_observability::trace_entry!("language::library", "resolve_export");
         let (qualifier, name) = alias
             .split_once('.')
             .map_or((None, alias), |(q, n)| (Some(q), n));
@@ -2212,6 +2219,7 @@ impl LibraryCatalog {
     }
 
     pub fn select(&self, spec: &LibrarySpec) -> Result<LibrarySelection, LibraryLoadError> {
+        conlang_observability::trace_entry!("language::library", "select");
         self.validate_legacy_spec(spec)?;
         self.select_packages(&PackageSpec::from_legacy(spec))
     }
@@ -2220,6 +2228,7 @@ impl LibraryCatalog {
         &self,
         spec: &PackageSpec,
     ) -> Result<LibrarySelection, LibraryLoadError> {
+        conlang_observability::trace_entry!("language::library", "select_packages");
         let mut root_versions = BTreeMap::<PackageId, Option<String>>::new();
         for root in &spec.roots {
             match root_versions.get_mut(&root.id) {
@@ -2336,6 +2345,7 @@ impl PackageResolver for LibraryCatalog {
 }
 
 pub fn embedded_catalog() -> Result<LibraryCatalog, LibraryLoadError> {
+    conlang_observability::trace_entry!("language::library", "embedded_catalog");
     LibraryCatalog::embedded()
 }
 

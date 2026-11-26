@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=changeset::call=debug`; logs go to the host subscriber.
 //! 層②③④ 的**統一呼叫**降階:`name(位置參數, key: value, …)` → 四原語。
 //!
 //! 層級**由名字解析決定**,不靠關鍵字。現階段只有 P16 的 12 個內建 Atomic Rewrite
@@ -190,6 +191,7 @@ fn lower_adopt(
 /// 由 `lower_adopt`(降階)與 `UnresolvedChangeSet::adoptions`(來源派生)**共用**
 /// ——兩份實作會走鐘,而走鐘的後果是「跑出來的來源」與「查出來的來源」不一致。
 pub(crate) fn adopt_targets(call: &Call<'_>) -> Result<(String, Vec<String>), ReplayError> {
+    conlang_observability::trace_entry!("changeset::call", "adopt_targets");
     match (call.positional, call.named("from")) {
         // 兩種形式**不得混用**:同時給了會讓「以哪個為準」變成任意的。
         (Some(_), Some(_)) => Err(ReplayError::Parse(
@@ -261,6 +263,7 @@ pub(crate) fn lower(
     document: &LanguageDocument,
     donors: &DonorScope<'_>,
 ) -> Result<Vec<PrimitiveEdit>, ReplayError> {
+    conlang_observability::trace_entry!("changeset::call", "lower");
     // `adopt` 有兩種形式(單詞指名 / 清單),會展開成**多個**原語,故不走單一 rewrite 的
     // 路徑。清單形是**語法糖**——與 `clone` 同構:只活在未解析層,`resolve` 就降成
     // N 個 Insert,`ResolvedChangeSet` 維持 primitive-only(步驟 14 契約)。

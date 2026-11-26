@@ -1,4 +1,5 @@
 //! Selectors and authoring-operation resolution.
+//! Debug: set `CONLANG_LOG=changeset::format::resolve=debug` in the host.
 
 use crate::edit::access::case_at;
 use crate::edit::model::{Anchor, DetachedNode, NodeUpdate, PrimitiveEdit};
@@ -28,6 +29,7 @@ impl UnresolvedChangeSet {
         base: &LanguageDocument,
         libraries: &LibrarySpec,
     ) -> Result<ResolvedChangeSet, ReplayError> {
+        conlang_observability::trace_entry!("changeset::format::resolve", "resolve");
         self.resolve_with(base, libraries, &DonorSpec::default())
     }
 
@@ -42,6 +44,7 @@ impl UnresolvedChangeSet {
         libraries: &LibrarySpec,
         donors: &DonorSpec,
     ) -> Result<ResolvedChangeSet, ReplayError> {
+        conlang_observability::trace_entry!("changeset::format::resolve", "resolve_with");
         let catalog =
             LibraryCatalog::embedded().map_err(|error| ReplayError::Library(error.to_string()))?;
         let packages = catalog
@@ -55,6 +58,7 @@ impl UnresolvedChangeSet {
         base: &LanguageDocument,
         packages: &ResolvedPackages,
     ) -> Result<ResolvedChangeSet, ReplayError> {
+        conlang_observability::trace_entry!("changeset::format::resolve", "resolve_packages");
         self.resolve_with_packages(base, packages, &DonorSpec::default())
     }
 
@@ -64,6 +68,7 @@ impl UnresolvedChangeSet {
         packages: &ResolvedPackages,
         donors: &DonorSpec,
     ) -> Result<ResolvedChangeSet, ReplayError> {
+        conlang_observability::trace_entry!("changeset::format::resolve", "resolve_with_packages");
         // 宣告的 donor 必須拿得到內容。比照 library 鎖:檔案宣告 vs 實際提供,
         // 對不上就硬錯——不得默默略過,那會讓引用條目在後面才以難懂的方式失敗。
         for donor in &self.donors {
@@ -207,6 +212,7 @@ pub(crate) fn resolve_operation(
     document: &LanguageDocument,
     donors: &DonorScope<'_>,
 ) -> Result<Vec<PrimitiveEdit>, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::resolve", "resolve_operation");
     match operation {
         UnresolvedOperation::Update {
             selector,
@@ -375,6 +381,7 @@ impl UnresolvedChangeSet {
     /// **界線**:連結是「借入當下的名字」。若該 sign 之後在本語言裡被改名,這裡回的
     /// 仍是 donor 那邊的原名——那是對的(它記的是**借用事件**,不是現況)。
     pub fn adoptions(&self) -> Result<Vec<Adoption>, ReplayError> {
+        conlang_observability::trace_entry!("changeset::format::resolve", "adoptions");
         let mut adoptions = Vec::new();
         for statement in &self.statements {
             for operation in &statement.operations {

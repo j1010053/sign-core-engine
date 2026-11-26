@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=query::derivation=debug`; logs go to the host subscriber.
 //! 衍生家族:**兩張圖的接合**,不是一次遍歷。
 //!
 //! 這是流 D 框架 §1.1 記下的那個坑。零件都在,但定址空間不同:
@@ -83,6 +84,7 @@ fn node_of(sign: &SignDef, system: &CompiledSystem) -> DerivationNode {
 /// 起點不存在時回空家族(`nodes` 為空),不是錯誤:UI 端「查一個還沒建的詞」
 /// 是正常操作。
 pub fn derivation_family(system: &CompiledSystem, sign_name: &str) -> DerivationDag {
+    conlang_observability::trace_entry!("query::derivation", "derivation_family");
     let signs = &system.effective_language().signs;
     let find = |name: &str| signs.iter().find(|sign| sign.name == name);
 

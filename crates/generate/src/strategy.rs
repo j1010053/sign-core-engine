@@ -71,6 +71,7 @@ pub struct RejectDuplicateName;
 
 impl ValidateStrategy for RejectDuplicateName {
     fn check(&self, sign: &SignDef, document: &LanguageDocument) -> Result<(), StrategyError> {
+        conlang_observability::trace_entry!("generate::strategy", "RejectDuplicateName::check");
         if document.language().sign_named(&sign.name).is_some() {
             return Err(StrategyError::Invalid(format!(
                 "sign {:?} already exists",
@@ -87,6 +88,7 @@ pub struct NoBlocking;
 
 impl BlockingStrategy for NoBlocking {
     fn check(&self, _: &Need, _: &SignDef, _: &LanguageDocument) -> Result<(), StrategyError> {
+        conlang_observability::trace_entry!("generate::strategy", "NoBlocking::check");
         Ok(())
     }
 }
@@ -97,6 +99,7 @@ pub struct KeepAsIs;
 
 impl ResolveStrategy for KeepAsIs {
     fn resolve(&self, sign: SignDef, _: &LanguageDocument) -> Result<SignDef, StrategyError> {
+        conlang_observability::trace_entry!("generate::strategy", "KeepAsIs::resolve");
         Ok(sign)
     }
 }

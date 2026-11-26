@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::construction=debug`; logs go to the host subscriber.
 //! Construction 與 slots(步驟 12b;修補07 P41/P42,I21)。
 //!
 //! **Construction 就是帶 slots 的 Sign**(P42):無 slot = 詞彙 sign,≥1 slot =
@@ -498,6 +499,7 @@ impl DerivedToken {
     }
     /// derived UR 形(模板代入;未填 optional → 空;未飽和 → Err)。
     pub fn phon_form(&self) -> Result<String, CxgError> {
+        conlang_observability::trace_entry!("language::construction", "phon_form");
         let missing = self.missing_required();
         if !missing.is_empty() {
             return Err(CxgError::Unsaturated(missing));
@@ -506,6 +508,7 @@ impl DerivedToken {
     }
 
     pub(crate) fn expand_phon_template(&self, template: &str) -> Result<String, CxgError> {
+        conlang_observability::trace_entry!("language::construction", "expand_phon_template");
         let missing = self.missing_required();
         if !missing.is_empty() {
             return Err(CxgError::Unsaturated(missing));
@@ -577,6 +580,7 @@ impl DerivedToken {
         name: &str,
         value: String,
     ) -> Result<(), TokenExpressionError> {
+        conlang_observability::trace_entry!("language::construction", "set_feature");
         match dim {
             Dim::Syn => {
                 let path = format!("syn.{name}");
@@ -825,6 +829,7 @@ fn validate_slot_map(slots: &[Slot], mapping: &SlotMap) -> Result<Vec<MappedSlot
 
 /// 驗證 construction 的 source mapping 與額外呼叫端 mapping；不消耗 filler。
 pub fn validate_slot_mapping(sign: &SignDef, extra: &SlotMap) -> Result<(), CxgError> {
+    conlang_observability::trace_entry!("language::construction", "validate_slot_mapping");
     let mapping = slot_map_of(sign).and(extra);
     validate_slot_map(&slots_of(sign), &mapping).map(|_| ())
 }
@@ -1553,6 +1558,7 @@ pub(crate) fn evaluate_token_pipeline(
     mut token: DerivedToken,
     reg: &OntologyRegistry,
 ) -> Result<(DerivedToken, Vec<RuleRecord>, Vec<OccurrenceCaseRecord>), TokenExpressionError> {
+    conlang_observability::trace_entry!("language::construction", "evaluate_token_pipeline");
     let mut rules = Vec::new();
     let mut cases = Vec::new();
     for dim in [Dim::Syn, Dim::Sem, Dim::Prag] {
@@ -2013,6 +2019,7 @@ pub fn apply(
     construction: &str,
     fillers: &[(&str, &str)],
 ) -> Result<DerivedToken, CxgError> {
+    conlang_observability::trace_entry!("language::construction", "apply");
     let typed: Vec<_> = fillers
         .iter()
         .map(|(slot, filler)| SlotFiller::sign(slot, filler))
@@ -2030,6 +2037,7 @@ pub fn apply_with<'a>(
     fillers: &[SlotFiller<'a>],
     mapping: &SlotMap,
 ) -> Result<DerivedToken, CxgError> {
+    conlang_observability::trace_entry!("language::construction", "apply_with");
     require_construction(lang, reg, construction)?;
     apply_with_committed(lang, reg, construction, &[], fillers, mapping)
 }
@@ -2043,6 +2051,7 @@ pub(crate) fn instantiate_sign<'a>(
     fillers: &[SlotFiller<'a>],
     mapping: &SlotMap,
 ) -> Result<DerivedToken, CxgError> {
+    conlang_observability::trace_entry!("language::construction", "instantiate_sign");
     apply_with_committed(lang, reg, sign, &[], fillers, mapping)
 }
 
@@ -2072,6 +2081,7 @@ pub(crate) fn resume_with<'a>(
     additional: &[SlotFiller<'a>],
     mapping: &SlotMap,
 ) -> Result<DerivedToken, CxgError> {
+    conlang_observability::trace_entry!("language::construction", "resume_with");
     require_construction(lang, reg, construction)?;
     apply_with_committed(lang, reg, construction, committed, additional, mapping)
 }
@@ -2472,6 +2482,7 @@ fn apply_with_committed<'a>(
 
 /// derived token → 表層(經引擎:build_phrase → run → spell-out)。飽和才可求。
 pub fn surface(program: &Program, tok: &DerivedToken) -> Result<String, CxgError> {
+    conlang_observability::trace_entry!("language::construction", "surface");
     if tok
         .rule_sign
         .items

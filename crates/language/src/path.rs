@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::path=debug`; logs go to the host subscriber.
 //! Path 表達式(P22/P25;修補05 §3.5,經 P92 縮減):
 //! `Path := Name ( '.' Name )*`
 //!
@@ -45,6 +46,7 @@ fn ident_ok(s: &str) -> bool {
 
 /// 解析 Path(`sign.syn.category`、`syn.alignment.ergative`)。
 pub fn parse_path(src: &str) -> Result<Path, PathError> {
+    conlang_observability::trace_entry!("language::path", "parse_path");
     let err = |at: usize, msg: &str| PathError {
         src: src.to_owned(),
         at,

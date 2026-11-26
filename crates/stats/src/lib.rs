@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=stats=debug`; logs go to the host subscriber.
 //! conlang-stats — 模組 E:**先驗、有效分佈、統計投影**(鳥瞰步驟 19)。
 //!
 //! 權威:`統計先驗與抽樣引擎_v0.1` §1–§4 + **§6 增修 A**(擁有者 2026-08-04)。
@@ -75,6 +76,7 @@ impl WeightTable {
 
     /// 拆成 `sample_weighted_index` 要的兩份平行資料(鍵序固定,故對得起來)。
     pub fn to_sampler_input(&self) -> (Vec<&str>, Vec<f64>) {
+        conlang_observability::trace_entry!("stats", "to_sampler_input");
         self.iter().unzip()
     }
 }
@@ -155,6 +157,7 @@ impl EffectiveDistribution {
 
     /// 疊完的結果。鍵 = 三層鍵的聯集(`BTreeMap` 故有序)。
     pub fn resolve(&self) -> WeightTable {
+        conlang_observability::trace_entry!("stats", "resolve");
         let mut keys: Vec<&str> = Vec::new();
         keys.extend(self.prior.keys());
         keys.extend(self.imported.keys());
@@ -223,6 +226,7 @@ pub enum PriorError {
 /// 同一個 segment 出現在多個 package 時**後載入者勝**;呼叫端以 catalog 的
 /// 決定性排序決定順序。
 pub fn load_prior_from_packages(packages: &[&LibraryPackage]) -> Result<WeightTable, PriorError> {
+    conlang_observability::trace_entry!("stats", "load_prior_from_packages");
     let mut table = WeightTable::new();
     for package in packages {
         for source in package.tables(table_type::SEGMENT_PRIOR) {
@@ -237,6 +241,7 @@ pub fn load_prior_from_packages(packages: &[&LibraryPackage]) -> Result<WeightTa
 /// 與 package `data/*/segments.tsv` **共用同一個解析器**——host(CLI / app)
 /// 讓使用者指定手動權重表時走這裡,不在外面重寫一份格式知識。
 pub fn parse_prior_table(path: &str, source: &str) -> Result<WeightTable, PriorError> {
+    conlang_observability::trace_entry!("stats", "parse_prior_table");
     let mut table = WeightTable::new();
     parse_prior(&mut table, path, source)?;
     Ok(table)

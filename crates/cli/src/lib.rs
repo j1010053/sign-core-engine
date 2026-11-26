@@ -94,6 +94,7 @@ impl From<UiError> for CliError {
 
 /// 執行一個命令,輸出寫進 `out`。
 pub fn run(args: &[String], out: &mut String) -> Result<(), CliError> {
+    conlang_observability::trace_entry!("cli", "run");
     let Some(command) = args.first() else {
         return Err(CliError::Usage("缺少子命令".to_owned()));
     };

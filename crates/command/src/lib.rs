@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=command=debug`; logs go to the host subscriber.
 //! 資訊流 D 的 **Command 層**(鳥瞰步驟 21;流 D 框架 §3)。
 //!
 //! # 這一層的全部內容是三件事
@@ -157,6 +158,7 @@ pub fn lower(
     services: &ServiceContext,
     donors: &DonorScope<'_>,
 ) -> Result<Vec<PrimitiveEdit>, CommandError> {
+    conlang_observability::trace_entry!("command", "lower");
     match command {
         LanguageCommand::AdoptProposal { need, chosen } => {
             Ok(build(need, chosen, document, strategies)?)

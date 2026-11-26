@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=app::compile=debug`; logs go to the host subscriber.
 //! 編譯服務:`CompiledSystem` 的生命週期與記憶體快取(擁有者裁定 2026-08-04)。
 //!
 //! # 分工
@@ -64,6 +65,7 @@ impl CompileKey {
         document: &LanguageDocument,
         libraries: &LibrarySpec,
     ) -> Result<CompileKey, CompileServiceError> {
+        conlang_observability::trace_entry!("app::compile", "of");
         let catalog = conlang_language::library::embedded_catalog()
             .map_err(|error| CompileServiceError::Digest(error.to_string()))?;
         let packages = catalog
@@ -90,6 +92,7 @@ impl CompileKey {
         document: &LanguageDocument,
         packages: &ResolvedPackages,
     ) -> Result<CompileKey, CompileServiceError> {
+        conlang_observability::trace_entry!("app::compile", "of_with_packages");
         Ok(CompileKey {
             document: ContentDigest::of(document),
             identities: identity_manifest_digest(document)
@@ -164,6 +167,7 @@ impl CompileService {
         document: &LanguageDocument,
         packages: &ResolvedPackages,
     ) -> Result<Arc<CompiledSystem>, CompileServiceError> {
+        conlang_observability::trace_entry!("app::compile", "get_with_packages");
         let key = CompileKey::of_with_packages(document, packages)?;
         if let Some(hit) = self.entries.get(&key) {
             self.hits += 1;
@@ -181,6 +185,7 @@ impl CompileService {
         document: &LanguageDocument,
         libraries: &LibrarySpec,
     ) -> Result<Option<Arc<CompiledSystem>>, CompileServiceError> {
+        conlang_observability::trace_entry!("app::compile", "peek");
         Ok(self
             .entries
             .get(&CompileKey::of(document, libraries)?)
@@ -193,6 +198,7 @@ impl CompileService {
         document: &LanguageDocument,
         packages: &ResolvedPackages,
     ) -> Result<Option<Arc<CompiledSystem>>, CompileServiceError> {
+        conlang_observability::trace_entry!("app::compile", "peek_with_packages");
         Ok(self
             .entries
             .get(&CompileKey::of_with_packages(document, packages)?)

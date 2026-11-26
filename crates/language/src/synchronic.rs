@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::synchronic=debug`; logs go to the host subscriber.
 //! Deterministic syn/sem/prag rule evaluation for stored signs and derived
 //! construction tokens. Token rules may read immutable filler snapshots with
 //! `$slot.<name>.<dim>.<path>` and `unify(...)`.
@@ -595,6 +596,7 @@ pub(crate) fn validate_rule(
     registry: &OntologyRegistry,
     slots: &[Slot],
 ) -> Vec<String> {
+    conlang_observability::trace_entry!("language::synchronic", "validate_rule");
     std::iter::once(rule.body.as_str())
         .chain(rule.else_chain.iter().map(String::as_str))
         .chain(rule.then_chain.iter().map(String::as_str))
@@ -890,6 +892,7 @@ pub(crate) fn validate_realization_guard(
     self_features: &BTreeSet<(Dim, String)>,
     filler_features: &BTreeSet<(Dim, String)>,
 ) -> Result<(), String> {
+    conlang_observability::trace_entry!("language::synchronic", "validate_realization_guard");
     match parse_guard(source)? {
         Guard::IsA(category) | Guard::SelfIsA(category) => registry
             .has_type(&category)
@@ -1381,6 +1384,7 @@ pub fn run_sign_dim_rules(
     dim: Dim,
     registry: &OntologyRegistry,
 ) -> (SignDef, Vec<RuleRecord>) {
+    conlang_observability::trace_entry!("language::synchronic", "run_sign_dim_rules");
     let slots = slots_of(sign);
     run_dim_rules(sign, dim, registry, &[], &slots)
 }
@@ -1397,6 +1401,7 @@ pub(crate) fn run_sign_feature_expressions(
     mut record: impl FnMut(&str, crate::case_eval::CaseEvent),
 ) -> Result<SignDef, crate::case_eval::FeatureCaseError> {
     use crate::case_eval::{self, FeatureCaseError, FeatureCaseHost};
+    conlang_observability::trace_entry!("language::synchronic", "run_sign_feature_expressions");
     let expressions = sign
         .items
         .iter()
@@ -1546,6 +1551,7 @@ pub fn guard_matches_bindings(
     scalars: &std::collections::BTreeMap<String, String>,
     registry: &OntologyRegistry,
 ) -> Result<bool, String> {
+    conlang_observability::trace_entry!("language::synchronic", "guard_matches_bindings");
     let parsed = parse_guard(guard)?;
     // function 層沒有 ambient sign;無主體形(`[Trait]`、裸 `field ==`)因此
     // 無所依附,交給呼叫端當「沒有主體」處理。
@@ -1622,6 +1628,7 @@ pub fn guard_matches_sign(
     guard: &str,
     registry: &OntologyRegistry,
 ) -> Result<bool, String> {
+    conlang_observability::trace_entry!("language::synchronic", "guard_matches_sign");
     match evaluate_sign_guard(sign, guard, registry) {
         (RuleStatus::Matched, _, _, _) => Ok(true),
         (RuleStatus::Unmatched, _, _, _) => Ok(false),
@@ -1670,6 +1677,7 @@ pub fn run_token_dim_rules(
     dim: Dim,
     registry: &OntologyRegistry,
 ) -> (crate::construction::DerivedToken, Vec<RuleRecord>) {
+    conlang_observability::trace_entry!("language::synchronic", "run_token_dim_rules");
     assert!(dim != Dim::Phon, "phon token rules execute in Tshiatūn");
     let mut items = token
         .rule_sign

@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::sem=debug`; logs go to the host subscriber.
 //! 語意接口:form-meaning pair 的 **meaning 極**(步驟 12c;修補07 §12c,docs/07 §5)。
 //!
 //! **可擴充語意接口**——現為 feature-structure / frame(純量欄位 + role→子節點的
@@ -110,6 +111,7 @@ impl SemNode {
     /// 去維度前綴;role 空——詞彙 filler 為原子)。construction 的 role 組合於
     /// [`crate::construction`] 解析。
     pub fn of_sign(sign: &SignDef, reg: &OntologyRegistry) -> SemNode {
+        conlang_observability::trace_entry!("language::sem", "of_sign");
         let effective = reg.effective_sign(sign);
         let proj = effective.project(Dim::Sem, reg);
         let feature_names = effective

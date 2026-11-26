@@ -1,4 +1,5 @@
 //! Canonical values, fragments, and serialization.
+//! Debug: set `CONLANG_LOG=changeset::format::codec=debug` in the host.
 
 use crate::edit::access::phon_container_block;
 use crate::edit::model::{Anchor, DetachedNode, NodeUpdate, PrimitiveEdit};
@@ -14,6 +15,7 @@ pub(crate) fn update_for(
     field: &str,
     value: &str,
 ) -> Result<NodeUpdate, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::codec", "update_for");
     match (reference.expected, field) {
         (NodeKind::Sign | NodeKind::Trait | NodeKind::Paradigm, "exported") => {
             Ok(NodeUpdate::Exported(parse_bool(value)?))
@@ -112,6 +114,7 @@ pub(crate) fn update_for(
 
 /// `Bar[1]` / `Bar` → [`NodeUpdate::TraitUse`]。與 [`dump_trait_use_target`] 互為反函數。
 pub(crate) fn parse_trait_use_target(value: &str) -> Result<NodeUpdate, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::codec", "parse_trait_use_target");
     let text = value.trim();
     let Some((name, rest)) = text.split_once('[') else {
         return Ok(NodeUpdate::TraitUse {
@@ -135,6 +138,7 @@ pub(crate) fn parse_trait_use_target(value: &str) -> Result<NodeUpdate, ReplayEr
 
 /// [`parse_trait_use_target`] 的反向。
 pub(crate) fn dump_trait_use_target(name: &str, block: Option<u32>) -> String {
+    conlang_observability::trace_entry!("changeset::format::codec", "dump_trait_use_target");
     match block {
         Some(index) => format!("{name}[{index}]"),
         None => name.to_owned(),
@@ -142,6 +146,7 @@ pub(crate) fn dump_trait_use_target(name: &str, block: Option<u32>) -> String {
 }
 
 pub(crate) fn parse_bool(value: &str) -> Result<bool, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::codec", "parse_bool");
     match value.trim() {
         "true" => Ok(true),
         "false" => Ok(false),
@@ -152,6 +157,7 @@ pub(crate) fn parse_bool(value: &str) -> Result<bool, ReplayError> {
 }
 
 pub(crate) fn parse_stage(value: &str) -> Result<Stage, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::codec", "parse_stage");
     match value.trim() {
         "stem" => Ok(Stage::Stem),
         "word" => Ok(Stage::Word),
@@ -185,6 +191,7 @@ pub(crate) const PHON_ELEMENT_SENTINEL: &str = "__chg_identity__ => __chg_identi
 /// dimension fragment (each item becomes its own `Insert`, so a multi-item
 /// block fans out — §④).
 pub(crate) fn parse_insert_block(block: &str) -> Result<Vec<DetachedNode>, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::codec", "parse_insert_block");
     let head = block
         .lines()
         .find(|line| !line.trim().is_empty())
@@ -293,6 +300,7 @@ pub(crate) fn parse_insert_block(block: &str) -> Result<Vec<DetachedNode>, Repla
 }
 
 pub(crate) fn parse_phon_root_block(block: &str) -> Result<PhonBlock, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::codec", "parse_phon_root_block");
     let head = block
         .lines()
         .find(|line| !line.trim().is_empty())
@@ -342,6 +350,7 @@ pub(crate) fn parse_phon_insert_block(
     document: &LanguageDocument,
     parent: &NodeEntryV1,
 ) -> Result<Vec<DetachedNode>, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::codec", "parse_phon_insert_block");
     if let Some(rest) = block.trim().strip_prefix("leaf ") {
         return Ok(vec![DetachedNode::PhonStatement(rest.trim().to_owned())]);
     }
@@ -481,6 +490,7 @@ pub(crate) fn parse_case_branch_block(
     block: &str,
     case: &conlang_language::TypedCase,
 ) -> Result<Vec<DetachedNode>, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::codec", "parse_case_branch_block");
     if case.expected != conlang_language::ExpressionType::SignContext {
         return Err(ReplayError::Parse(
             "case-branch insert currently supports SignContext `case:`/`when:` cases".to_owned(),
@@ -576,6 +586,7 @@ pub(crate) fn render_case_branch_block(branch: &CaseBranch) -> String {
 }
 
 pub(crate) fn dump_node(reference: &NodeRef) -> String {
+    conlang_observability::trace_entry!("changeset::format::codec", "dump_node");
     dump_selector(&Selector::Stable(reference.clone()))
 }
 
@@ -589,6 +600,7 @@ pub fn stable_node_selector(reference: &NodeRef) -> String {
 }
 
 pub(crate) fn dump_anchor(anchor: &Anchor) -> String {
+    conlang_observability::trace_entry!("changeset::format::codec", "dump_anchor");
     match anchor {
         Anchor::Start => "start".to_owned(),
         Anchor::End => "end".to_owned(),
@@ -598,6 +610,7 @@ pub(crate) fn dump_anchor(anchor: &Anchor) -> String {
 }
 
 pub(crate) fn dump_value(value: &str) -> String {
+    conlang_observability::trace_entry!("changeset::format::codec", "dump_value");
     if !value.is_empty()
         && value.chars().all(|character| {
             character.is_alphanumeric() || matches!(character, '_' | '-' | ':' | '/' | '.')
@@ -670,6 +683,7 @@ pub(crate) fn update_kind_name(change: &NodeUpdate) -> &'static str {
 }
 
 pub(crate) fn dump_update(change: &NodeUpdate) -> Option<(&'static str, String)> {
+    conlang_observability::trace_entry!("changeset::format::codec", "dump_update");
     match change {
         NodeUpdate::Exported(value) => Some(("exported", value.to_string())),
         NodeUpdate::Rename(value) => Some(("name", value.clone())),
@@ -739,6 +753,7 @@ pub(crate) fn dump_update(change: &NodeUpdate) -> Option<(&'static str, String)>
 
 impl ResolvedChangeSet {
     pub fn dump(&self) -> Result<String, DumpError> {
+        conlang_observability::trace_entry!("changeset::format::codec", "dump");
         let mut output = format!(
             "changeset {}:\n    schema = {}\n    base_source = sha256:{}\n    base_identities = sha256:{}\n",
             self.namespace, self.schema, self.base_source, self.base_identities

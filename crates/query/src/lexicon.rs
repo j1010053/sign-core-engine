@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=query::lexicon=debug`; logs go to the host subscriber.
 //! 詞典視圖:過濾 + 排序 + 四維摘要。
 //!
 //! # 三個容易做錯的地方
@@ -143,6 +144,7 @@ fn admits(entry: &LexiconEntry, filter: &LexiconFilter, system: &CompiledSystem)
 ///
 /// `filter` 決定有哪些、`view` 只決定怎麼排(見模組文件 ③)。
 pub fn lexicon(system: &CompiledSystem, filter: &LexiconFilter, view: &ViewConfig) -> Lexicon {
+    conlang_observability::trace_entry!("query::lexicon", "lexicon");
     let signs: Vec<_> = system
         .effective_language()
         .signs

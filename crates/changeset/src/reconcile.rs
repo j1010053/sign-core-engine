@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=changeset::reconcile=debug`; logs go to the host subscriber.
 //! Explicit identity reconciliation for externally edited `.lang` source.
 //!
 //! Exact `LanguageDocument::open` deliberately remains digest-strict. This
@@ -63,6 +64,7 @@ pub fn reconcile_edited_source(
     edit_namespace: &str,
     hints: &ReconcileHints,
 ) -> Result<(LanguageDocument, ReconcileReport), ReconcileError> {
+    conlang_observability::trace_entry!("changeset::reconcile", "reconcile_edited_source");
     let fresh = LanguageDocument::import_new_root(edited_source, edit_namespace)?;
     let old = entries(before);
     let edited = entries(&fresh);

@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=changeset::diff=debug`; logs go to the host subscriber.
 //! 步驟 16 ③ —— **分層差異向量**(docs/06 §6.1;docs/12 §3.2 的 `query::diff_vector`)。
 //!
 //! ## 層的清單依 docs/07,不依 docs/06 的舉例
@@ -306,6 +307,7 @@ impl DiffVector {
 /// **對稱性**:`diff_vector(a, b)` 與 `diff_vector(b, a)` 的生滅互換、各維分量相同
 /// ——docs/06 §6.2【M】的對稱版互通度即建立在此之上。
 pub fn diff_vector(before: &LanguageDocument, after: &LanguageDocument) -> DiffVector {
+    conlang_observability::trace_entry!("changeset::diff", "diff_vector");
     let old = signs_by_id(before);
     let new = signs_by_id(after);
 

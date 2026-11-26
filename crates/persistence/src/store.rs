@@ -1,4 +1,5 @@
 //! Evolution graph repository and snapshot serialization.
+//! Debug: set `CONLANG_LOG=persistence::store=debug` in the host.
 
 use crate::error::StoreError;
 use crate::filesystem::{
@@ -38,6 +39,7 @@ pub struct GraphStore {
 impl GraphStore {
     /// Initialize a store or reopen an existing store with the same schema.
     pub fn init(path: impl AsRef<Path>) -> Result<GraphStore, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "init");
         let root = path.as_ref().to_path_buf();
         create_dir_all(&root)?;
         let store = GraphStore { root };
@@ -55,6 +57,7 @@ impl GraphStore {
 
     /// Open an initialized store without creating missing structure.
     pub fn open(path: impl AsRef<Path>) -> Result<GraphStore, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "open");
         let store = GraphStore {
             root: path.as_ref().to_path_buf(),
         };
@@ -135,6 +138,7 @@ impl GraphStore {
     ///
     /// 檢查在寫入**之前**做,故被擋下時 store 未被動過。
     pub fn save(&self, graph: &EvolutionGraph) -> Result<(), StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "save");
         graph.verify_all()?;
         let known: std::collections::BTreeSet<&str> = graph.ids().map(NodeId::as_str).collect();
         for stored in self.stored_node_ids()? {
@@ -189,6 +193,7 @@ impl GraphStore {
     /// `.chg` remain the authority for replay compatibility; no state-changing
     /// dependency is smuggled through hash-external P64 config.
     pub fn load(&self, libraries: LibrarySpec) -> Result<EvolutionGraph, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "load");
         Ok(EvolutionGraph::restore(libraries, self.load_records()?)?)
     }
 
@@ -198,6 +203,7 @@ impl GraphStore {
         &self,
         packages: ResolvedPackages,
     ) -> Result<EvolutionGraph, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "load_with_packages");
         Ok(EvolutionGraph::restore_with_packages(
             packages,
             self.load_records()?,
@@ -257,6 +263,7 @@ impl GraphStore {
     /// 呼叫端通常要與 `EvolutionGraph::remove_node` 成對使用,否則下一次
     /// `save` 會把它寫回去。
     pub fn remove_node(&self, id: &NodeId) -> Result<(), StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "remove_node");
         let node_dir = self.node_dir(id);
         if !node_dir.exists() {
             return Err(StoreError::Format(format!("unknown node {id}")));
@@ -296,6 +303,7 @@ impl GraphStore {
     /// `manifest`/`edges` 分檔、不進 node-v2 雜湊,可自由編輯而不影響
     /// 任何既有節點的重放產物。
     pub fn read_state(&self, id: &NodeId) -> Result<EvolutionState, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "read_state");
         let path = self.node_dir(id).join("state");
         if !path.exists() {
             return Ok(EvolutionState::default());
@@ -304,6 +312,7 @@ impl GraphStore {
     }
 
     pub fn write_state(&self, id: &NodeId, state: &EvolutionState) -> Result<(), StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "write_state");
         atomic_write(&self.node_dir(id).join("state"), &json_bytes(state)?)
     }
 
@@ -324,6 +333,7 @@ impl GraphStore {
     /// 沿用呼叫端的預設」,後者表示「明確宣告不載入任何套件」。
     /// 分不開的話,升級後既有的 store 目錄就會突然變成「什麼都不載入」。
     pub fn read_project(&self) -> Result<Option<ProjectDocument>, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "read_project");
         let path = self.project_path();
         if !path.exists() {
             return Ok(None);
@@ -339,6 +349,7 @@ impl GraphStore {
     }
 
     pub fn write_project(&self, project: &ProjectDocument) -> Result<(), StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "write_project");
         project.packages.validate_format()?;
         let text = toml::to_string_pretty(project)
             .map_err(|error| StoreError::ProjectFormat(error.to_string()))?;
@@ -350,6 +361,7 @@ impl GraphStore {
     /// 沒有 `project.toml` 時回 `fallback`——**既有的 store 目錄照樣打得開**,
     /// 不製造遷移斷點。
     pub fn library_spec_or(&self, fallback: LibrarySpec) -> Result<LibrarySpec, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "library_spec_or");
         match self.read_project()? {
             Some(project) => project.to_spec(),
             None => Ok(fallback),
@@ -359,6 +371,7 @@ impl GraphStore {
     /// Read package-loader v2 project intent, using `fallback` only when the
     /// project has no `project.toml` at all.
     pub fn package_spec_or(&self, fallback: PackageSpec) -> Result<PackageSpec, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "package_spec_or");
         match self.read_project()? {
             Some(project) => project.to_package_spec(),
             None => Ok(fallback),
@@ -372,6 +385,7 @@ impl GraphStore {
     /// Read the exact dependency resolution used by this project. Absence is
     /// distinct from an empty lock and lets callers perform first resolution.
     pub fn read_packages_lock(&self) -> Result<Option<PackagesLock>, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "read_packages_lock");
         let path = self.packages_lock_path();
         if !path.exists() {
             return Ok(None);
@@ -384,6 +398,7 @@ impl GraphStore {
     /// document. Readers observe either the complete previous file or the
     /// complete replacement, never a remove-then-create gap.
     pub fn write_packages_lock(&self, lock: &PackagesLock) -> Result<(), StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "write_packages_lock");
         let mut canonical = lock.clone();
         canonical.validate()?;
         canonical.sort_canonical();
@@ -396,6 +411,7 @@ impl GraphStore {
         &self,
         resolved: &ResolvedPackages,
     ) -> Result<PackagesLock, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "write_resolved_packages_lock");
         let lock = PackagesLock::from_resolved(resolved);
         self.write_packages_lock(&lock)?;
         Ok(lock)
@@ -405,6 +421,7 @@ impl GraphStore {
     /// access. Manifest order is preserved within each package; package order
     /// is canonical by project-relative manifest path.
     pub fn read_vendored_packages(&self) -> Result<Vec<PackageSources>, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "read_vendored_packages");
         let packages_dir = self.packages_dir();
         if !packages_dir.exists() {
             return Ok(Vec::new());
@@ -495,6 +512,7 @@ impl GraphStore {
         &self,
         installed: impl IntoIterator<Item = PackageSources>,
     ) -> Result<LibraryCatalog, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "offline_package_catalog");
         Ok(LibraryCatalog::with_source_precedence(
             self.read_vendored_packages()?,
             installed,
@@ -507,6 +525,7 @@ impl GraphStore {
         spec: &PackageSpec,
         installed: impl IntoIterator<Item = PackageSources>,
     ) -> Result<ResolvedPackages, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "resolve_packages");
         Ok(self.offline_package_catalog(installed)?.resolve(spec)?)
     }
 
@@ -516,6 +535,7 @@ impl GraphStore {
         project: &ProjectDocument,
         installed: impl IntoIterator<Item = PackageSources>,
     ) -> Result<ResolvedPackages, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "resolve_project_packages");
         let resolved = self.resolve_packages(&project.to_package_spec()?, installed)?;
         if let Some(lock) = self.read_packages_lock()? {
             lock.verify_resolved(&resolved)?;
@@ -535,6 +555,7 @@ impl GraphStore {
     ///
     /// 專案根 == store 根(R1),故它與 `objects/`、`nodes/` 同層。
     pub fn read_view(&self, name: &str) -> Result<ViewDocument, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "read_view");
         let path = self.view_path(name)?;
         if !path.exists() {
             return Ok(ViewDocument::default());
@@ -543,6 +564,7 @@ impl GraphStore {
     }
 
     pub fn write_view(&self, name: &str, view: &ViewDocument) -> Result<(), StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "write_view");
         let path = self.view_path(name)?;
         create_dir_all(&self.views_dir())?;
         atomic_write(&path, &json_bytes(view)?)
@@ -550,6 +572,7 @@ impl GraphStore {
 
     /// 已存在的視角名,排序後。
     pub fn list_views(&self) -> Result<Vec<String>, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "list_views");
         let dir = self.views_dir();
         if !dir.exists() {
             return Ok(Vec::new());
@@ -575,6 +598,7 @@ impl GraphStore {
     }
 
     pub fn remove_view(&self, name: &str) -> Result<(), StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "remove_view");
         let path = self.view_path(name)?;
         if path.exists() {
             remove_file(&path)?;
@@ -598,11 +622,13 @@ impl GraphStore {
     }
 
     pub fn read_config(&self, id: &NodeId) -> Result<NodeConfig, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "read_config");
         read_json(&self.node_dir(id).join("config"))
     }
 
     /// Replace hash-external node config. This never edits manifest or edges.
     pub fn write_config(&self, id: &NodeId, config: &NodeConfig) -> Result<(), StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "write_config");
         require_node_dir(&self.node_dir(id))?;
         atomic_write(&self.node_dir(id).join("config"), &json_bytes(config)?)
     }
@@ -615,6 +641,7 @@ impl GraphStore {
         relative: impl AsRef<Path>,
         content: &[u8],
     ) -> Result<(), StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "write_annotation");
         let relative = checked_relative(relative.as_ref())?;
         let root = self.node_dir(id).join("annotation");
         require_directory(&root)?;
@@ -627,6 +654,7 @@ impl GraphStore {
         id: &NodeId,
         relative: impl AsRef<Path>,
     ) -> Result<Vec<u8>, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "read_annotation");
         let relative = checked_relative(relative.as_ref())?;
         let root = self.node_dir(id).join("annotation");
         require_directory(&root)?;
@@ -634,6 +662,7 @@ impl GraphStore {
     }
 
     pub fn list_annotations(&self, id: &NodeId) -> Result<Vec<PathBuf>, StoreError> {
+        conlang_observability::trace_entry!("persistence::store", "list_annotations");
         let root = self.node_dir(id).join("annotation");
         require_directory(&root)?;
         let mut files = Vec::new();
@@ -946,6 +975,7 @@ fn validate_named_fragment(
     expected: &str,
     kind: NamedKind,
 ) -> Result<(), StoreError> {
+    conlang_observability::trace_entry!("persistence::store", "validate_named_fragment");
     let parsed = Language::parse(source).map_err(|error| StoreError::Format(error.to_string()))?;
     let actual = match kind {
         NamedKind::Trait
@@ -980,6 +1010,7 @@ fn validate_named_fragment(
 }
 
 fn validate_hash(hash: &str) -> Result<(), StoreError> {
+    conlang_observability::trace_entry!("persistence::store", "validate_hash");
     if hash.len() == 64
         && hash
             .bytes()

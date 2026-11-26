@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::system::validation=debug`; logs go to the host subscriber.
 //! Source and compiled-grammar validation, preserving diagnostic order.
 //! Schema and expression checks live in focused child modules.
 
@@ -148,6 +149,7 @@ pub(crate) fn read_path_hint(path: &str, subject: &str) -> String {
 /// 不在清單上時給作者的指路訊息(§4.2:訊息**必須指向 `feature:`**,
 /// 否則只看到一句 invalid Definition 而不知正解)。
 pub(crate) fn closed_list_hint(path: &str) -> String {
+    conlang_observability::trace_entry!("language::system::validation", "closed_list_hint");
     let dim = path_dimension(path)
         .map(|dim| dim.keyword())
         .unwrap_or("syn");
@@ -203,6 +205,7 @@ pub(super) fn validate_defs_and_rules(
     registry: &OntologyRegistry,
     report: &mut ValidationReport,
 ) {
+    conlang_observability::trace_entry!("language::system::validation", "validate_defs_and_rules");
     let filler_features = language_wide_features(language, registry);
     let mut validate_items = |owner: &str,
                               items: &[SignItem],
@@ -395,6 +398,7 @@ pub(super) fn validate_defs_and_rules(
 }
 
 pub(super) fn validate_origin_graph(language: &Language, report: &mut ValidationReport) {
+    conlang_observability::trace_entry!("language::system::validation", "validate_origin_graph");
     let names: BTreeSet<_> = language
         .signs
         .iter()
@@ -456,6 +460,7 @@ pub(super) fn validate_origin_graph(language: &Language, report: &mut Validation
 }
 
 pub(super) fn validate_duplicate_signs(language: &Language, report: &mut ValidationReport) {
+    conlang_observability::trace_entry!("language::system::validation", "validate_duplicate_signs");
     let mut seen = BTreeSet::new();
     for sign in &language.signs {
         if !seen.insert(&sign.name) {
@@ -543,6 +548,10 @@ pub(super) fn validate_constructions_and_local_phon(
     global_phon_source: Option<&str>,
     report: &mut ValidationReport,
 ) {
+    conlang_observability::trace_entry!(
+        "language::system::validation",
+        "validate_constructions_and_local_phon"
+    );
     for local in &language.signs {
         let effective = registry.effective_sign(local);
         let slots = construction::slots_of(&effective);
@@ -935,6 +944,7 @@ pub(super) fn validate_source_language(
     effective_source: &Language,
     available_exports: &BTreeMap<String, LibraryId>,
 ) -> ValidationReport {
+    conlang_observability::trace_entry!("language::system::validation", "validate_source_language");
     let (registry, ontology_diags) = OntologyRegistry::build(&[std, effective_source]);
     let registry = registry.with_available(available_exports.clone());
     let mut report = registry.validation_report(&[std, effective_source], &ontology_diags);
@@ -998,6 +1008,7 @@ fn with_resolved_libraries(
 /// Validate caller source with the default enabled standard libraries without
 /// lowering or phonological code generation.
 pub fn check_language(language: &Language) -> ValidationReport {
+    conlang_observability::trace_entry!("language::system::validation", "check_language");
     check_language_with_libraries(language, &LibrarySpec::default())
 }
 
@@ -1005,6 +1016,10 @@ pub fn check_language(language: &Language) -> ValidationReport {
 /// catalog/configuration failure is represented as a normal diagnostic so
 /// edit callers never need to panic or attempt code generation for checking.
 pub fn check_language_with_libraries(language: &Language, spec: &LibrarySpec) -> ValidationReport {
+    conlang_observability::trace_entry!(
+        "language::system::validation",
+        "check_language_with_libraries"
+    );
     with_resolved_libraries(spec, |packages| {
         check_language_with_packages(language, packages)
     })
@@ -1016,6 +1031,10 @@ pub fn check_language_with_packages(
     language: &Language,
     packages: &ResolvedPackages,
 ) -> ValidationReport {
+    conlang_observability::trace_entry!(
+        "language::system::validation",
+        "check_language_with_packages"
+    );
     let (std, effective_source) = match packages.compilation_sources(language) {
         Ok(sources) => sources,
         Err(message) => {
@@ -1066,6 +1085,7 @@ pub fn check_language_with_packages(
 /// Validate both sidecar/source identity invariants and synchronic language
 /// invariants.  The caller document remains immutable.
 pub fn check_document(document: &crate::LanguageDocument, spec: &LibrarySpec) -> ValidationReport {
+    conlang_observability::trace_entry!("language::system::validation", "check_document");
     with_resolved_libraries(spec, |packages| {
         check_document_with_packages(document, packages)
     })
@@ -1075,6 +1095,10 @@ pub fn check_document_with_packages(
     document: &crate::LanguageDocument,
     packages: &ResolvedPackages,
 ) -> ValidationReport {
+    conlang_observability::trace_entry!(
+        "language::system::validation",
+        "check_document_with_packages"
+    );
     let mut report = ValidationReport::new();
     let ids: std::collections::BTreeMap<_, _> = document
         .identities()

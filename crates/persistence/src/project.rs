@@ -1,4 +1,5 @@
 //! Project, view, and package-lock DTOs and validation.
+//! Debug: set `CONLANG_LOG=persistence::project=debug` in the host.
 
 use crate::error::StoreError;
 use conlang_language::{
@@ -177,6 +178,7 @@ impl ProjectDocument {
     /// 裁定 S 的重點:特權是一份**可覆寫**的預設值。
     /// 「用預設」由**檔案不存在**表達(見 [`GraphStore::read_project`])。
     pub fn to_spec(&self) -> Result<LibrarySpec, StoreError> {
+        conlang_observability::trace_entry!("persistence::project", "to_spec");
         self.packages.validate_format()?;
         if self.packages.has_v2() {
             return Err(StoreError::ProjectFormat(
@@ -207,6 +209,7 @@ impl ProjectDocument {
     /// Translate either a v2 declaration or a legacy declaration into the
     /// open-namespace package intent consumed by the v2 resolver.
     pub fn to_package_spec(&self) -> Result<PackageSpec, StoreError> {
+        conlang_observability::trace_entry!("persistence::project", "to_package_spec");
         self.packages.validate_format()?;
         if !self.packages.has_v2() {
             return Ok(PackageSpec::from_legacy(&self.to_spec()?));
@@ -248,6 +251,7 @@ impl ProjectPackages {
     }
 
     pub(super) fn validate_format(&self) -> Result<(), StoreError> {
+        conlang_observability::trace_entry!("persistence::project", "validate_format");
         if self.has_v2() && self.has_legacy() {
             return Err(StoreError::ProjectFormat(
                 "legacy std/natural/plugins cannot be combined with v2 roots/aliases".to_owned(),
@@ -279,6 +283,7 @@ impl Default for PackagesLock {
 
 impl PackagesLock {
     pub fn from_resolved(resolved: &ResolvedPackages) -> Self {
+        conlang_observability::trace_entry!("persistence::project", "from_resolved");
         let mut lock = Self {
             packages: resolved
                 .selection
@@ -297,6 +302,7 @@ impl PackagesLock {
     /// the persisted exact records.  Project open must call this before using
     /// a lock-backed resolution for compile or replay.
     pub fn verify_resolved(&self, resolved: &ResolvedPackages) -> Result<(), StoreError> {
+        conlang_observability::trace_entry!("persistence::project", "verify_resolved");
         self.validate()?;
         let mut expected = self.clone();
         expected.sort_canonical();
@@ -368,6 +374,7 @@ impl PackagesLock {
     }
 
     pub(super) fn validate(&self) -> Result<(), StoreError> {
+        conlang_observability::trace_entry!("persistence::project", "validate");
         if self.schema != PACKAGES_LOCK_SCHEMA {
             return Err(StoreError::Format(format!(
                 "packages.lock.json has unsupported schema {:?}",
@@ -512,6 +519,7 @@ pub(crate) fn source_lock_text(source: &PackageSource) -> String {
 }
 
 pub(crate) fn package_layer_from_keyword(value: &str) -> Result<PackageLayer, StoreError> {
+    conlang_observability::trace_entry!("persistence::project", "package_layer_from_keyword");
     match value {
         "reference" => Ok(PackageLayer::Reference),
         "overlay" => Ok(PackageLayer::Overlay),

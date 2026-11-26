@@ -1,4 +1,5 @@
 //! ChangeSet syntax parsing.
+//! Debug: set `CONLANG_LOG=changeset::format::syntax=debug` in the host.
 
 use crate::format::locks::package_lock_order_key;
 use crate::format::model::{
@@ -25,6 +26,7 @@ pub(crate) fn split_named_argument(argument: &str) -> Option<(String, String)> {
 /// 解析 `name(arg, key: value, …)`。回傳 `None` 表示這行不是呼叫語法
 /// (交回給既有的原語語句處理)。
 pub(crate) fn parse_call_head(head: &str) -> Option<(String, Vec<String>)> {
+    conlang_observability::trace_entry!("changeset::format::syntax", "parse_call_head");
     let head = head.strip_suffix(':').unwrap_or(head).trim_end();
     let open = head.find('(')?;
     let name = head[..open].trim();
@@ -79,6 +81,7 @@ pub(crate) fn strip_digest(value: &str) -> String {
 }
 
 pub(crate) fn split_last_colon(value: &str) -> Result<(&str, u64), ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::syntax", "split_last_colon");
     let (namespace, ordinal) = value
         .rsplit_once(':')
         .ok_or_else(|| ReplayError::Parse(format!("invalid NodeId {value:?}")))?;
@@ -94,6 +97,7 @@ pub(crate) fn split_last_colon(value: &str) -> Result<(&str, u64), ReplayError> 
 /// `"rule"`——全庫都把兩者當同一種處理)。兩表對不上就會排出自己讀不回來的 `.chg`,
 /// 見 `kind_keyword` 的誌誤。
 pub(crate) fn parse_kind(value: &str) -> Result<NodeKind, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::syntax", "parse_kind");
     match value.trim() {
         "language" => Ok(NodeKind::Language),
         "dsl_declaration" => Ok(NodeKind::DslDeclaration),
@@ -181,6 +185,7 @@ pub(crate) fn kind_keyword(kind: NodeKind) -> &'static str {
 }
 
 pub(crate) fn parse_selector(value: &str) -> Result<Selector, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::syntax", "parse_selector");
     let value = value.trim();
     if value.starts_with("language.")
         || ((value.starts_with("sign(\"")
@@ -229,6 +234,7 @@ pub(crate) fn parse_selector(value: &str) -> Result<Selector, ReplayError> {
 }
 
 pub(crate) fn dump_selector(selector: &Selector) -> String {
+    conlang_observability::trace_entry!("changeset::format::syntax", "dump_selector");
     match selector {
         Selector::Stable(reference) => format!(
             "node({}, @{})",
@@ -261,6 +267,7 @@ pub(crate) fn split_update_field(value: &str) -> Option<(&str, &str)> {
 }
 
 pub(crate) fn parse_anchor(value: &str) -> Result<UnresolvedAnchor, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::syntax", "parse_anchor");
     let value = value.trim();
     if value == "start" {
         Ok(UnresolvedAnchor::Start)
@@ -288,6 +295,7 @@ pub(crate) fn parse_statement_body(
     ordinal: u64,
     body: &[String],
 ) -> Result<UnresolvedStatement, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::syntax", "parse_statement_body");
     // Split the body into operation chunks: a line at indent 0 (after the outer
     // 8-space strip) starts a new operation; deeper block lines belong to the
     // current one. This lets a statement hold several operations (e.g. the
@@ -324,6 +332,7 @@ pub(crate) fn parse_operation(
     ordinal: u64,
     body: &[String],
 ) -> Result<UnresolvedOperation, ReplayError> {
+    conlang_observability::trace_entry!("changeset::format::syntax", "parse_operation");
     let first = body
         .first()
         .ok_or_else(|| ReplayError::Parse(format!("statement {ordinal} is empty")))?
@@ -469,6 +478,7 @@ pub(crate) fn parse_operation(
 
 impl UnresolvedChangeSet {
     pub fn parse(source: &str) -> Result<UnresolvedChangeSet, ReplayError> {
+        conlang_observability::trace_entry!("changeset::format::syntax", "parse");
         // 三種格式共用 `/* … */` 區塊註解(擁有者 2026-07-12 定案;`#` 在 `.qy`
         // 已被詞界 D19 佔用)。剝除保留換行,行號不漂移。
         let source = conlang_language::parser::strip_comments(source);

@@ -1,4 +1,5 @@
 //! Transactional primitive edit entry points.
+//! Debug: set `CONLANG_LOG=changeset::edit=debug` in the host.
 
 use crate::edit::access::field_mismatch;
 use crate::edit::access::{
@@ -31,6 +32,7 @@ pub fn apply_edit(
     edit: PrimitiveEdit,
     libraries: &LibrarySpec,
 ) -> Result<EditOutcome, EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "apply_edit");
     apply_edit_impl(source, edit, |candidate| {
         check_document(candidate, libraries)
     })
@@ -43,6 +45,7 @@ pub fn apply_edit_with_packages(
     edit: PrimitiveEdit,
     packages: &ResolvedPackages,
 ) -> Result<EditOutcome, EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "apply_edit_with_packages");
     apply_edit_impl(source, edit, |candidate| {
         check_document_with_packages(candidate, packages)
     })
@@ -53,6 +56,7 @@ pub(crate) fn apply_edit_impl(
     edit: PrimitiveEdit,
     validate: impl FnOnce(&LanguageDocument) -> ValidationReport,
 ) -> Result<EditOutcome, EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "apply_edit_impl");
     let before = source.clone();
     let operation = primitive_kind(&edit);
     let target = edit_target(&edit);
@@ -119,6 +123,7 @@ pub(crate) fn apply_structural(
     source: LanguageDocument,
     edit: &PrimitiveEdit,
 ) -> Result<LanguageDocument, EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "apply_structural");
     match edit {
         PrimitiveEdit::Insert {
             parent,
@@ -139,6 +144,7 @@ pub(crate) fn ensure_target<'a>(
     source: &'a LanguageDocument,
     reference: &NodeRef,
 ) -> Result<&'a NodeEntryV1, EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "ensure_target");
     if !source.owns(&reference.id) {
         return Err(EditError::ExternalTarget(reference.id.clone()));
     }
@@ -173,6 +179,7 @@ pub(crate) fn extract_identity_subtree(
     manifest: &mut IdentityManifestV2,
     prefix: &NodeAddress,
 ) -> Vec<NodeEntryV1> {
+    conlang_observability::trace_entry!("changeset::edit", "extract_identity_subtree");
     let mut extracted = Vec::new();
     manifest.nodes.retain(|entry| {
         if entry.address.starts_with(prefix) {
@@ -192,6 +199,7 @@ pub(crate) fn attach_identity_subtree(
     new_prefix: &NodeAddress,
     new_parent: &NodeId,
 ) {
+    conlang_observability::trace_entry!("changeset::edit", "attach_identity_subtree");
     let root_id = subtree
         .iter()
         .find(|entry| &entry.address == old_prefix)
@@ -210,6 +218,7 @@ pub(crate) fn attach_identity_subtree(
 }
 
 pub(crate) fn allocate_id(manifest: &mut IdentityManifestV2) -> Result<NodeId, EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "allocate_id");
     let allocator = manifest
         .allocators
         .iter_mut()
@@ -234,6 +243,7 @@ pub(crate) fn finish_edit(
     language: Language,
     manifest: IdentityManifestV2,
 ) -> Result<LanguageDocument, EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "finish_edit");
     // The source tree is authoritative after an edit. Reparse its canonical
     // spelling so source locations move with their nodes; otherwise a moved
     // branch would dump/reopen with different line provenance despite having
@@ -250,6 +260,7 @@ pub(crate) fn insert(
     anchor: &Anchor,
     subtree: DetachedNode,
 ) -> Result<LanguageDocument, EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "insert");
     let parent = ensure_target(&source, parent_ref)?.clone();
     let (mut language, mut manifest) = source.into_edit_parts();
     let (key, index, address) = insertion_site(&language, &manifest, &parent, anchor, &subtree)?;
@@ -266,6 +277,7 @@ pub(crate) fn insertion_site(
     anchor: &Anchor,
     subtree: &DetachedNode,
 ) -> Result<(ListKey, usize, NodeAddress), EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "insertion_site");
     let child = subtree.kind();
     let (key, length, group) = match (parent.kind, child) {
         (NodeKind::Language, NodeKind::DslDeclaration) => {
@@ -423,6 +435,7 @@ pub(crate) fn anchor_index(
     group: Option<u16>,
     anchor: &Anchor,
 ) -> Result<usize, EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "anchor_index");
     let group_bounds = || -> Result<(usize, usize), EditError> {
         if key != ListKey::Items {
             return Ok((0, length));
@@ -501,6 +514,7 @@ pub(crate) fn insert_payload(
         );
     }
 
+    conlang_observability::trace_entry!("changeset::edit", "insert_payload");
     match subtree {
         DetachedNode::DslDeclaration(value) if parent.kind == NodeKind::Language => {
             language.dsl_decls.insert(index, value)
@@ -616,6 +630,7 @@ pub(crate) fn allocate_inserted_subtree(
     address: &NodeAddress,
     parent: Option<NodeId>,
 ) -> Result<NodeId, EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "allocate_inserted_subtree");
     let kind = kind_at(language, address).ok_or_else(|| {
         EditError::FieldMismatch(format!("inserted node at {address:?} is not addressable"))
     })?;
@@ -637,6 +652,7 @@ pub(crate) fn child_addresses(
     address: &NodeAddress,
     kind: NodeKind,
 ) -> Result<Vec<NodeAddress>, EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "child_addresses");
     let mut children = Vec::new();
     if matches!(kind, NodeKind::Trait | NodeKind::Sign) {
         let members = members_at(language, address)?;
@@ -725,6 +741,7 @@ pub(crate) fn delete(
     source: LanguageDocument,
     node_ref: &NodeRef,
 ) -> Result<LanguageDocument, EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "delete");
     let node = ensure_target(&source, node_ref)?.clone();
     if node.kind == NodeKind::Language {
         return Err(EditError::RootImmutable);
@@ -752,6 +769,7 @@ pub(crate) fn delete_payload(language: &mut Language, node: &NodeEntryV1) -> Res
     local_node.address = NodeAddress(local_address.to_vec());
     let node = &local_node;
 
+    conlang_observability::trace_entry!("changeset::edit", "delete_payload");
     match node.address.0.as_slice() {
         [AddressSegment::DslDeclarations(index)] => {
             language.dsl_decls.remove(*index);
@@ -789,6 +807,7 @@ pub(crate) fn delete_nested_payload(
     language: &mut Language,
     path: &[AddressSegment],
 ) -> Result<(), EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "delete_nested_payload");
     let address = NodeAddress(path[..path.len() - 1].to_vec());
     match path.last() {
         Some(AddressSegment::RuleElse(index)) => {
@@ -847,6 +866,7 @@ pub(crate) fn update(
     node_ref: &NodeRef,
     change: NodeUpdate,
 ) -> Result<LanguageDocument, EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "update");
     let node = ensure_target(&source, node_ref)?.clone();
     let (mut language, mut manifest) = source.into_edit_parts();
     let old_group = item_at_address(&language, &node.address).map(item_group);
@@ -889,6 +909,7 @@ pub(crate) fn sync_identity_descendants(
     manifest: &mut IdentityManifestV2,
     root: &NodeEntryV1,
 ) -> Result<(), EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "sync_identity_descendants");
     let mut reusable = BTreeMap::new();
     let mut removed_ids = BTreeSet::new();
     manifest.nodes.retain(|entry| {
@@ -927,6 +948,7 @@ pub(crate) fn restore_identity_subtree(
     address: &NodeAddress,
     parent: NodeId,
 ) -> Result<(), EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "restore_identity_subtree");
     let kind = kind_at(language, address).ok_or_else(|| {
         EditError::FieldMismatch(format!("updated child at {address:?} is not addressable"))
     })?;
@@ -966,6 +988,7 @@ pub(crate) fn update_payload(
     local_node.address = NodeAddress(local_address.to_vec());
     let node = &local_node;
 
+    conlang_observability::trace_entry!("changeset::edit", "update_payload");
     match (&node.kind, change) {
         (NodeKind::Trait, NodeUpdate::Exported(value)) => {
             trait_at_mut(language, &node.address)?.exported = value;
@@ -1294,6 +1317,7 @@ pub(crate) fn set_case_selection(
     case: &mut conlang_language::TypedCase,
     selection: conlang_language::CaseSelection,
 ) -> Result<(), EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "set_case_selection");
     if case.selection == selection {
         return Ok(());
     }
@@ -1348,6 +1372,7 @@ pub(crate) fn reorder_named_container(
     local_node.address = NodeAddress(local_address.to_vec());
     let node = &local_node;
 
+    conlang_observability::trace_entry!("changeset::edit", "reorder_named_container");
     let (key, old_index, new_index) = match node.address.0.as_slice() {
         [AddressSegment::Distribution(index)] => {
             let value = language.distribution.remove(*index);
@@ -1425,6 +1450,7 @@ pub(crate) fn reorder_item(
     node: &NodeEntryV1,
     new_group: u16,
 ) -> Result<(), EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "reorder_item");
     let parent_address = node
         .address
         .parent()
@@ -1463,6 +1489,7 @@ pub(crate) fn move_node(
     new_parent_ref: &NodeRef,
     anchor: &Anchor,
 ) -> Result<LanguageDocument, EditError> {
+    conlang_observability::trace_entry!("changeset::edit", "move_node");
     let node = ensure_target(&source, node_ref)?.clone();
     let new_parent = ensure_target(&source, new_parent_ref)?.clone();
     if node.kind == NodeKind::Language {
@@ -1516,6 +1543,7 @@ pub(crate) fn detached_at(
     local_node.address = NodeAddress(local_address.to_vec());
     let node = &local_node;
 
+    conlang_observability::trace_entry!("changeset::edit", "detached_at");
     match node.address.0.as_slice() {
         [AddressSegment::DslDeclarations(index)] => Ok(DetachedNode::DslDeclaration(
             language.dsl_decls[*index].clone(),
@@ -1623,6 +1651,7 @@ pub(crate) fn insert_payload_preserving_runtime(
         );
     }
 
+    conlang_observability::trace_entry!("changeset::edit", "insert_payload_preserving_runtime");
     match subtree {
         DetachedNode::Sign(value) if parent.kind == NodeKind::Language => {
             language.signs.insert(index, value);

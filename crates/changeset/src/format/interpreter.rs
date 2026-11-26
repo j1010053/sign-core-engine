@@ -1,4 +1,5 @@
 //! Replay orchestration and lazy compilation.
+//! Debug: set `CONLANG_LOG=changeset::format::interpreter=debug` in the host.
 
 use crate::edit::model::{LanguageDiff, PrimitiveEdit};
 use crate::format::locks::{verify_base_and_locks, verify_base_and_locks_with_packages};
@@ -88,6 +89,7 @@ impl ChangeInterpreter {
         packages: ResolvedPackages,
         namespace: impl Into<String>,
     ) -> Result<ChangeInterpreter, ReplayError> {
+        conlang_observability::trace_entry!("changeset::format::interpreter", "with_packages");
         let namespace = namespace.into();
         let _ = base.fork(namespace.clone())?;
         Ok(ChangeInterpreter {
@@ -102,6 +104,7 @@ impl ChangeInterpreter {
         document: &LanguageDocument,
         statement: &ResolvedStatement,
     ) -> Result<(LanguageDocument, StatementRecord), ReplayError> {
+        conlang_observability::trace_entry!("changeset::format::interpreter", "apply_statement");
         if document.identities().active_namespace != self.namespace {
             return Err(ReplayError::NamespaceMismatch(
                 document.identities().active_namespace.clone(),
@@ -112,6 +115,7 @@ impl ChangeInterpreter {
     }
 
     pub fn run(&self, changeset: &ResolvedChangeSet) -> Result<ReplayOutcome, ReplayError> {
+        conlang_observability::trace_entry!("changeset::format::interpreter", "run");
         if changeset.namespace != self.namespace {
             return Err(ReplayError::NamespaceMismatch(changeset.namespace.clone()));
         }
@@ -191,12 +195,14 @@ impl ChangeSession {
         interpreter: &ChangeInterpreter,
         statement: &ResolvedStatement,
     ) -> Result<StatementRecord, ReplayError> {
+        conlang_observability::trace_entry!("changeset::format::interpreter", "apply_statement");
         let (document, record) = interpreter.apply_statement(&self.document, statement)?;
         self.commit(document);
         Ok(record)
     }
 
     pub fn compiled_system(&mut self) -> Result<&CompiledSystem, ReplayError> {
+        conlang_observability::trace_entry!("changeset::format::interpreter", "compiled_system");
         if self.dirty || self.compiled.is_none() {
             let compiled = self.packages.compile(&self.document)?;
             self.compiled = Some(compiled);

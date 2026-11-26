@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=changeset::rewrite=debug`; logs go to the host subscriber.
 //! 步驟 15 層② —— **Atomic Rewrite**(P16 定案 12 項)。
 //!
 //! 契約(《總鳥瞰》line 157/222):`(rewrite, Language) → Vec<PrimitiveEdit>`,
@@ -293,6 +294,7 @@ pub fn expand(
     services: &ServiceContext,
     donors: &DonorScope<'_>,
 ) -> Result<Vec<PrimitiveEdit>, RewriteError> {
+    conlang_observability::trace_entry!("changeset::rewrite", "expand");
     let _ = services; // P53:接點已開,SemanticBackend 等接上時在此消費。
     match rewrite {
         AtomicRewrite::SoundChange { home, body } => {

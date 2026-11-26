@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::system::validation::schemas=debug`; logs go to the host subscriber.
 //! Effective feature, role, slot and realization schema contracts.
 
 use super::{fused_reference_pair, scrutinee_slot, template_references, trait_validation_view};
@@ -12,6 +13,10 @@ pub(in crate::system) fn validate_typed_schemas(
     registry: &OntologyRegistry,
     report: &mut ValidationReport,
 ) {
+    conlang_observability::trace_entry!(
+        "language::system::validation::schemas",
+        "validate_typed_schemas"
+    );
     let mut scope_languages = externals.to_vec();
     scope_languages.push(language);
     let type_param_scopes = crate::ontology::trait_type_param_scopes(&scope_languages);

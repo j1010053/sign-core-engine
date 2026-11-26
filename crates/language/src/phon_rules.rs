@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::phon_rules=debug`; logs go to the host subscriber.
 //! Cyclic realization rules: domain declarations plus branch rules only.
 //! Final grammar rules are intentionally excluded at this boundary.
 use crate::codegen;
@@ -15,6 +16,7 @@ pub(crate) fn apply(
     input: &str,
     rules: &[&crate::Rule],
 ) -> Result<String, RuleError> {
+    conlang_observability::trace_entry!("language::phon_rules", "apply");
     let mut source = String::new();
     for line in declarations {
         source.push_str(line);

@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=query::paradigm=debug`; logs go to the host subscriber.
 //! Separate read model for horizontal Paradigm links.
 //!
 //! A Paradigm deliberately does not enter the lexicon as a synthetic Sign.
@@ -61,6 +62,7 @@ pub struct ParadigmBranch {
 /// identity and point to member Sign identities instead of masquerading as
 /// lexicon entries.
 pub fn paradigms(system: &CompiledSystem) -> ParadigmCatalog {
+    conlang_observability::trace_entry!("query::paradigm", "paradigms");
     let language = system.effective_language();
     let mut entries = language
         .paradigms

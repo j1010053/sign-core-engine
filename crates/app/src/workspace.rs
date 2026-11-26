@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=app::workspace=debug`; logs go to the host subscriber.
 //! 一個開著的專案:工作階段 + 兩層快取(步驟 21 收尾)。
 //!
 //! # 為什麼 `Session` 不自己持有快取
@@ -40,6 +41,7 @@ pub struct Workspace {
 impl Workspace {
     /// 開啟專案目錄。`fallback` 用於沒有 `project.toml` 的舊 store。
     pub fn open(store: &GraphStore, fallback: LibrarySpec) -> Result<Workspace, AppError> {
+        conlang_observability::trace_entry!("app::workspace", "open");
         let (session, project) = Session::open_project(store, fallback)?;
         Ok(Self::from_open_session(session, project))
     }
@@ -51,6 +53,7 @@ impl Workspace {
         fallback: LibrarySpec,
         installed: impl IntoIterator<Item = PackageSources>,
     ) -> Result<Workspace, AppError> {
+        conlang_observability::trace_entry!("app::workspace", "open_with_installed");
         let (session, project) = Session::open_project_with_installed(store, fallback, installed)?;
         Ok(Self::from_open_session(session, project))
     }
@@ -82,6 +85,7 @@ impl Workspace {
 
     /// 目前節點的編譯產物。**lazy**——沒人問就不編譯。
     pub fn compiled(&mut self) -> Result<Arc<CompiledSystem>, AppError> {
+        conlang_observability::trace_entry!("app::workspace", "compiled");
         let Workspace {
             session, compiler, ..
         } = self;
@@ -98,6 +102,7 @@ impl Workspace {
         filter: &conlang_query::LexiconFilter,
         view: &conlang_query::ViewConfig,
     ) -> Result<conlang_query::Lexicon, AppError> {
+        conlang_observability::trace_entry!("app::workspace", "lexicon");
         let document = self.session.snapshot()?.clone();
         let compiled = self.compiled()?;
         let key = LexiconKey {
@@ -132,6 +137,7 @@ use crate::wire::{
 impl Workspace {
     /// 演化樹。依 id 排序,故決定性。
     pub fn tree(&self) -> EvolutionTreeV1 {
+        conlang_observability::trace_entry!("app::workspace", "tree");
         let graph = self.session.graph();
         let nodes = graph
             .ids()
@@ -166,6 +172,7 @@ impl Workspace {
         filter: &conlang_query::LexiconFilter,
         view: &conlang_query::ViewConfig,
     ) -> Result<LexiconViewV1, AppError> {
+        conlang_observability::trace_entry!("app::workspace", "lexicon_view");
         let node = self
             .session
             .active()
@@ -184,6 +191,7 @@ impl Workspace {
     /// 需要 store 是因為 state 與 annotation 住在檔案系統那側(P64),
     /// 不在圖裡。
     pub fn node_detail(&self, store: &GraphStore) -> Result<NodeDetailV1, AppError> {
+        conlang_observability::trace_entry!("app::workspace", "node_detail");
         let id = self.session.active().ok_or(AppError::NoActiveNode)?;
         let node =
             self.session.graph().node(id).ok_or_else(|| {
@@ -231,6 +239,7 @@ impl Workspace {
         measure: &dyn conlang_query::IntelligibilityMeasure,
         override_: &conlang_query::GroupingOverride,
     ) -> GroupingViewV1 {
+        conlang_observability::trace_entry!("app::workspace", "grouping_view");
         GroupingViewV1 {
             schema: UI_SCHEMA_V1.to_owned(),
             grouping: conlang_query::periods(self.session.graph(), strategy, measure, override_),

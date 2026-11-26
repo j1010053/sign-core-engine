@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=language::printer=debug`; logs go to the host subscriber.
 //! canonical printer(P21 + I22):`Language → text`,**確定性** colon+縮排 形式。
 //!
 //! 區段序固定:dsl 域 → distribution → global trait → trait → paradigm → sign
@@ -670,6 +671,7 @@ pub fn format_trait_type_param_list(params: &[crate::TraitTypeParam]) -> String 
 
 /// canonical 印出;空 Language → 空字串。
 pub fn print(l: &Language) -> String {
+    conlang_observability::trace_entry!("language::printer", "print");
     let mut sections: Vec<String> = Vec::new();
 
     if !l.dsl_decls.is_empty() {

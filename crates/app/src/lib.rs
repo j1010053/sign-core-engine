@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=app=debug`; logs go to the host subscriber.
 //! 資訊流 D 的 **App 層**——薄有狀態殼(鳥瞰步驟 21;流 D 框架 §2、§5)。
 //!
 //! # 職責邊界:協調,不是第二個 persistence
@@ -175,6 +176,7 @@ impl Session {
         store: &GraphStore,
         fallback: LibrarySpec,
     ) -> Result<(Session, Option<ProjectDocument>), AppError> {
+        conlang_observability::trace_entry!("app", "open_project");
         Self::open_project_with_installed(store, fallback, std::iter::empty::<PackageSources>())
     }
 
@@ -186,6 +188,7 @@ impl Session {
         fallback: LibrarySpec,
         installed: impl IntoIterator<Item = PackageSources>,
     ) -> Result<(Session, Option<ProjectDocument>), AppError> {
+        conlang_observability::trace_entry!("app", "open_project_with_installed");
         let project = store.read_project()?;
         let (packages, libraries) = match &project {
             Some(declared) => {
@@ -233,6 +236,7 @@ impl Session {
         graph: EvolutionGraph,
         packages: ResolvedPackages,
     ) -> Result<Session, AppError> {
+        conlang_observability::trace_entry!("app", "new_with_packages");
         let libraries = compatibility_library_spec(&packages.intent);
         Self::new_resolved_with_libraries(graph, libraries, packages)
     }
@@ -330,6 +334,7 @@ impl Session {
     /// `None` = 沒有 pending;`Err` = 有 pending 但其中一條編輯排不成 `.chg`
     /// (見 [`conlang_changeset::DumpError`])。兩者刻意分開:前者不是錯誤。
     pub fn pending_source(&self) -> Result<Option<String>, AppError> {
+        conlang_observability::trace_entry!("app", "pending_source");
         self.pending
             .as_ref()
             .map(|pending| pending.dump())
@@ -343,6 +348,7 @@ impl Session {
     /// nodes inserted or renamed by an earlier statement in the same working
     /// copy. The active graph snapshot remains immutable.
     pub fn preview_document(&self) -> Result<LanguageDocument, AppError> {
+        conlang_observability::trace_entry!("app", "preview_document");
         let document = self.snapshot()?.clone();
         let Some(pending) = self.pending.as_ref() else {
             return Ok(document);
@@ -354,6 +360,7 @@ impl Session {
     ///
     /// parse／resolve 全部成功後才改欄位；失敗時舊 working copy 保持可重試。
     pub fn replace_pending_source(&mut self, source: &str) -> Result<(), AppError> {
+        conlang_observability::trace_entry!("app", "replace_pending_source");
         let resolved = self.resolve_pending_source(source)?;
         self.pending = Some(resolved);
         Ok(())
@@ -369,6 +376,7 @@ impl Session {
 
     /// 在不提交、不改圖的前提下 replay pending，供 UI 預覽。
     pub fn preview_pending(&self) -> Result<DiffVector, AppError> {
+        conlang_observability::trace_entry!("app", "preview_pending");
         let document = self.snapshot()?.clone();
         let pending = self.pending.as_ref().ok_or(AppError::NoActiveNode)?;
         let preview = self.replay_change_set(document.clone(), pending)?;
@@ -378,6 +386,7 @@ impl Session {
     /// 切到某個節點。**清空 redo**——分岔之後舊的 redo 路徑已無意義,
     /// 留著會讓「redo 跳到一個我沒去過的地方」。同一般編輯器的作法。
     pub fn open(&mut self, id: &NodeId) -> Result<(), AppError> {
+        conlang_observability::trace_entry!("app", "open");
         if self.graph.node(id).is_none() {
             return Err(EvolutionError::UnknownNode(id.clone()).into());
         }
@@ -391,6 +400,7 @@ impl Session {
 
     /// 目前節點的語言快照。
     pub fn snapshot(&self) -> Result<&LanguageDocument, AppError> {
+        conlang_observability::trace_entry!("app", "snapshot");
         let id = self.active.as_ref().ok_or(AppError::NoActiveNode)?;
         Ok(self.graph.snapshot(id)?)
     }
@@ -399,6 +409,7 @@ impl Session {
     ///
     /// 零條 statement 的 `.chg` 合法,故這一步就已經是個完整的檔案。
     pub fn begin_edit(&mut self, namespace: &str) -> Result<(), AppError> {
+        conlang_observability::trace_entry!("app", "begin_edit");
         let document = self.snapshot()?.clone();
         let prelude = self.prelude_for(&document, namespace)?;
         let unresolved = UnresolvedChangeSet::parse(&prelude)?;
@@ -409,6 +420,7 @@ impl Session {
 
     /// 把一批原語堆成一個 statement(交易單位)。委派給 `conlang-command`。
     pub fn stage(&mut self, edits: Vec<PrimitiveEdit>) -> Result<u64, AppError> {
+        conlang_observability::trace_entry!("app", "stage");
         let pending = self.pending.as_mut().ok_or(AppError::NoActiveNode)?;
         Ok(conlang_command::stage(pending, edits))
     }
@@ -423,6 +435,7 @@ impl Session {
         namespace: &str,
         edits: Vec<PrimitiveEdit>,
     ) -> Result<u64, AppError> {
+        conlang_observability::trace_entry!("app", "stage_checked");
         let document = self.snapshot()?.clone();
         let mut candidate = match self.pending.as_ref() {
             Some(pending) => pending.clone(),
@@ -443,6 +456,7 @@ impl Session {
     /// 這條線與 [`undo`](Self::undo) **無關**——它不動 active 指標、
     /// 不進 history 堆疊,因為它還沒產生節點。
     pub fn discard_last_edit(&mut self) -> Result<Option<ResolvedStatement>, AppError> {
+        conlang_observability::trace_entry!("app", "discard_last_edit");
         let pending = self.pending.as_mut().ok_or(AppError::NoActiveNode)?;
         Ok(conlang_command::discard_last(pending))
     }
@@ -451,6 +465,7 @@ impl Session {
     ///
     /// 提交後 active 指標移到新節點,舊節點入 history、redo 清空。
     pub fn commit(&mut self, label: Option<String>) -> Result<NodeId, AppError> {
+        conlang_observability::trace_entry!("app", "commit");
         let parent = self.active.clone().ok_or(AppError::NoActiveNode)?;
         let document = self.graph.snapshot(&parent)?.clone();
 
@@ -484,6 +499,7 @@ impl Session {
     /// 節點本身**不刪除**。要真的移除得顯式呼叫
     /// `EvolutionGraph::remove_node` + `GraphStore::remove_node`(只准葉節點)。
     pub fn undo(&mut self) -> Result<NodeId, AppError> {
+        conlang_observability::trace_entry!("app", "undo");
         let previous = self.history.pop().ok_or(AppError::NothingToUndo)?;
         if let Some(current) = self.active.replace(previous.clone()) {
             self.redo.push(current);
@@ -493,6 +509,7 @@ impl Session {
     }
 
     pub fn redo(&mut self) -> Result<NodeId, AppError> {
+        conlang_observability::trace_entry!("app", "redo");
         let next = self.redo.pop().ok_or(AppError::NothingToRedo)?;
         if let Some(current) = self.active.replace(next.clone()) {
             self.history.push(current);
@@ -508,6 +525,7 @@ impl Session {
     /// store entry，可直接走圖側刪除。若刪的是 active，導覽會回到最近仍存在
     /// 的節點，沒有就取排序後第一個 root。
     pub fn remove_node(&mut self, id: &NodeId) -> Result<(), AppError> {
+        conlang_observability::trace_entry!("app", "remove_node");
         self.graph.remove_node(id)?;
         self.history.retain(|candidate| candidate != id);
         self.redo.retain(|candidate| candidate != id);
@@ -529,6 +547,7 @@ impl Session {
     /// **不是新格式**:內容就是 `ResolvedChangeSet::dump()`,可被
     /// `UnresolvedChangeSet::parse` 讀回。app 不擁有格式(§2.2)。
     pub fn save_working_copy(&self, path: &Path) -> Result<(), AppError> {
+        conlang_observability::trace_entry!("app", "save_working_copy");
         let pending = self.pending.as_ref().ok_or(AppError::NoActiveNode)?;
         std::fs::write(path, pending.dump()?).map_err(|source| AppError::Io {
             path: path.display().to_string(),
@@ -543,6 +562,7 @@ impl Session {
     /// disk, so a validation or I/O failure leaves the previous pending copy
     /// available for retry.
     pub fn save_working_copy_source(&mut self, path: &Path, source: &str) -> Result<(), AppError> {
+        conlang_observability::trace_entry!("app", "save_working_copy_source");
         let resolved = self.resolve_pending_source(source)?;
         std::fs::write(path, resolved.dump()?).map_err(|source| AppError::Io {
             path: path.display().to_string(),
@@ -554,6 +574,7 @@ impl Session {
 
     /// 讀回一份工作副本。基底必須是目前節點——三道 digest 會在 resolve 時把關。
     pub fn load_working_copy(&mut self, path: &Path) -> Result<(), AppError> {
+        conlang_observability::trace_entry!("app", "load_working_copy");
         let text = std::fs::read_to_string(path).map_err(|source| AppError::Io {
             path: path.display().to_string(),
             source,
@@ -568,6 +589,7 @@ impl Session {
     /// 把圖寫進 store。`save` 是 append-only 且**不靜默**——store 有而圖沒有的
     /// 節點會回 `StoreError::StaleNode`,指向 `remove_node`。
     pub fn persist(&self, store: &GraphStore) -> Result<(), AppError> {
+        conlang_observability::trace_entry!("app", "persist");
         store.save(&self.graph)?;
         if let Some(packages) = &self.packages {
             store.write_resolved_packages_lock(packages)?;

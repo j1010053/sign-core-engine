@@ -1,3 +1,4 @@
+//! Debug this module with `CONLANG_LOG=changeset::evolution=debug`; logs go to the host subscriber.
 //! 步驟 16 ④ —— **演化圖節點模型**(《修補11》P56/P58/P59;docs/06 §1–§5)。
 //!
 //! ## 節點 = 結果,邊 = 過程(P56)
@@ -61,6 +62,7 @@ impl NodeId {
     /// 64-character lowercase SHA-256 form accepted by the persistence layer
     /// can cross this boundary.
     pub fn parse(value: impl Into<String>) -> Result<NodeId, EvolutionError> {
+        conlang_observability::trace_entry!("changeset::evolution", "parse");
         let value = value.into();
         if value.len() != 64
             || !value
@@ -115,6 +117,7 @@ pub struct Edge {
 impl Edge {
     /// 主幹邊:帶 `.chg` 原文。
     pub fn trunk(from: NodeId, changeset: impl Into<String>) -> Edge {
+        conlang_observability::trace_entry!("changeset::evolution", "trunk");
         Edge {
             from,
             changeset: Some(changeset.into()),
@@ -150,6 +153,7 @@ impl Node {
 
     /// 物化的語言狀態。
     pub fn snapshot(&self) -> &LanguageDocument {
+        conlang_observability::trace_entry!("changeset::evolution", "snapshot");
         &self.snapshot
     }
 
@@ -164,6 +168,7 @@ impl Node {
 
     /// 主幹邊(root 沒有)。
     pub fn trunk(&self) -> Option<&Edge> {
+        conlang_observability::trace_entry!("changeset::evolution", "trunk");
         self.parents.first()
     }
 }
@@ -322,6 +327,7 @@ impl EvolutionGraph {
         libraries: LibrarySpec,
         persisted: Vec<PersistedNode>,
     ) -> Result<EvolutionGraph, EvolutionError> {
+        conlang_observability::trace_entry!("changeset::evolution", "restore");
         Self::restore_with_context(EvolutionPackageContext::Legacy(libraries), persisted)
     }
 
@@ -331,6 +337,7 @@ impl EvolutionGraph {
         packages: ResolvedPackages,
         persisted: Vec<PersistedNode>,
     ) -> Result<EvolutionGraph, EvolutionError> {
+        conlang_observability::trace_entry!("changeset::evolution", "restore_with_packages");
         Self::restore_with_context(EvolutionPackageContext::Resolved(packages), persisted)
     }
 
@@ -433,6 +440,7 @@ impl EvolutionGraph {
     /// 再查 namespace。同一份 `.lang` 若使用不同 namespace,identity manifest digest
     /// 不同,會得到不同的 `NodeId`;兩個獨立語言因此可以合法共存。
     pub fn add_root(&mut self, document: LanguageDocument) -> Result<NodeId, EvolutionError> {
+        conlang_observability::trace_entry!("changeset::evolution", "add_root");
         let id = node_id(&document, &[], Nativization::None)?;
         if let Some(existing) = self.nodes.get(&id) {
             // node-v2 已把 identity digest 放入 id;這個比較是雜湊碰撞的防禦線。
@@ -488,6 +496,7 @@ impl EvolutionGraph {
 
     /// 讀一個節點的語言狀態:**O(1)**(P56 紅利)——snapshot 已物化,不 replay。
     pub fn snapshot(&self, id: &NodeId) -> Result<&LanguageDocument, EvolutionError> {
+        conlang_observability::trace_entry!("changeset::evolution", "snapshot");
         self.nodes
             .get(id)
             .map(Node::snapshot)
@@ -499,6 +508,7 @@ impl EvolutionGraph {
     /// Snapshot, edges and nativization remain untouched, so the node id does
     /// not change. Persistence stores this value in P64 `config`.
     pub fn set_label(&mut self, id: &NodeId, label: Option<String>) -> Result<(), EvolutionError> {
+        conlang_observability::trace_entry!("changeset::evolution", "set_label");
         let node = self
             .nodes
             .get_mut(id)
@@ -525,6 +535,7 @@ impl EvolutionGraph {
     ///
     /// root 被移除時一併釋放其 identity namespace,否則同一份 `.lang` 無法重加。
     pub fn remove_node(&mut self, id: &NodeId) -> Result<(), EvolutionError> {
+        conlang_observability::trace_entry!("changeset::evolution", "remove_node");
         if !self.nodes.contains_key(id) {
             return Err(EvolutionError::UnknownNode(id.clone()));
         }
@@ -562,6 +573,7 @@ impl EvolutionGraph {
         nativization: Nativization,
         label: Option<String>,
     ) -> Result<NodeId, EvolutionError> {
+        conlang_observability::trace_entry!("changeset::evolution", "commit");
         let (trunk, references) = parents.split_first().ok_or(EvolutionError::NoParent)?;
         for edge in &parents {
             if !self.nodes.contains_key(&edge.from) {
@@ -592,6 +604,7 @@ impl EvolutionGraph {
     ///
     /// 這是「物化不等於失去單一資訊源」的可驗證性依據。
     pub fn verify(&self, id: &NodeId) -> Result<(), EvolutionError> {
+        conlang_observability::trace_entry!("changeset::evolution", "verify");
         let node = self
             .nodes
             .get(id)
@@ -652,6 +665,7 @@ impl EvolutionGraph {
     /// 多候選時**不自行挑一個**(§12.6):git 用遞迴合併處理,我們的 MVP 是報錯要求
     /// 人指定——挑錯基準會讓整份合併結果悄悄偏掉,比停下來糟得多。
     pub fn merge_base(&self, parents: &[NodeId]) -> Result<Option<NodeId>, EvolutionError> {
+        conlang_observability::trace_entry!("changeset::evolution", "merge_base");
         for parent in parents {
             if !self.nodes.contains_key(parent) {
                 return Err(EvolutionError::UnknownNode(parent.clone()));
@@ -683,6 +697,7 @@ impl EvolutionGraph {
 
     /// 算出多親合併的計畫(P61 §6)。`conflicts` 非空時**不得建節點**(§6.4)。
     pub fn merge_plan(&self, parents: &[NodeId]) -> Result<MergePlan, EvolutionError> {
+        conlang_observability::trace_entry!("changeset::evolution", "merge_plan");
         let base = self.merge_base(parents)?;
         let base_snapshot = base.as_ref().map(|id| self.snapshot(id)).transpose()?;
         let sides = self.snapshots(parents)?;
@@ -702,6 +717,7 @@ impl EvolutionGraph {
     /// 叫什麼無關。(沿用 `.chg` 命名空間的作法已否決——`fork` 拒絕重複的配號器
     /// 命名空間,會在跑 changeset 時當場撞上。)
     pub fn merged_base(&self, parents: &[NodeId]) -> Result<LanguageDocument, EvolutionError> {
+        conlang_observability::trace_entry!("changeset::evolution", "merged_base");
         if parents.len() < 2 {
             let only = parents.first().ok_or(EvolutionError::NoParent)?;
             return Ok(self.snapshot(only)?.clone());
@@ -724,6 +740,7 @@ impl EvolutionGraph {
 
     /// 對全圖跑 fsck。
     pub fn verify_all(&self) -> Result<(), EvolutionError> {
+        conlang_observability::trace_entry!("changeset::evolution", "verify_all");
         for id in self.nodes.keys() {
             self.verify(id)?;
         }
@@ -750,6 +767,7 @@ impl EvolutionGraph {
         node: &NodeId,
         onto: &NodeId,
     ) -> Result<RebaseOutcome, EvolutionError> {
+        conlang_observability::trace_entry!("changeset::evolution", "rebase");
         let source = self
             .nodes
             .get(node)
@@ -991,6 +1009,7 @@ fn node_id(
 /// 讓 rebase(P57,下一刀)與外部工具能取得節點 snapshot 的 identity digest。
 /// 現在只有 `verify` 的姊妹用途;獨立出來避免日後在兩處重算。
 pub fn snapshot_identity_digest(document: &LanguageDocument) -> Result<String, ReplayError> {
+    conlang_observability::trace_entry!("changeset::evolution", "snapshot_identity_digest");
     identity_manifest_digest(document)
 }
 
