@@ -1,5 +1,7 @@
 # Standard English grammar reconstruction
 
+[返回 `.lang` 教學目錄](../README.md)
+
 這組材料證明庫內的 Standard English 語法範疇可以經由持久 `.chg`
 重建，而不只是在 Rust helper 內套用原語。
 
@@ -12,34 +14,8 @@
 `restore.chg` 包含 base source、identity manifest 與四個 stdlib package lock
 的 digest。任一基底或套件內容不符時，resolve 會在 replay 前拒絕。
 
-## digest **不得手改**
+## 這份材料的用途
 
-`restore.chg` 的 prelude 含三道 digest(base source、identity manifest、
-四個 stdlib package 的內容 lock),它們全是**衍生值**。std 套件內容一變,
-這份 `.chg` 就真的不該再被 replay——鎖是名實相符的(`grammar.lang` 確實
-`belongs Adposition`(`std:core`)、`belongs AttributionConstruction`(`std:cxg`))。
+這是歷時重建的參考快照，不是入門操作課。來源中的 digest 由引擎維護，手改會被 resolver 拒絕。讀者要修改自己的語言並觀察結果，請用[來源預覽](../引擎預覽與修改比較.md)；要學演化與保存，依[CLI 操作教學](../CLI操作教學_v1.md)進行。
 
-**要更新只能重生:**
-
-```sh
-cargo run -p conlang-changeset --example bless_en_standard_restore
-```
-
-工具會逐行印出改了什麼,並區分「只有 prelude 的衍生值變動」與「statements
-真的變了」——後者代表 `reconstruct` 的產物變了,那不是例行漂移,要先確認。
-
-> **誌誤(2026-08-07)**:有人把兩行 sha256 從引擎算得出來的值手改成算不出來的
-> 值,這份教學材料因此一度變成 `resolve` 不過的死檔。當時測試把 prelude 與
-> statements 綁在同一條 `assert_eq!` 裡,2 行的差異被呈現成 50 KB 的字串 diff,
-> 看不出重點。現已拆開:statements 逐字元比,prelude 交給 `resolve` 驗。
-
-驗證入口：
-
-```powershell
-cargo test -p conlang-changeset --test english_grammar_reconstruct
-```
-
-測試執行完整的 `base.lang → parse .chg → resolve → replay → canonical
-Language source`，並驗證 `.chg` dump round-trip、決定性 identity 配號、基底 identity
-保留，以及新節點歸屬 `evo:en-standard-restore`。原始 `grammar.lang` 的註解與空白
-不屬於 Language 狀態，因此不會由 `.chg` 復原。
+維護者的重建與 round-trip 驗證見[開發驗證入口](../../docs/verification/README.md)。固定資料重生工具不屬於讀者的學習流程。

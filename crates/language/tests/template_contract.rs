@@ -327,14 +327,7 @@ fn realization_cases_preserve_meaning_trace_and_context_across_template_forms() 
                     .map(|c| (&c.selection, c.branch, &c.status))
                     .collect::<Vec<_>>()
             );
-            assert!(!actual
-                .diagnostics
-                .iter()
-                .any(|d| d.severity == conlang_language::Severity::Error));
-            assert!(!actual.phon_steps.iter().any(|step| step
-                .diags
-                .iter()
-                .any(|d| d.level == tshiatun_core::diag::DiagLevel::Error)));
+            assert!(!actual.has_errors());
         }
         assert!(templated
             .derive("Receiver", &[], &SlotMap::identity())
@@ -386,27 +379,4 @@ fn metadata_member_references_bind_to_source_and_accept_nested_type_arguments() 
     // Parentheses delimit component separators even when a type has multiple arguments.
     let parsed = Language::parse(explicit).unwrap();
     assert_eq!(parsed.signs[0].components().unwrap().len(), 2);
-}
-#[test]
-fn tutorial_file_keeps_receiver_aliases_and_private_members() {
-    use conlang_language::construction::{SlotFiller, SlotMap};
-    let source = include_str!("../../../tutorials/template-scopes/example.lang");
-    let system = compile(source);
-    let mapping = SlotMap::identity();
-    assert_eq!(system.derive("NP", &[], &mapping).unwrap().surface, "a");
-    assert_eq!(
-        system
-            .derive("NP.head", &[SlotFiller::sign("head", "noun")], &mapping)
-            .unwrap()
-            .surface,
-        "a"
-    );
-    assert_eq!(
-        system.derive("Container", &[], &mapping).unwrap().surface,
-        "ba"
-    );
-    assert!(system.derive("NP.private-head", &[], &mapping).is_err());
-    assert!(system
-        .derive("NP.head", &[SlotFiller::sign("head", "verb")], &mapping)
-        .is_err());
 }

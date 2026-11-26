@@ -1,61 +1,136 @@
 # `conlang` CLI 操作教學 v1
 
-本章用一條完整的工作流走過整個工具:**建專案 → 看詞典 → 演化 → 造詞 → 統計 →
-分群 → 旁註 → 環境**。每一節都是可以照打的命令。
+[返回 `.lang` 教學目錄](README.md)
 
-> **為什麼先有 CLI 而不是 UI**:CLAUDE.md §0.2 要求「每個階段以測試出口收尾」,
-> 而 UI 沒有天然的綠燈。CLI 的整合測試是真綠燈,且 UI 之後呼叫的是**同一組**
-> `conlang-command`,不是重寫。
->
-> 本檔的每一條命令都由 `crates/cli/tests/tutorial.rs` 實際執行。改教學時要同步
-> 改那份測試。
+## 本篇目錄
+
+- [0. 沿用自己的 `.lang`](#section-0)
+- [1. 建專案](#section-1)
+- [2. 開起來看看](#section-2)
+- [3. 詞典](#section-3)
+- [4. 演化](#section-4)
+- [5. 造詞](#section-5)
+- [6. 統計](#section-6)
+- [7. 方言分群](#section-7)
+- [8. 旁註](#section-8)
+- [9. 環境(State)](#section-9)
+- [附:整個流程的一句話](#supplement-11)
+
+本章用一條完整的工作流走過整個工具：**建專案 → 看詞典 → 演化 → 造詞 → 統計 →
+分群 → 旁註 → 環境**。CLI 教學的命令是真正的使用者入口；但它沒有通用的
+`derive`／`check`／Paradigm 選擇指令。後面構式文章因此不會把本篇的詞典查詢
+冒充表層推導。
+
+> 本篇範例的詞名、數字和專案路徑是示意；實際輸出以你自己的 `.lang` 與新建的
+> project 為準。CLI 操作能驗證 CLI 所展示的欄位，不能替代構式／語義推導。
 
 ---
 
-## 0. 準備一份起始語言
+<a id="section-0"></a>
+## 0. 沿用自己的 `.lang`
 
-`.lang` 保存**共時**語言知識(P8):`Symbol`/`Class` 是音系 inventory,
-`trait` 是可繼承契約,`sign` 是詞。
+先在 `sign-core-engine/` 建置 CLI：
+
+```sh
+cargo build -p conlang-cli --bin conlang
+```
+
+以下的 `conlang` 代表建好的執行檔。若沒有放入 PATH，Windows PowerShell 可使用
+`./target/debug/conlang.exe`，Unix shell 可使用 `./target/debug/conlang` 替換命令開頭。
+從同一工作目錄執行整套教學；`./myproject` 應是尚未存在的新目錄。
+
+
+若按[分篇課程](README.md#course)閱讀，直接沿用已編輯的 `my-language.lang`，
+**不要**重新貼上第一階段 checkpoint。以下 `lang` 區塊是既有 CLI 測試用的固定
+來源快照，供辨認下方範例輸出的詞名與筆數；不是開始本節時必須覆蓋自己的檔案。
+若你的來源已增加詞條或改名，詞典筆數與下例自然不同，請依自己的來源判讀。
 
 <!-- conlang-test: tutorial-source -->
 ```lang
-Symbol k
+Symbol d
+Symbol o
+Symbol g
+Symbol c
 Symbol a
 Symbol t
+Symbol r
 Symbol u
-Symbol s
+Symbol n
+Symbol k
+Class vowel {o, a, u}
+Class consonant {c, d, g, k, n, r, t}
 
-Class vowel {a, u}
-Class consonant {k, t, s}
+trait CourseEntity:
+    belongs Semantic
 
 global trait Core:
 
-sign kat:
-    belongs Noun
-    phon:
-        /kat/
-    sem:
-        senses:
-            core = STONE
+trait CourseNoun:
+    belongs CourseEntity
 
-sign tuk:
-    belongs Verb
+trait CoursePredicate:
+    belongs CourseEntity
+
+sign dog:
+    belongs CourseNoun
     phon:
-        /tuk/
+        /dog/
     sem:
         senses:
-            core = CARRY
+            core = DOG
+
+sign cat:
+    belongs CourseNoun
+    phon:
+        /cat/
+    sem:
+        senses:
+            core = CAT
+
+sign run:
+    belongs CoursePredicate
+    phon:
+        /run/
+    sem:
+        senses:
+            core = RUN
+
+sign NounWord:
+    syn:
+        slots:
+            item [CourseNoun]
+    sem:
+        roles:
+            referent [CourseNoun]
+            referent = {$slot.item}
+    phon:
+        /{$slot.item}/
+
+sign Word:
+    syn:
+        slots:
+            item [*]
+    sem:
+        roles:
+            referent [*]
+            referent = {$slot.item}
+    phon:
+        /{$slot.item}/
 ```
 
-存成 `proto.lang`。
+若是從分篇課程進來，**不要再執行「存成」或覆蓋操作**。編輯 `my-language.lang`
+不會自動同步已建立的 project：`init` 保存當下來源為 immutable root。每次要比較
+新的 `.lang` 編輯，應選另一個尚不存在的 project 目錄執行 `init`；既有 project 的
+歷時修改用 `.chg`／`evolve`，不要覆寫 store。
 
 ---
 
+<a id="section-1"></a>
 ## 1. 建專案
 
 <!-- conlang-test: tutorial-commands -->
 ```sh
-conlang init ./myproject --from proto.lang --name 教學語 --namespace proto
+conlang init ./myproject --from my-language.lang --name 教學語 --namespace course
 ```
 
 ```
@@ -63,7 +138,8 @@ created: ./myproject
 root: 3f9c…
 ```
 
-專案目錄長這樣:
+若 `./myproject` 已存在，改用你自己的新目錄名，例如 `./myproject-next`，
+但不要刪除前一專案來「更新」來源。專案目錄長這樣：
 
 ```
 myproject/
@@ -77,6 +153,7 @@ myproject/
 而用了 `natural:*` 或 plugin 的專案就開不起來——錯誤訊息還會叫你「加進 import 表」,
 但那個表不存在。這就是它存在的理由。
 
+<a id="section-2"></a>
 ## 2. 開起來看看
 
 ```sh
@@ -93,6 +170,7 @@ active: 3f9c…
 
 `open` 一律停在**第一個 root**(依 id 序,故決定性)。要看別的節點用 `--node`。
 
+<a id="section-3"></a>
 ## 3. 詞典
 
 ```sh
@@ -100,24 +178,30 @@ conlang lexicon ./myproject
 ```
 
 ```
-2 / 2 entries
-  kat              kat          STONE
-  tuk              tuk          CARRY
+5 / 5 entries
+  NounWord         {$slot.item} -
+  Word             {$slot.item} -
+  cat              cat          CAT
+  dog              dog          DOG
+  run              run          RUN
 ```
 
-左邊的數字是**過濾後**、右邊是**過濾前**。加條件就看得出差別:
+上面 `5 / 5` 只對 §0 的固定快照成立；你的累積來源可能不是五筆。左邊的數字是
+**過濾後**、右邊是**過濾前**。加條件就看得出差別：
 
 ```sh
-conlang lexicon ./myproject --category Nominal
+conlang lexicon ./myproject --category CourseNoun
 ```
 
 ```
-1 / 2 entries
-  kat              kat          STONE
+2 / 5 entries
+  cat              cat          CAT
+  dog              dog          DOG
 ```
 
-注意 `kat` 宣告的是 `belongs Noun`,而我們用 `Nominal` 篩得到它——
-過濾走的是 **ontology 閉包**,不是字串相等。
+`CourseNoun` 是上方固定快照的分類；若你按分篇課程把自己的分類命名為 `Animal`，
+就將 `--category CourseNoun` 改成 `--category Animal`。`run` 在快照中不屬於
+`CourseNoun`，所以不會入選；CLI 的 category filter 走 **ontology 閉包**，不是字串相等。
 
 排序只改順序,**不改入選集合**:
 
@@ -125,6 +209,7 @@ conlang lexicon ./myproject --category Nominal
 conlang lexicon ./myproject --sort form
 ```
 
+<a id="section-4"></a>
 ## 4. 演化
 
 一條音變就是一次演化,產生一個**新節點**——舊的不會被改掉(節點是 immutable
@@ -143,6 +228,7 @@ nodes: 2
 update/move)→ 一個 statement → 一份 `.chg` → 掛在新節點的主幹邊上。
 所以每一次演化都是**可重放**的,不是就地改寫。
 
+<a id="section-5"></a>
 ## 5. 造詞
 
 造詞分兩步:**列候選**與**採用**。這是刻意的——P70 把「列舉」與「選擇」分開,
@@ -196,6 +282,7 @@ adopted [0] /kak/ -> 9d04…
 > 想看新詞,要指名那個節點:`conlang lexicon ./myproject --node 9d04…`
 > ——`open` 停在 root,而新詞在子節點上。
 
+<a id="section-6"></a>
 ## 6. 統計
 
 ```sh
@@ -230,6 +317,7 @@ conlang stats ./myproject
 segmentation: per-character(未給 --weights;多字元音段會被拆開)
 ```
 
+<a id="section-7"></a>
 ## 7. 方言分群
 
 ```sh
@@ -269,6 +357,7 @@ conlang groups ./myproject --threshold 1.1
 互通度高於某閾值的**鄰近點**」)。借入邊與合併邊**不算**世系鄰接——否則「借了
 三個詞」會和「同一支方言」變成同一回事。
 
+<a id="section-8"></a>
 ## 8. 旁註
 
 文化說明、隱喻傾向、使用者語料住在**旁註層**,它**正交於本體**(07 §5c):
@@ -287,6 +376,7 @@ annotations: 1
 
 寫旁註**不會**改變詞典或統計——它不是語言內容。
 
+<a id="section-9"></a>
 ## 9. 環境(State)
 
 每個節點有一份**外部環境**:年代、地理、社會、語言接觸。
@@ -312,6 +402,7 @@ State 是**雜湊外**的,而且 **replay 永不讀它**(修補04 增修 A)。�
 
 ---
 
+<a id="supplement-11"></a>
 ## 附:整個流程的一句話
 
 ```

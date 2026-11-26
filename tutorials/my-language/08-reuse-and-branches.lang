@@ -1,0 +1,323 @@
+Symbol d
+Symbol o
+Symbol g
+Symbol c
+Symbol a
+Symbol t
+Symbol r
+Symbol u
+Symbol n
+Symbol k
+Symbol s
+Symbol i
+Symbol m
+Symbol e
+Symbol b
+Symbol l
+Class vowel {o, a, u, i, e}
+Class consonant {c, d, g, k, n, r, t, s, m, b, l}
+
+trait CourseEntity:
+    belongs Semantic
+
+global trait Core:
+
+trait CourseNoun:
+    belongs CourseEntity
+    syn:
+        feature:
+            number = enum(singular, plural)
+            case = enum(nominative, accusative)?
+            person = enum(first, second, third)
+
+trait CoursePredicate:
+    belongs CourseEntity
+    syn:
+        feature:
+            number = enum(singular, plural)
+
+sign dog:
+    belongs CourseNoun
+    syn:
+        feature:
+            number = singular
+            person = third
+    phon:
+        /dog/
+    sem:
+        senses:
+            core = DOG
+
+sign cat:
+    belongs CourseNoun
+    syn:
+        feature:
+            number = plural
+            person = third
+    phon:
+        /cat/
+    sem:
+        senses:
+            core = CAT
+
+sign run:
+    belongs CoursePredicate
+    syn:
+        feature:
+            number = singular
+    phon:
+        /run/
+    sem:
+        senses:
+            core = RUN
+
+sign NounWord:
+    syn:
+        slots:
+            item [CourseNoun]
+    sem:
+        roles:
+            referent [CourseNoun]
+            referent = {$slot.item}
+    phon:
+        /{$slot.item}/
+
+sign Word:
+    syn:
+        slots:
+            item [*]
+    sem:
+        roles:
+            referent [*]
+            referent = {$slot.item}
+    phon:
+        /{$slot.item}/
+
+sign NounPhrase:
+    belongs CourseNoun
+    syn:
+        slots:
+            head [CourseNoun]
+            companion [CourseNoun]?
+        feature:
+            number => $slot.head.syn.number
+            person => $slot.head.syn.person
+    sem:
+        roles:
+            referent [CourseNoun]
+            referent = {$slot.head}
+    phon:
+        /{$slot.head}/
+
+sign InflectedNounPhrase:
+    belongs CourseNoun
+    syn:
+        slots:
+            head [CourseNoun]
+        feature:
+            person => $slot.head.syn.person
+    sem:
+        roles:
+            referent [CourseNoun]
+            referent = {$slot.head}
+    phon:
+        /{$slot.head}/
+        realization:
+            case [syn.number]:
+                [plural]:
+                    a => e
+                base:
+
+sign Pair:
+    syn:
+        slots:
+            first [CourseNoun]
+            second [CourseNoun]
+    phon:
+        /{$slot.first} {$slot.second}/
+
+marker trait CourseCopula:
+
+paradigm CourseBE:
+    case [syn.tense, syn.person, syn.number]:
+        [present, first, singular]: am()
+        [present, third, singular]: is()
+        [present, _, _]: are()
+        base: be()
+
+sign am:
+    belongs CourseCopula
+    syn:
+        feature:
+            tense = enum(present, past)
+            tense = present
+            person = enum(first, second, third)
+            person = first
+            number = enum(singular, plural)
+            number = singular
+    phon:
+        /am/
+
+sign is:
+    belongs CourseCopula
+    syn:
+        feature:
+            tense = enum(present, past)
+            tense = present
+            person = enum(first, second, third)
+            person = third
+            number = enum(singular, plural)
+            number = singular
+    phon:
+        /is/
+
+sign are:
+    belongs CourseCopula
+    syn:
+        feature:
+            tense = enum(present, past)
+            tense = present
+            person = enum(first, second, third)
+            person = first | second | third
+            number = enum(singular, plural)
+            number = singular | plural
+    phon:
+        /are/
+
+sign be:
+    belongs CourseCopula
+    syn:
+        feature:
+            tense = enum(present, past)
+            tense = present | past
+            person = enum(first, second, third)
+            person = first | second | third
+            number = enum(singular, plural)
+            number = singular | plural
+    phon:
+        /be/
+
+sign CourseFirstSubject:
+    syn:
+        feature:
+            person = enum(first, second, third)
+            person = first
+            number = enum(singular, plural)
+            number = singular
+    phon:
+        /i/
+
+sign CopularClause:
+    syn:
+        slots:
+            subject [*]
+            copula [CourseCopula]
+        map copula autofill CourseBE()
+        feature:
+            tense = enum(present, past)
+            tense = present
+            person = enum(first, second, third)
+            person => $slot.subject.syn.person
+            number = enum(singular, plural)
+            number => $slot.subject.syn.number
+    phon:
+        /{$slot.subject} {$slot.copula}/
+
+trait CourseClause<C: CourseNoun, P: CoursePredicate>:
+    syn:
+        feature:
+            clause_kind = enum(finite, nonfinite)
+            clause_kind = finite
+
+sign Clause:
+    belongs CourseClause<CourseNoun, CoursePredicate>
+    CourseClause
+    syn:
+        slots:
+            subject [CourseNoun]
+            predicate [CoursePredicate]
+        slot_features:
+            subject.case = nominative
+    sem:
+        roles:
+            agent [CourseNoun]
+            predicate [CoursePredicate]
+            agent = {$slot.subject}
+            predicate = {$slot.predicate}
+    phon:
+        /{$slot.subject} {$slot.predicate}/
+    constraints:
+        equal($slot.subject.syn.number, $slot.predicate.syn.number)
+
+sign CourseWhen:
+    syn:
+        slots:
+            input [*]
+        feature:
+            trigger = enum(on, off)
+            trigger = on
+            outcome = enum(base, first, second, fallback)
+            outcome = base
+        when:
+            $self.syn.trigger == on:
+                feature:
+                    outcome = first
+            $self.syn.trigger == on:
+                feature:
+                    outcome = second
+            else:
+                feature:
+                    outcome = fallback
+    phon:
+        /{$slot.input}/
+
+marker trait CourseValue:
+
+paradigm CourseForm:
+    case [syn.variant]:
+        [left]: course_left()
+        base: course_right()
+
+sign CourseAtom:
+    belongs CourseValue
+    phon:
+        /a/
+
+sign course_left:
+    syn:
+        slots:
+            value [CourseValue]
+        feature:
+            variant = enum(left, right)
+            variant = left
+    phon:
+        /l{$slot.value}/
+
+sign course_right:
+    syn:
+        slots:
+            value [CourseValue]
+        feature:
+            variant = enum(left, right)
+            variant = right
+    phon:
+        /r{$slot.value}/
+
+sign CourseChooser:
+    syn:
+        slots:
+            value [CourseValue]
+        feature:
+            variant = enum(left, right)
+    phon:
+        /{$slot.value}/
+    case [syn.variant]:
+        [left]: CourseForm(value: {$slot.value})
+        base: CourseForm(value: {$slot.value})
+
+sign CourseOutput:
+    syn:
+        slots:
+            item [*]
+    phon:
+        /{$slot.item}/

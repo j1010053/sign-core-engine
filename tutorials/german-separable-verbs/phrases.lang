@@ -1,0 +1,365 @@
+/* Orthographic diagnostics; finite examples deliberately cover 3sg only. */
+Symbol a
+Symbol b
+Symbol c
+Symbol d
+Symbol e
+Symbol f
+Symbol g
+Symbol h
+Symbol i
+Symbol j
+Symbol k
+Symbol l
+Symbol m
+Symbol n
+Symbol o
+Symbol p
+Symbol q
+Symbol r
+Symbol s
+Symbol t
+Symbol u
+Symbol v
+Symbol w
+Symbol x
+Symbol y
+Symbol z
+Symbol ä
+Symbol ü
+Symbol S
+Class vowel {a, e, i, o, u, ä, ü}
+
+marker trait DEEntity:
+trait DEThirdSingular:
+    belongs DEEntity
+marker trait DETemporal:
+
+sign er:
+    belongs DEThirdSingular
+    sem:
+        senses:
+            core = HE
+    phon:
+        /er/
+
+sign es:
+    belongs DEEntity
+    sem:
+        senses:
+            core = IT
+    phon:
+        /es/
+
+sign shield:
+    belongs DEEntity
+    sem:
+        senses:
+            core = SIGNBOARD
+    phon:
+        /das Schild/
+
+sign early:
+    belongs DETemporal
+    sem:
+        senses:
+            core = EARLY_TODAY
+    phon:
+        /heute früh/
+
+trait DEParticipants:
+    syn:
+        slots:
+            subject [DEThirdSingular]
+            middle [DETemporal]?
+    sem:
+        roles:
+            participant [DEThirdSingular]
+            participant = {$slot.subject}
+            time [DETemporal]?
+            time = {$slot.middle}
+
+trait DEFiniteClause:
+    belongs DEParticipants
+    DEParticipants
+    syn:
+        feature:
+            clause = enum(v2, v1, verb_final)
+    prag:
+        feature:
+            force = enum(assertion, question, embedded)
+            force =
+                case [syn.clause]:
+                    [v2]: assertion
+                    [v1]: question
+                    base: embedded
+
+/* No independent joined/split switch: clause structure determines position. */
+sign Aufstehen:
+    belongs DEFiniteClause
+    DEFiniteClause
+    sem:
+        senses:
+            core = GET_UP
+    phon:
+        /{$slot.subject} steht {$slot.middle} auf/
+    case [syn.clause]:
+        [v1]:
+            phon:
+                /steht {$slot.subject} {$slot.middle} auf/
+        [verb_final]:
+            phon:
+                /dass {$slot.subject} {$slot.middle} aufsteht/
+        base:
+            phon:
+                /{$slot.subject} steht {$slot.middle} auf/
+
+sign Verstehen:
+    belongs DEFiniteClause
+    DEFiniteClause
+    syn:
+        slots:
+            object [DEEntity]
+    sem:
+        senses:
+            core = UNDERSTAND
+        roles:
+            theme [DEEntity]
+            theme = {$slot.object}
+    phon:
+        /{$slot.subject} versteht {$slot.object} {$slot.middle}/
+    case [syn.clause]:
+        [v1]:
+            phon:
+                /versteht {$slot.subject} {$slot.object} {$slot.middle}/
+        [verb_final]:
+            phon:
+                /dass {$slot.subject} {$slot.object} {$slot.middle} versteht/
+        base:
+            phon:
+                /{$slot.subject} versteht {$slot.object} {$slot.middle}/
+
+/* Same orthographic infinitive, distinct lexical senses and stress patterns.
+   Stress is not rendered by this orthographic fixture. */
+sign UmfahrenKnockOver:
+    belongs DEFiniteClause
+    DEFiniteClause
+    syn:
+        slots:
+            object [DEEntity]
+    sem:
+        senses:
+            core = KNOCK_OVER_WITH_VEHICLE
+        roles:
+            theme [DEEntity]
+            theme = {$slot.object}
+    phon:
+        /{$slot.subject} fährt {$slot.object} {$slot.middle} um/
+    case [syn.clause]:
+        [v1]:
+            phon:
+                /fährt {$slot.subject} {$slot.object} {$slot.middle} um/
+        [verb_final]:
+            phon:
+                /dass {$slot.subject} {$slot.object} {$slot.middle} umfährt/
+        base:
+            phon:
+                /{$slot.subject} fährt {$slot.object} {$slot.middle} um/
+
+sign UmfahrenBypass:
+    belongs DEFiniteClause
+    DEFiniteClause
+    syn:
+        slots:
+            object [DEEntity]
+    sem:
+        senses:
+            core = DRIVE_AROUND
+        roles:
+            theme [DEEntity]
+            theme = {$slot.object}
+    phon:
+        /{$slot.subject} umfährt {$slot.object} {$slot.middle}/
+    case [syn.clause]:
+        [v1]:
+            phon:
+                /umfährt {$slot.subject} {$slot.object} {$slot.middle}/
+        [verb_final]:
+            phon:
+                /dass {$slot.subject} {$slot.object} {$slot.middle} umfährt/
+        base:
+            phon:
+                /{$slot.subject} umfährt {$slot.object} {$slot.middle}/
+
+trait DEWordForm:
+    syn:
+        feature:
+            form = enum(infinitive, zu_infinitive, participle)
+
+trait DEAufstehenForm:
+    belongs DEWordForm
+    DEWordForm
+    sem:
+        senses:
+            core = GET_UP
+
+trait DEVerstehenForm:
+    belongs DEWordForm
+    DEWordForm
+    sem:
+        senses:
+            core = UNDERSTAND
+
+sign aufstehen_inf:
+    belongs DEAufstehenForm
+    DEAufstehenForm
+    syn:
+        feature:
+            form = infinitive
+    phon:
+        /aufstehen/
+
+sign aufstehen_zu:
+    belongs DEAufstehenForm
+    DEAufstehenForm
+    syn:
+        feature:
+            form = zu_infinitive
+    phon:
+        /aufzustehen/
+
+sign aufstehen_part:
+    belongs DEAufstehenForm
+    DEAufstehenForm
+    syn:
+        feature:
+            form = participle
+    phon:
+        /aufgestanden/
+
+sign verstehen_inf:
+    belongs DEVerstehenForm
+    DEVerstehenForm
+    syn:
+        feature:
+            form = infinitive
+    phon:
+        /verstehen/
+
+sign verstehen_zu:
+    belongs DEVerstehenForm
+    DEVerstehenForm
+    syn:
+        feature:
+            form = zu_infinitive
+    phon:
+        /zu verstehen/
+
+sign verstehen_part:
+    belongs DEVerstehenForm
+    DEVerstehenForm
+    syn:
+        feature:
+            form = participle
+    phon:
+        /verstanden/
+
+paradigm AufstehenForms:
+    case [syn.form]:
+        [infinitive]: aufstehen_inf()
+        [zu_infinitive]: aufstehen_zu()
+        base: aufstehen_part()
+
+paradigm VerstehenForms:
+    case [syn.form]:
+        [infinitive]: verstehen_inf()
+        [zu_infinitive]: verstehen_zu()
+        base: verstehen_part()
+
+sign AufstehenWord:
+    belongs DEWordForm
+    DEWordForm
+    syn:
+        slots:
+            member [DEAufstehenForm]
+        map member autofill AufstehenForms()
+    sem:
+        roles:
+            predicate [DEAufstehenForm]
+            predicate = {$slot.member}
+    phon:
+        /{$slot.member}/
+    case [syn.form]:
+        [infinitive]:
+            syn:
+                slot_features:
+                    member.form = infinitive
+        [zu_infinitive]:
+            syn:
+                slot_features:
+                    member.form = zu_infinitive
+        base:
+            syn:
+                slot_features:
+                    member.form = participle
+
+sign VerstehenWord:
+    belongs DEWordForm
+    DEWordForm
+    syn:
+        slots:
+            member [DEVerstehenForm]
+        map member autofill VerstehenForms()
+    sem:
+        roles:
+            predicate [DEVerstehenForm]
+            predicate = {$slot.member}
+    phon:
+        /{$slot.member}/
+    case [syn.form]:
+        [infinitive]:
+            syn:
+                slot_features:
+                    member.form = infinitive
+        [zu_infinitive]:
+            syn:
+                slot_features:
+                    member.form = zu_infinitive
+        base:
+            syn:
+                slot_features:
+                    member.form = participle
+
+sign AufstehenModal:
+    belongs DEParticipants
+    DEParticipants
+    syn:
+        slots:
+            predicate [aufstehen_inf]
+        map predicate autofill aufstehen_inf()
+    sem:
+        roles:
+            predicate [aufstehen_inf]
+            predicate = {$slot.predicate}
+        feature:
+            modality = enum(necessity)
+            modality = necessity
+    phon:
+        /{$slot.subject} muss {$slot.middle} {$slot.predicate}/
+
+sign AufstehenPerfect:
+    belongs DEParticipants
+    DEParticipants
+    syn:
+        slots:
+            predicate [aufstehen_part]
+        map predicate autofill aufstehen_part()
+    sem:
+        roles:
+            predicate [aufstehen_part]
+            predicate = {$slot.predicate}
+        feature:
+            viewpoint = enum(perfect)
+            viewpoint = perfect
+    phon:
+        /{$slot.subject} ist {$slot.middle} {$slot.predicate}/

@@ -1,0 +1,89 @@
+Symbol d
+Symbol o
+Symbol g
+Symbol c
+Symbol a
+Symbol t
+Symbol r
+Symbol u
+Symbol n
+Symbol k
+Class vowel {o, a, u}
+Class consonant {c, d, g, k, n, r, t}
+
+trait CourseEntity:
+    belongs Semantic
+
+global trait Core:
+
+trait CourseNoun:
+    belongs CourseEntity
+
+trait CoursePredicate:
+    belongs CourseEntity
+
+sign dog:
+    belongs CourseNoun
+    phon:
+        /dog/
+    sem:
+        senses:
+            core = DOG
+
+sign cat:
+    belongs CourseNoun
+    phon:
+        /cat/
+    sem:
+        senses:
+            core = CAT
+
+sign run:
+    belongs CoursePredicate
+    phon:
+        /run/
+    sem:
+        senses:
+            core = RUN
+
+sign NounWord:
+    syn:
+        slots:
+            item [CourseNoun]
+    sem:
+        roles:
+            referent [CourseNoun]
+            referent = {$slot.item}
+    phon:
+        /{$slot.item}/
+
+sign Word:
+    syn:
+        slots:
+            item [*]
+    sem:
+        roles:
+            referent [*]
+            referent = {$slot.item}
+    phon:
+        /{$slot.item}/
+
+sign NounPhrase:
+    syn:
+        slots:
+            head [CourseNoun]
+            companion [CourseNoun]?
+    sem:
+        roles:
+            referent [CourseNoun]
+            referent = {$slot.head}
+    phon:
+        /{$slot.head}/
+
+sign Pair:
+    syn:
+        slots:
+            first [CourseNoun]
+            second [CourseNoun]
+    phon:
+        /{$slot.first} {$slot.second}/

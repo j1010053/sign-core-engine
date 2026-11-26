@@ -1,5 +1,27 @@
 # 歷時 `.chg` 授權教學 v1
 
+[返回 `.lang` 教學目錄](README.md)
+
+## 本篇目錄
+
+- [0. 邊界：`.chg` 改什麼、不改什麼](#section-0)
+- [1. 檔案骨架與三道 digest](#section-1)
+- [2. 第一句編輯](#section-2)
+- [3. 單一文法原則](#section-3)
+  - [一個 block 可以有多個 item](#supplement-5)
+- [4. selector：怎麼指到節點](#section-4)
+- [5. 位置：`at <determiner>`](#section-5)
+- [6. `update`：純量欄位](#section-6)
+  - [Trait 標頭也能完整 replay](#supplement-9)
+- [7. `delete` 與 `clone`](#section-7)
+  - [`Move` 之後，diff 怎麼看](#supplement-11)
+- [8. 原子性：一句 vs 多句](#section-8)
+- [9. 身分配號：新節點屬於誰](#section-9)
+- [10. 舊寫法與正規化](#section-10)
+- [11. 目前的邊界](#section-11)
+- [12. 另一種 `.chg`：定義文件](#section-12)
+- [13. 從哪裡繼續](#section-13)
+
 `.lang` 保存**共時**語言知識；`.chg` 是對 `.lang` 的一次**可 replay 的編輯**。
 這一章從最小的一句編輯開始，走完 selector、位置、四原語、原子性與身分配號。
 
@@ -8,6 +30,7 @@
 
 ---
 
+<a id="section-0"></a>
 ## 0. 邊界：`.chg` 改什麼、不改什麼
 
 `.chg` 只對 **caller 的 `LanguageDocument`** 執行 Insert／Delete／Update／Move
@@ -47,6 +70,7 @@ sign kat:
 
 ---
 
+<a id="section-1"></a>
 ## 1. 檔案骨架與三道 digest
 
 一份完整的 `.chg` 長這樣：
@@ -79,6 +103,7 @@ digest 該有的使用方式。
 
 ---
 
+<a id="section-2"></a>
 ## 2. 第一句編輯
 
 語句以 `#N:` 標記（`N` 由 0 起算），其下縮排的是操作。整份文件的註解用
@@ -129,6 +154,7 @@ Symbol 群後面的空行沒了，規則補上了預設的 `@stage word`。canon
 
 ---
 
+<a id="section-3"></a>
 ## 3. 單一文法原則
 
 ```text
@@ -165,6 +191,7 @@ payload 的**首關鍵字**決定插進去的是什麼：
 
 原本的 `/dog/` 模板留著，規則接在它後面。
 
+<a id="supplement-5"></a>
 ### 一個 block 可以有多個 item
 
 多 item 的 block 會 **fan out** 成 N 個 `Insert`，同一句、依來源序：
@@ -184,6 +211,7 @@ slot——正規形是每個 primitive 一個 block。
 
 ---
 
+<a id="section-4"></a>
 ## 4. selector：怎麼指到節點
 
 | 寫法 | 指向 |
@@ -226,6 +254,7 @@ CHANGESET_STATEMENT_0_SELECTOR: unknown sign "wolf"
 
 ---
 
+<a id="section-5"></a>
 ## 5. 位置：`at <determiner>`
 
 `at start`／`at end`／`at before <sel>`／`at after <sel>`。
@@ -266,6 +295,7 @@ sign 的 items 則是字面順序，`at start` 真的會放到最前面：
 
 ---
 
+<a id="section-6"></a>
 ## 6. `update`：純量欄位
 
 `update <selector>.<field> = <value>`。目前接上表層的欄位：
@@ -296,6 +326,7 @@ sign 的 items 則是字面順序，`at start` 真的會放到最前面：
 值的型別會驗——`update trait("LocalNoun").global = maybe` 會被擋下來，錯誤訊息
 會告訴你這裡只收 `true`／`false`。
 
+<a id="supplement-9"></a>
 ### Trait 標頭也能完整 replay
 
 `type_params` 的值只寫角括號**裡面**的清單；`.lang` 與 `.chg` 共用同一個
@@ -346,6 +377,7 @@ ID；產生器會先關閉衝突旗標、更新 type parameters、完成必要�
 
 ---
 
+<a id="section-7"></a>
 ## 7. `delete` 與 `clone`
 
 `delete <selector>` 刪整棵子樹：
@@ -371,6 +403,7 @@ resolve 後會看到它其實是 `insert sign under node(language, @evo:root:0) 
 `Delete` ＋ `Insert` 必然換 ID；`Update`（rename）保 ID；`Move` 保整棵子樹的 ID。
 要保身分就別用「刪掉重建」。
 
+<a id="supplement-11"></a>
 ### `Move` 之後，diff 怎麼看
 
 規則以穩定 `RuleId` 對齊，所以把內容不變的規則搬到另一個 trait，不會被誤認成
@@ -386,6 +419,7 @@ before reach 取舊 trait 的波及詞、after reach 取新 trait 的波及詞�
 
 ---
 
+<a id="section-8"></a>
 ## 8. 原子性：一句 vs 多句
 
 **一句之內**可以有多個操作。它們全部定址**該句起始時**的狀態，一起套用，
@@ -417,6 +451,7 @@ before reach 取舊 trait 的波及詞、after reach 取新 trait 的波及詞�
 
 ---
 
+<a id="section-9"></a>
 ## 9. 身分配號：新節點屬於誰
 
 replay 時新建的節點掛在**這份 changeset 的 namespace** 底下，不是 base 的。
@@ -433,14 +468,16 @@ replay 時新建的節點掛在**這份 changeset 的 namespace** 底下，不�
 
 ---
 
+<a id="section-10"></a>
 ## 10. 舊寫法與正規化
 
-`statement 0:` 是舊形，**仍然接受**，但 dump 一律排成 `#0:`。這和 `.lang` 把
-`key = value` 正規化成 `key: value` 是同一個作法：非 canonical 的輸入正規化成
+`statement 0:` 是舊形，**仍然接受**，但 dump 一律排成 `#0:`。這與 `.lang` 的 application 具名參數將舊 `name = value` 正規化成
+`name: value` 類似；一般 feature／Def 的 `=` 不會改成冒號。非 canonical 輸入正規化成
 不動點，`dump → parse → resolve → dump` 逐位元穩定。
 
 ---
 
+<a id="section-11"></a>
 ## 11. 目前的邊界
 
 以下在設計稿裡有、但**尚未落地**，遇到會明確拒絕而不是靜默近似：
@@ -461,6 +498,7 @@ replay 時新建的節點掛在**這份 changeset 的 namespace** 底下，不�
 
 ---
 
+<a id="section-12"></a>
 ## 12. 另一種 `.chg`：定義文件
 
 `.chg` 還有第二種模式——**函數定義文件**。它以 `package` 開頭而不是
@@ -481,6 +519,7 @@ function VerbToTense(verb [Verb], tense):
 
 ---
 
+<a id="section-13"></a>
 ## 13. 從哪裡繼續
 
 - [`共時lang語法教學_v1.md`](共時lang語法教學_v1.md)：`.chg` 的 payload 就是

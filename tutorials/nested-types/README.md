@@ -17,10 +17,13 @@ sign NP:
 從 repository 根目錄執行：
 
 ```powershell
-cargo test -p conlang-language --test nested_types tutorial_file_derives_and_enforces_captured_types --locked --offline
+cargo build -p conlang-cli --locked --offline
+target/debug/conlang.exe preview tutorials/nested-types/phrases.lang --sign demo --trace
+target/debug/conlang.exe preview tutorials/nested-types/phrases.lang --sign 'XP<N>.bar-comp' --slot head=noun
+target/debug/conlang.exe preview tutorials/nested-types/phrases.lang --sign 'XP<V>.bar-comp' --slot head=noun
 ```
 
-測試載入此檔：`demo` 產生 `ba`，`XP<N>.bar-comp` 填入 noun 產生 `a`；`XP<V>.bar-comp` 填入 noun 則失敗，因為 `noun` 不屬於 `V`。把 `noun` 的 `/a/` 改成 `/u/` 再跑 `demo`，結果會變成 `bu`。
+第一條預覽產生 `ba`，第二條產生 `a`。第三條應以非零狀態結束，因為 `noun` 不屬於 `V`。把 `noun` 的 `/a/` 改成 `/u/` 再跑 `demo`，結果會變成 `bu`。
 
 完整組合已寫在 `demo` 的 autofill 中，沿用普通 SignApplication：
 
@@ -28,7 +31,7 @@ cargo test -p conlang-language --test nested_types tutorial_file_derives_and_enf
 NP(head: XP<N>.bar-adjunct(adjunct: adj(), head: XP<N>.bar-comp(head: noun())))
 ```
 
-需要巢狀 application 時可直接寫進 `.lang`，如範例的 `map phrase autofill ...`。這些呼叫會實際組出短語樹；宣告放在 XP 裡只是決定名稱與參數的作用域。
+CLI 的 `--slot` 仍接收 Sign 名稱；需要巢狀 application 時寫進 `.lang`，如範例的 `map phrase autofill ...`。這些呼叫會實際組出短語樹；宣告放在 XP 裡只是決定名稱與參數的作用域。
 
 ## 哪些名稱能在外面使用
 

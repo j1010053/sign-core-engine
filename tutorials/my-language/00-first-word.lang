@@ -1,0 +1,26 @@
+Symbol d
+Symbol o
+Symbol g
+Class vowel {o}
+
+trait CourseEntity:
+    belongs Semantic
+
+sign dog:
+    belongs CourseEntity
+    phon:
+        /dog/
+    sem:
+        senses:
+            core = DOG
+
+sign Word:
+    syn:
+        slots:
+            item [*]
+    sem:
+        roles:
+            referent [*]
+            referent = {$slot.item}
+    phon:
+        /{$slot.item}/

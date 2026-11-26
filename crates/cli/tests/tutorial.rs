@@ -14,6 +14,8 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 const TUTORIAL: &str = include_str!("../../../tutorials/CLI操作教學_v1.md");
+const COURSE_STAGE_1: &str =
+    include_str!("../../../tutorials/my-language/01-lexicon-and-categories.lang");
 
 /// 抽出教學裡標記的起始語言。
 fn tutorial_source() -> String {
@@ -48,7 +50,7 @@ impl Sandbox {
             fs::remove_dir_all(&dir).unwrap();
         }
         fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join("proto.lang"), tutorial_source()).unwrap();
+        fs::write(dir.join("my-language.lang"), tutorial_source()).unwrap();
         // §5 的權重表(欄位以 Tab 分隔——教學特別強調過)
         fs::write(
             dir.join("weights.tsv"),
@@ -81,11 +83,11 @@ impl Sandbox {
                 "init",
                 &sandbox.project(),
                 "--from",
-                &sandbox.path("proto.lang"),
+                &sandbox.path("my-language.lang"),
                 "--name",
                 "教學語",
                 "--namespace",
-                "proto",
+                "course",
             ])
             .expect("§1 init");
         sandbox
@@ -120,11 +122,11 @@ fn the_documented_source_initialises_a_project() {
             "init",
             &sandbox.project(),
             "--from",
-            &sandbox.path("proto.lang"),
+            &sandbox.path("my-language.lang"),
             "--name",
             "教學語",
             "--namespace",
-            "proto",
+            "course",
         ])
         .expect("§1");
     assert!(out.contains("created: "), "{out}");
@@ -152,26 +154,40 @@ fn the_lexicon_section_holds() {
     let sandbox = Sandbox::initialised();
 
     let all = sandbox.cli(&["lexicon", &sandbox.project()]).expect("§3");
-    assert!(all.contains("2 / 2 entries"), "{all}");
-    assert!(all.contains("STONE") && all.contains("CARRY"), "{all}");
-
-    // 🔑 `kat` 宣告的是 `belongs Noun`,用 `Nominal` 卻篩得到——閉包,不是字串相等
-    let nominal = sandbox
-        .cli(&["lexicon", &sandbox.project(), "--category", "Nominal"])
-        .expect("§3 filter");
-    assert!(nominal.contains("1 / 2 entries"), "分母是過濾前:{nominal}");
-    assert!(nominal.contains("kat"), "{nominal}");
-    assert!(!nominal.contains("tuk"), "動詞不該入選:{nominal}");
+    assert!(all.contains("5 / 5 entries"), "{all}");
     assert!(
-        !tutorial_source().contains("belongs Nominal"),
-        "教學的前提:來源裡並沒有直接宣告 Nominal"
+        all.contains("DOG") && all.contains("CAT") && all.contains("RUN"),
+        "{all}"
+    );
+
+    // 這就是課程第一章的同一份 checkpoint，不可改成另一條 CLI 起始線。
+    assert_eq!(
+        conlang_language::Language::parse(&tutorial_source())
+            .unwrap()
+            .dump(),
+        conlang_language::Language::parse(COURSE_STAGE_1)
+            .unwrap()
+            .dump()
+    );
+    let nominal = sandbox
+        .cli(&["lexicon", &sandbox.project(), "--category", "CourseNoun"])
+        .expect("§3 filter");
+    assert!(nominal.contains("2 / 5 entries"), "分母是過濾前:{nominal}");
+    assert!(
+        nominal.contains("cat") && nominal.contains("dog"),
+        "{nominal}"
+    );
+    assert!(!nominal.contains("run"), "動詞不該入選:{nominal}");
+    assert!(
+        !tutorial_source().contains("belongs CoursePredicate\n    belongs CourseNoun"),
+        "教學的前提:run 不是名詞"
     );
 
     // 排序不改集合
     let by_form = sandbox
         .cli(&["lexicon", &sandbox.project(), "--sort", "form"])
         .expect("§3 sort");
-    assert!(by_form.contains("2 / 2 entries"), "{by_form}");
+    assert!(by_form.contains("5 / 5 entries"), "{by_form}");
 }
 
 // ── §4 演化 ──────────────────────────────────────────────────────────────

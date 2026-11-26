@@ -21,10 +21,10 @@ map phrase autofill TP(spec: DP(), head: TP.bar-comp(head: tense(), comp: VP(hea
 從 repository 根目錄執行：
 
 ```sh
-cargo test -p conlang-language --test instance_types three_parameter_xp_tutorial_derives_applied_vp_and_nullary_dp --locked --offline
+cargo run -p conlang-cli --locked --offline -- preview tutorials/instance-types/phrases.lang --sign demo --trace
 ```
 
-此測試載入範例，檢查表層 `a u b` 及型別不符的反例。把 `comp: VP(head: verb())` 改成 `comp: DP()` 會失敗，因為 DP 的身分不符合 VP。
+預期表層為 `a u b`。把 `comp: VP(head: verb())` 改成 `comp: DP()` 會失敗，因為 DP 的身分不符合 VP。
 
 `TP.bar-comp` 與 `XP<TenseHead, DP, VP>.bar-comp` 指向同一成員。private 的 Bar 仍只在模板及接收者內使用。套件中的公開 Sign 可寫成 `English.VP`，也可作為 `XP<TenseHead, DP, English.VP>` 的實參。
 

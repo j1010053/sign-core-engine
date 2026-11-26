@@ -1,0 +1,247 @@
+/* Traditional characters are diagnostic symbols, not a Mandarin sound system. */
+Symbol 他
+Symbol 我
+Symbol 們
+Symbol 洗
+Symbol 澡
+Symbol 了
+Symbol 過
+Symbol 個
+Symbol 一
+Symbol 半
+Symbol 小
+Symbol 時
+Symbol 的
+Symbol 跟
+Symbol 見
+Symbol 面
+Symbol 幫
+Symbol 忙
+Symbol 給
+Symbol 三
+Symbol 次
+/* Every glyph is a stand-in nucleus solely to pass the phonological boundary. */
+Class vowel {他, 我, 們, 洗, 澡, 了, 過, 個, 一, 半, 小, 時, 的, 跟, 見, 面, 幫, 忙, 給, 三, 次}
+
+marker trait ZHPerson:
+marker trait ZHDuration:
+marker trait ZHMeetingCount:
+
+sign ta:
+    belongs ZHPerson
+    sem:
+        senses:
+            core = HE
+    phon:
+        /他/
+
+sign wo:
+    belongs ZHPerson
+    sem:
+        senses:
+            core = I
+    phon:
+        /我/
+
+sign women:
+    belongs ZHPerson
+    sem:
+        senses:
+            core = WE
+    phon:
+        /我們/
+
+sign half_hour:
+    belongs ZHDuration
+    sem:
+        senses:
+            core = HALF_AN_HOUR
+    phon:
+        /半個小時/
+
+sign three_times:
+    belongs ZHMeetingCount
+    sem:
+        senses:
+            core = THREE_OCCURRENCES
+    phon:
+        /三次/
+
+trait ZHActor:
+    syn:
+        slots:
+            actor [ZHPerson]
+    sem:
+        roles:
+            agent [ZHPerson]
+            agent = {$slot.actor}
+
+/* Lexeme-specific licensed expansions, not an arbitrary gap. */
+sign XiZao:
+    belongs ZHActor
+    ZHActor
+    syn:
+        feature:
+            expansion = enum(bare, perfective, experiential, aab, one_event, final_le)
+    sem:
+        senses:
+            core = BATHE
+        feature:
+            aspect = enum(unmarked, perfective, experiential)
+            aspect =
+                case [syn.expansion]:
+                    [perfective]: perfective
+                    [experiential]: experiential
+                    base: unmarked
+            event_size = enum(unmarked, delimitative, one)
+            event_size =
+                case [syn.expansion]:
+                    [aab]: delimitative
+                    [one_event]: one
+                    base: unmarked
+    prag:
+        feature:
+            update = enum(unmarked, new_situation)
+            update =
+                case [syn.expansion]:
+                    [final_le]: new_situation
+                    base: unmarked
+    phon:
+        /{$slot.actor}洗澡/
+    case [syn.expansion]:
+        [perfective]:
+            phon:
+                /{$slot.actor}洗了澡/
+        [experiential]:
+            phon:
+                /{$slot.actor}洗過澡/
+        [aab]:
+            phon:
+                /{$slot.actor}洗洗澡/
+        [one_event]:
+            phon:
+                /{$slot.actor}洗個澡/
+        [final_le]:
+            phon:
+                /{$slot.actor}洗澡了/
+        base:
+            phon:
+                /{$slot.actor}洗澡/
+
+/* A separate signature makes the duration genuinely required. */
+sign XiZaoDuration:
+    belongs ZHActor
+    ZHActor
+    syn:
+        slots:
+            duration [ZHDuration]
+    sem:
+        senses:
+            core = BATHE
+        roles:
+            duration [ZHDuration]
+            duration = {$slot.duration}
+        feature:
+            aspect = enum(perfective)
+            aspect = perfective
+    phon:
+        /{$slot.actor}洗了{$slot.duration}的澡/
+
+sign JianMian:
+    belongs ZHActor
+    ZHActor
+    syn:
+        slots:
+            partner [ZHPerson]
+        feature:
+            frame = enum(with_partner, one_meeting, aab)
+    sem:
+        senses:
+            core = MEET
+        roles:
+            coparticipant [ZHPerson]
+            coparticipant = {$slot.partner}
+        feature:
+            event_size = enum(unmarked, one, delimitative)
+            event_size =
+                case [syn.frame]:
+                    [one_meeting]: one
+                    [aab]: delimitative
+                    base: unmarked
+    phon:
+        /{$slot.actor}跟{$slot.partner}見面/
+    case [syn.frame]:
+        [one_meeting]:
+            phon:
+                /{$slot.actor}見{$slot.partner}一面/
+        [aab]:
+            phon:
+                /{$slot.actor}跟{$slot.partner}見見面/
+        base:
+            phon:
+                /{$slot.actor}跟{$slot.partner}見面/
+
+/* Context may supply the other participant; no overt partner slot here. */
+sign JianMianBare:
+    belongs ZHActor
+    ZHActor
+    sem:
+        senses:
+            core = MEET
+    phon:
+        /{$slot.actor}見面/
+
+sign JianMianCount:
+    belongs ZHActor
+    ZHActor
+    syn:
+        slots:
+            partner [ZHPerson]
+            count [ZHMeetingCount]
+    sem:
+        senses:
+            core = MEET
+        roles:
+            coparticipant [ZHPerson]
+            coparticipant = {$slot.partner}
+            frequency [ZHMeetingCount]
+            frequency = {$slot.count}
+        feature:
+            aspect = enum(experiential)
+            aspect = experiential
+    phon:
+        /{$slot.actor}跟{$slot.partner}見過{$slot.count}面/
+
+/* Beneficiary is a semantic participant, not an unrestricted postverbal object. */
+sign BangMang:
+    belongs ZHActor
+    ZHActor
+    syn:
+        slots:
+            beneficiary [ZHPerson]
+        feature:
+            frame = enum(for_beneficiary, internal_de)
+    sem:
+        senses:
+            core = HELP
+        roles:
+            beneficiary [ZHPerson]
+            beneficiary = {$slot.beneficiary}
+    phon:
+        /{$slot.actor}給{$slot.beneficiary}幫忙/
+    case [syn.frame]:
+        [internal_de]:
+            phon:
+                /{$slot.actor}幫{$slot.beneficiary}的忙/
+        base:
+            phon:
+                /{$slot.actor}給{$slot.beneficiary}幫忙/
+
+sign BangMangBare:
+    belongs ZHActor
+    ZHActor
+    sem:
+        senses:
+            core = HELP
+    phon:
+        /{$slot.actor}幫忙/

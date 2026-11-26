@@ -4,10 +4,10 @@
 從 repository 根目錄執行：
 
 ```sh
-cargo test -p conlang-language --test named_type_arguments reordered_named_and_mixed_runtime_references_share_nested_instance_identity --locked --offline
+cargo run -p conlang-cli -- preview tutorials/named-type-arguments/phrases.lang --sign demo --trace
 ```
 
-此測試載入範例並檢查推導結果、等價拼寫及成員身分；預期表層為 `a u b`。這是型別與推導的診斷材料；`a`、`u`、`b` 都宣告為 vowel 以通過最小音韻管線，不是英語語料。
+預期表層為 `a u b`。這是型別與推導的診斷材料；`a`、`u`、`b` 都宣告為 vowel 以通過最小音韻管線，不是英語語料。
 
 ```lang
 export sign TP:

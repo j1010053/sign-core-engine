@@ -1,34 +1,6 @@
 use conlang_language::construction::{SlotFiller, SlotMap};
 use conlang_language::{compile_system_ref, CompileSystemError, Language, SignItem};
 
-#[test]
-fn tutorial_file_derives_and_enforces_captured_types() {
-    let source = include_str!("../../../tutorials/nested-types/phrases.lang");
-    let system = compiled(source);
-    let mapping = SlotMap::identity();
-    assert_eq!(system.derive("demo", &[], &mapping).unwrap().surface, "ba");
-    assert_eq!(
-        system
-            .derive(
-                "XP<N>.bar-comp",
-                &[SlotFiller::sign("head", "noun")],
-                &mapping
-            )
-            .unwrap()
-            .surface,
-        "a"
-    );
-    assert!(system
-        .derive(
-            "XP<V>.bar-comp",
-            &[SlotFiller::sign("head", "noun")],
-            &mapping
-        )
-        .is_err());
-    let changed = compiled(&source.replace("/a/", "/u/"));
-    assert_eq!(changed.derive("demo", &[], &mapping).unwrap().surface, "bu");
-}
-
 const PHRASES: &str = r#"Symbol a
 Symbol b
 Class vowel {a, b}
@@ -160,14 +132,7 @@ fn captured_parameters_reach_leaf_and_invariant_family_survives_derive() {
         )
         .unwrap();
     assert_eq!(np.surface, "a");
-    assert!(!np
-        .diagnostics
-        .iter()
-        .any(|d| d.severity == conlang_language::Severity::Error));
-    assert!(!np.phon_steps.iter().any(|step| step
-        .diags
-        .iter()
-        .any(|d| d.level == tshiatun_core::diag::DiagLevel::Error)));
+    assert!(!np.has_errors());
     assert!(system
         .derive(
             "VP",

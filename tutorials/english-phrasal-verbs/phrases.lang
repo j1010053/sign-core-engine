@@ -1,0 +1,228 @@
+/* Orthographic diagnostic symbols, not an English phonological analysis. */
+Symbol a
+Symbol b
+Symbol c
+Symbol d
+Symbol e
+Symbol f
+Symbol g
+Symbol h
+Symbol i
+Symbol j
+Symbol k
+Symbol l
+Symbol m
+Symbol n
+Symbol o
+Symbol p
+Symbol q
+Symbol r
+Symbol s
+Symbol t
+Symbol u
+Symbol v
+Symbol w
+Symbol x
+Symbol y
+Symbol z
+Class vowel {a, e, i, o, u}
+
+trait PVObject:
+    syn:
+        feature:
+            form = enum(full, weak_pronoun)
+
+trait PVTransitive:
+    syn:
+        slots:
+            object [PVObject]
+    sem:
+        roles:
+            theme [PVObject]
+            theme = {$slot.object}
+
+trait PVSeparable:
+    belongs PVTransitive
+    PVTransitive
+    syn:
+        feature:
+            order = enum(joined, split)
+
+/* Here 'joined' only constrains object placement, not all possible adjuncts. */
+trait PVFixed:
+    belongs PVTransitive
+    PVTransitive
+    syn:
+        feature:
+            order = enum(joined)
+            order = joined
+
+sign plan:
+    belongs PVObject
+    PVObject
+    syn:
+        feature:
+            form = full
+    sem:
+        senses:
+            core = PLAN
+    phon:
+        /the plan/
+
+sign meeting:
+    belongs PVObject
+    PVObject
+    syn:
+        feature:
+            form = full
+    sem:
+        senses:
+            core = MEETING
+    phon:
+        /the meeting/
+
+sign it:
+    belongs PVObject
+    PVObject
+    syn:
+        feature:
+            form = weak_pronoun
+    sem:
+        senses:
+            core = IT
+    phon:
+        /it/
+
+sign GiveUp:
+    belongs PVSeparable
+    PVSeparable
+    sem:
+        senses:
+            core = ABANDON
+    phon:
+        /give up {$slot.object}/
+    case [syn.order]:
+        [joined]:
+            syn:
+                slot_features:
+                    object.form = full
+        base:
+            phon:
+                /give {$slot.object} up/
+
+sign PutOff:
+    belongs PVSeparable
+    PVSeparable
+    sem:
+        senses:
+            core = POSTPONE
+    phon:
+        /put off {$slot.object}/
+    case [syn.order]:
+        [joined]:
+            syn:
+                slot_features:
+                    object.form = full
+        base:
+            phon:
+                /put {$slot.object} off/
+
+sign child:
+    belongs PVObject
+    PVObject
+    syn:
+        feature:
+            form = full
+    sem:
+        senses:
+            core = CHILD
+    phon:
+        /the child/
+
+sign her:
+    belongs PVObject
+    PVObject
+    syn:
+        feature:
+            form = weak_pronoun
+    sem:
+        senses:
+            core = HER
+    phon:
+        /her/
+
+sign noise:
+    belongs PVObject
+    PVObject
+    syn:
+        feature:
+            form = full
+    sem:
+        senses:
+            core = NOISE
+    phon:
+        /the noise/
+
+sign LookAfter:
+    belongs PVFixed
+    PVFixed
+    sem:
+        senses:
+            core = CARE_FOR
+    phon:
+        /look after {$slot.object}/
+
+sign PutUpWith:
+    belongs PVFixed
+    PVFixed
+    sem:
+        senses:
+            core = TOLERATE
+    phon:
+        /put up with {$slot.object}/
+
+/* A distinct sense/valency frame: no direct object parameter. */
+sign GiveUpIntransitive:
+    sem:
+        senses:
+            core = STOP_TRYING
+    phon:
+        /give up/
+
+/* The object can be a constructed phrase; it remains one slot filler. */
+marker trait PVNoun:
+marker trait PVAdjective:
+
+sign meeting_noun:
+    belongs PVNoun
+    sem:
+        senses:
+            core = MEETING
+    phon:
+        /meeting/
+
+sign important:
+    belongs PVAdjective
+    sem:
+        senses:
+            core = IMPORTANT
+    phon:
+        /important/
+
+sign FullNP:
+    belongs PVObject
+    PVObject
+    syn:
+        slots:
+            adjective [PVAdjective]?
+            noun [PVNoun]
+        feature:
+            form = full
+    sem:
+        roles:
+            head [PVNoun]
+            head = {$slot.noun}
+            modifier [PVAdjective]?
+            modifier = {$slot.adjective}
+    phon:
+        /the {$slot.adjective} {$slot.noun}/

@@ -93,10 +93,4 @@ trait English.Noun:
 把 `English.cat` 填進 `NP.head` 得到 `kat`；推導 `plural_cat` 得到 `kats`。
 直接引用 `English.cats` 失敗。套件內的私有成員仍保有自己的穩定 Sign 身分。
 
-這些檔案由引擎整合測試實際載入，從 repository 根目錄執行：
-
-```sh
-cargo test -p conlang-language --test package_exports tutorial_package_is_executable --locked --offline
-```
-
-使用專案的套件 resolver 或以上測試驗證本範例。完整契約見 [I31](../../docs/implementation/package-exports-and-qualified-names.md)。
+實際修改與操作見[分篇教學](../scoped-types/01-exports.md)。使用 `preview FILE.lang --project DIRECTORY --sign NAME` 明確選擇專案設定；省略 --project 不會自動載入旁邊的 project.toml。完整契約見 [I31](../../docs/implementation/package-exports-and-qualified-names.md)。
