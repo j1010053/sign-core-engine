@@ -25,6 +25,9 @@ pub(in crate::system) fn validate_fp_expressions(
         output: &mut Vec<&'a SignApplication>,
     ) {
         output.push(application);
+        if let Some(nested) = application.callee.application() {
+            application_and_nested(nested, output);
+        }
         for argument in &application.arguments {
             if let SignArgumentValue::Application(nested) = &argument.value {
                 application_and_nested(nested, output);
@@ -126,6 +129,7 @@ pub(in crate::system) fn validate_fp_expressions(
             SignItem::FeatureRule(rule) | SignItem::Rule(rule) => rule.dim == dim,
             // 義項與衍生邊只屬 sem 維(《修補05》§10.3)。
             SignItem::Sense(_) | SignItem::SenseEdge(_) => dim == Dim::Sem,
+            SignItem::PhonPart(_) => dim == Dim::Phon,
             SignItem::Def(definition) => definition
                 .path
                 .strip_prefix(dim.keyword())
@@ -218,6 +222,12 @@ pub(in crate::system) fn validate_fp_expressions(
                 _ => None,
             })
             .collect::<Vec<_>>();
+        let mut owner_calls = Vec::new();
+        for item in &effective.items {
+            if let SignItem::SlotMap(crate::SlotMapOp::AutoFillCall { filler, .. }) = item {
+                application_and_nested(filler, &mut owner_calls);
+            }
+        }
         let mut case_index = 0;
         while case_index < cases.len() {
             let (case, site_type, site) = cases[case_index].clone();
@@ -619,82 +629,108 @@ pub(in crate::system) fn validate_fp_expressions(
                 }
                 let mut branch_calls = Vec::new();
                 applications(&branch.result, &mut branch_calls);
-                for call in branch_calls {
-                    calls
-                        .entry(local.name.clone())
-                        .or_default()
-                        .push(call.callee.clone());
-                    let parameters = if let Some(callee) = language.sign_named(&call.callee) {
-                        construction::parameters_of(&registry.effective_sign(callee))
-                    } else if language.paradigm_named(&call.callee).is_some() {
-                        paradigm_parameters(language, registry, &call.callee).unwrap_or_default()
-                    } else {
-                        report.push(
-                            Diagnostic::new(
-                                Severity::Error,
-                                "APPLICATION_UNKNOWN_SIGN",
-                                format!(
-                                    "sign {:?} calls unknown Sign or Paradigm function {:?}",
-                                    local.name, call.callee
-                                ),
-                            )
-                            .with_sources(vec![DiagnosticSource {
-                                owner: local.name.clone(),
-                                path: Some("application".to_owned()),
-                                location: call.source,
-                            }]),
-                        );
-                        continue;
-                    };
-                    let mut supplied = BTreeSet::new();
-                    for argument in &call.arguments {
-                        if let SignArgumentValue::Slot(slot) = &argument.value {
-                            if !local_parameters
-                                .iter()
-                                .any(|parameter| &parameter.name == slot)
-                            {
-                                report.push(Diagnostic::new(
-                                    Severity::Error,
-                                    "APPLICATION_UNKNOWN_SLOT_VARIABLE",
-                                    format!("sign {:?} has no slot variable {slot:?}", local.name),
-                                ));
-                            }
-                        }
-                        let name = match &argument.name {
-                            Some(name) => Some(name.as_str()),
-                            None if parameters.len() == 1 => Some(parameters[0].name.as_str()),
-                            None => {
-                                report.push(Diagnostic::new(
-                                    Severity::Error,
-                                    "APPLICATION_POSITIONAL_ARITY",
-                                    format!(
-                                        "callable {:?} has {} parameters; positional shorthand is invalid",
-                                        call.callee,
-                                        parameters.len()
-                                    ),
-                                ));
-                                None
-                            }
-                        };
-                        if let Some(name) = name {
-                            if !parameters.iter().any(|parameter| parameter.name == name) {
-                                report.push(Diagnostic::new(
-                                    Severity::Error,
-                                    "APPLICATION_UNKNOWN_PARAMETER",
-                                    format!("callable {:?} has no parameter {name:?}", call.callee),
-                                ));
-                            } else if !supplied.insert(name.to_owned()) {
-                                report.push(Diagnostic::new(
-                                    Severity::Error,
-                                    "APPLICATION_DUPLICATE_PARAMETER",
-                                    format!("callable {:?} receives {name:?} twice", call.callee),
-                                ));
-                            }
-                        }
-                    }
-                }
+                owner_calls.extend(branch_calls);
                 if let Expression::Case(nested) = &branch.result {
                     cases.push((nested.as_ref(), site_type.clone(), site));
+                }
+            }
+        }
+        for call in owner_calls {
+            if let crate::SignCallee::Value(SignArgumentValue::Slot(slot)) = &call.callee {
+                if !construction::slots_of(&effective)
+                    .iter()
+                    .any(|p| p.name == *slot)
+                {
+                    report.push(Diagnostic::new(
+                        Severity::Error,
+                        "APPLICATION_UNKNOWN_SLOT_VARIABLE",
+                        format!("sign {:?} has no slot variable {slot:?}", local.name),
+                    ));
+                }
+            }
+            let parameters = if let Some(name) = call.callee.named() {
+                calls
+                    .entry(local.name.clone())
+                    .or_default()
+                    .push(name.to_owned());
+                if let Some(callee) = language.sign_named(name) {
+                    Some(construction::parameters_of(
+                        &registry.effective_sign(callee),
+                    ))
+                } else if language.paradigm_named(name).is_some() {
+                    Some(paradigm_parameters(language, registry, name).unwrap_or_default())
+                } else {
+                    report.push(
+                        Diagnostic::new(
+                            Severity::Error,
+                            "APPLICATION_UNKNOWN_SIGN",
+                            format!(
+                                "sign {:?} calls unknown Sign or Paradigm function {name:?}",
+                                local.name
+                            ),
+                        )
+                        .with_sources(vec![DiagnosticSource {
+                            owner: local.name.clone(),
+                            path: Some("application".to_owned()),
+                            location: call.source,
+                        }]),
+                    );
+                    continue;
+                }
+            } else {
+                // The selected Sign, including its residual interface,
+                // is known at runtime. Lexical argument reads still validate here.
+                None
+            };
+            let mut supplied = BTreeSet::new();
+            for argument in &call.arguments {
+                if let SignArgumentValue::Slot(slot) = &argument.value {
+                    if !local_parameters
+                        .iter()
+                        .any(|parameter| &parameter.name == slot)
+                    {
+                        report.push(Diagnostic::new(
+                            Severity::Error,
+                            "APPLICATION_UNKNOWN_SLOT_VARIABLE",
+                            format!("sign {:?} has no slot variable {slot:?}", local.name),
+                        ));
+                    }
+                }
+                let name = match &argument.name {
+                    Some(name) => Some(name.as_str()),
+                    None if parameters.as_ref().is_some_and(|p| p.len() == 1) => {
+                        Some(parameters.as_ref().unwrap()[0].name.as_str())
+                    }
+                    None if parameters.is_none() => None,
+                    None => {
+                        report.push(Diagnostic::new(
+                            Severity::Error,
+                            "APPLICATION_POSITIONAL_ARITY",
+                            format!(
+                                "callable {:?} has {} parameters; positional shorthand is invalid",
+                                call.callee,
+                                parameters.as_ref().map_or(0, Vec::len)
+                            ),
+                        ));
+                        None
+                    }
+                };
+                if let Some(name) = name {
+                    if parameters.as_ref().is_some_and(|parameters| {
+                        !parameters.iter().any(|parameter| parameter.name == name)
+                    }) {
+                        report.push(Diagnostic::new(
+                            Severity::Error,
+                            "APPLICATION_UNKNOWN_PARAMETER",
+                            format!("callable {:?} has no parameter {name:?}", call.callee),
+                        ));
+                    } else if !supplied.insert(name.to_owned()) {
+                        report.push(Diagnostic::new(
+                            Severity::Error,
+                            "APPLICATION_DUPLICATE_PARAMETER",
+                            format!("callable {:?} receives {name:?} twice", call.callee),
+                        ));
+                    }
                 }
             }
         }
@@ -710,10 +746,11 @@ pub(in crate::system) fn validate_fp_expressions(
             };
             let mut member_calls = Vec::new();
             application_and_nested(application, &mut member_calls);
-            calls
-                .entry(paradigm.name.clone())
-                .or_default()
-                .extend(member_calls.into_iter().map(|call| call.callee.clone()));
+            calls.entry(paradigm.name.clone()).or_default().extend(
+                member_calls
+                    .into_iter()
+                    .filter_map(|call| call.callee.named().map(str::to_owned)),
+            );
         }
     }
 

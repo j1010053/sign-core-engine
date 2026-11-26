@@ -34,6 +34,31 @@ sign y:
             category = noun
 "#;
 
+#[test]
+fn phon_parts_keep_material_sources_and_context_after_store_reopen() {
+    use conlang_language::construction::{SlotFiller, SlotMap};
+    let document = LanguageDocument::import_new_root(
+        include_str!("../../../tutorials/phon-parts/phrases.lang"), "store:phon-parts").unwrap();
+    assert_eq!(document.identities().reference_semantics, Some(6));
+    let before_system = conlang_language::compile_document(&document, &LibrarySpec::default()).unwrap();
+    let derive = |system: &conlang_language::CompiledSystem| system.derive_with_context("Bathing",
+        &[SlotFiller::sign("actor", "ta"), SlotFiller::sign("word", "XiZaoLexeme")], &SlotMap::identity(),
+        conlang_language::DerivationContext::new().feature(conlang_language::Dim::Syn, "expansion", "aab")).unwrap();
+    let before = derive(&before_system);
+    let mut graph = EvolutionGraph::new(LibrarySpec::default());
+    let root = graph.add_root(document.clone()).unwrap();
+    let temp = TestDirectory::new("phon-parts");
+    GraphStore::init(&temp.0).unwrap().save(&graph).unwrap();
+    let loaded = GraphStore::open(&temp.0).unwrap().load(LibrarySpec::default()).unwrap();
+    let restored = loaded.snapshot(&root).unwrap();
+    assert_eq!(restored.dump_pair().unwrap(), document.dump_pair().unwrap());
+    let after = derive(&conlang_language::compile_document(restored, &LibrarySpec::default()).unwrap());
+    assert_eq!(after.surface, "他洗洗澡");
+    assert_eq!(after.token, before.token);
+    assert_eq!(after.cases, before.cases);
+    assert!(after.token.phon_material().unwrap().emissions.iter().filter(|e| e.part.is_some()).all(|e| e.definition_id.is_some()));
+}
+
 const PARADIGM_ROOT: &str = r#"
 paradigm PICK:
     case [syn.choice]:
@@ -52,6 +77,47 @@ sign right:
             choice = enum(left, right)
             choice = left | right
 "#;
+
+#[test]
+fn partial_value_calls_keep_selection_and_identity_after_store_reopen() {
+    use conlang_language::construction::SlotMap;
+    let document = LanguageDocument::import_new_root(
+        include_str!("../../../tutorials/partial-value-calls/past.lang"),
+        "store:value-calls",
+    )
+    .unwrap();
+    assert_eq!(document.identities().reference_semantics, Some(5));
+    let system = conlang_language::compile_document(&document, &LibrarySpec::default()).unwrap();
+    let before = system
+        .derive("went_demo", &[], &SlotMap::identity())
+        .unwrap();
+    let partial_before = system
+        .evaluate_paradigm("PAST", &conlang_language::DerivationContext::new())
+        .unwrap();
+    let mut graph = EvolutionGraph::new(LibrarySpec::default());
+    let root = graph.add_root(document.clone()).unwrap();
+    let temp = TestDirectory::new("value-calls");
+    GraphStore::init(&temp.0).unwrap().save(&graph).unwrap();
+    let loaded = GraphStore::open(&temp.0)
+        .unwrap()
+        .load(LibrarySpec::default())
+        .unwrap();
+    let restored = loaded.snapshot(&root).unwrap();
+    assert_eq!(restored.dump_pair().unwrap(), document.dump_pair().unwrap());
+    let system = conlang_language::compile_document(restored, &LibrarySpec::default()).unwrap();
+    let after = system
+        .derive("went_demo", &[], &SlotMap::identity())
+        .unwrap();
+    assert_eq!(after.surface, "went");
+    assert_eq!(after.token, before.token);
+    assert_eq!(after.cases, before.cases);
+    assert_eq!(
+        system
+            .evaluate_paradigm("PAST", &conlang_language::DerivationContext::new())
+            .unwrap(),
+        partial_before
+    );
+}
 
 #[test]
 fn named_type_arguments_and_tokens_survive_graph_store_reopen() {

@@ -726,6 +726,9 @@ pub(crate) fn child_addresses(
         }
         NodeKind::Application => {
             let application = application_at(language, address)?;
+            if application.callee.application().is_some() {
+                children.push(address.child(AddressSegment::ApplicationCallee));
+            }
             for (index, argument) in application.arguments.iter().enumerate() {
                 if matches!(argument.value, SignArgumentValue::Application(_)) {
                     children.push(address.child(AddressSegment::ApplicationArguments(index)));
@@ -870,7 +873,11 @@ pub(crate) fn update(
     let node = ensure_target(&source, node_ref)?.clone();
     let (mut language, mut manifest) = source.into_edit_parts();
     let old_group = item_at_address(&language, &node.address).map(item_group);
-    let explicit_ref_field = update_payload(&mut language, &node, change)?;
+    let explicit_ref_field = if let NodeUpdate::PhonPartName(name) = &change {
+        conlang_language::identity::rename_phon_part(&mut language, &manifest.nodes, &node.id, name)
+            .map_err(EditError::FieldMismatch)?;
+        None
+    } else { update_payload(&mut language, &node, change)? };
     if let Some(field) = explicit_ref_field {
         manifest.refs.retain(|binding| {
             if binding.owner != node.id {
@@ -1146,6 +1153,11 @@ pub(crate) fn update_payload(
             let scope = slot_rename_scope(language, node, &old)?;
             slot_at_mut(language, &node.address)?.name = value.clone();
             rewrite_slot_consumers(language, &scope, &old, &value);
+            Ok(None)
+        }
+        (NodeKind::PhonPart, NodeUpdate::PhonPartTemplate(value)) => {
+            let SignItem::PhonPart(part) = item_at_address_mut(language, &node.address)? else { return Err(field_mismatch(node, "phon part")); };
+            part.template = value;
             Ok(None)
         }
         (NodeKind::Slot, NodeUpdate::SlotConstraint(value)) => {

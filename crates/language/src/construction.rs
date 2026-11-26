@@ -26,6 +26,8 @@ use tshiatun_dsl::{build_phrase, run_program, surface_phrase, Program};
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum CxgError {
+    #[error(transparent)]
+    PhonPart(#[from] crate::phon_parts::PhonPartError),
     #[error("no sign named {0:?}")]
     UnknownConstruction(String),
     #[error("sign {0:?} has no slots (not a construction)")]
@@ -158,6 +160,9 @@ pub enum CxgError {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SlotMap {
     ops: Vec<SlotMapOp>,
+    /// Free argument aliases compose after source mapping; they do not edit
+    /// the declared interface or relax duplicate source-operation validation.
+    argument_aliases: BTreeMap<String, String>,
 }
 
 impl SlotMap {
@@ -206,11 +211,22 @@ impl SlotMap {
     pub fn from_ops(ops: impl IntoIterator<Item = SlotMapOp>) -> SlotMap {
         SlotMap {
             ops: ops.into_iter().collect(),
+            argument_aliases: BTreeMap::new(),
         }
+    }
+
+    pub(crate) fn with_argument_alias(
+        mut self,
+        slot: impl Into<String>,
+        alias: impl Into<String>,
+    ) -> Self {
+        self.argument_aliases.insert(slot.into(), alias.into());
+        self
     }
 
     pub fn and(mut self, other: &SlotMap) -> SlotMap {
         self.ops.extend(other.ops.iter().cloned());
+        self.argument_aliases.extend(other.argument_aliases.clone());
         self
     }
 }
@@ -437,6 +453,10 @@ impl FillerSnapshot {
 /// meaning 極 = `sem`([`SemNode`],role 綁 filler 語意節點,可容納未來複雜模型)。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DerivedToken {
+    /// Frozen, typed materials. Cleared when this occurrence is recontextualized.
+    pub(crate) resolved_form: Option<crate::phon_parts::ResolvedForm>,
+    pub(crate) realized_material: Option<crate::phon_parts::PhonMaterial>,
+    pub(crate) selection_base: Option<Box<DerivedToken>>,
     pub construction: String,
     /// Stable identity of the one deep construction sign used for this token.
     pub construction_id: crate::SignId,
@@ -504,7 +524,27 @@ impl DerivedToken {
         if !missing.is_empty() {
             return Err(CxgError::Unsaturated(missing));
         }
+        if let Some(form) = &self.resolved_form {
+            return form.whole.as_ref().map(|material| material.text.clone()).ok_or_else(||
+                crate::phon_parts::PhonPartError::new("PHON_WHOLE_UNDEFINED", &self.construction).into());
+        }
+        if crate::phon_parts::needs_material(&self.rule_sign) {
+            return Err(crate::phon_parts::PhonPartError::new("PHON_PART_CONTEXT_CYCLE", "material requested before occurrence evaluation").into());
+        }
         Ok(substitute(&self.template, &self.filled))
+    }
+
+    /// Read a published part from an evaluated occurrence, without rerunning it.
+    pub fn phon_part(&self, name: &str) -> Result<&crate::phon_parts::PhonMaterial, crate::phon_parts::PhonPartError> {
+        if !self.is_saturated() {
+            return Err(crate::phon_parts::PhonPartError::new("PHON_PART_UNSATURATED", self.missing_required().join(", ")));
+        }
+        let form = self.resolved_form.as_ref().ok_or_else(|| crate::phon_parts::PhonPartError::new("PHON_PART_UNBOUND", "occurrence has no resolved material interface"))?;
+        form.parts.get(name).ok_or_else(|| crate::phon_parts::PhonPartError::new("PHON_PART_INTERFACE_MISMATCH", name))
+    }
+
+    pub fn phon_material(&self) -> Option<&crate::phon_parts::PhonMaterial> {
+        self.realized_material.as_ref().or_else(|| self.resolved_form.as_ref()?.whole.as_ref())
     }
 
     pub(crate) fn expand_phon_template(&self, template: &str) -> Result<String, CxgError> {
@@ -512,6 +552,9 @@ impl DerivedToken {
         let missing = self.missing_required();
         if !missing.is_empty() {
             return Err(CxgError::Unsaturated(missing));
+        }
+        if self.resolved_form.is_some() || reference::scan_phon_interpolations(template).iter().any(|r| r.part.is_some()) {
+            return Ok(crate::phon_parts::expand(self, template)?.text);
         }
         let inner = template
             .strip_prefix('/')
@@ -552,12 +595,15 @@ impl DerivedToken {
     }
 
     pub(crate) fn reset_to_deep(&self) -> DerivedToken {
-        let mut token = self.clone();
-        token.phon = self.deep_state.phon.clone();
-        token.syn = self.deep_state.syn.clone();
-        token.sem = self.deep_state.sem.clone();
-        token.prag = self.deep_state.prag.clone();
+        let mut token = self.selection_base.as_deref().unwrap_or(self).clone();
+        token.phon = token.deep_state.phon.clone();
+        token.syn = token.deep_state.syn.clone();
+        token.sem = token.deep_state.sem.clone();
+        token.prag = token.deep_state.prag.clone();
+        token.selection_base = None;
         token.realized_phon_input = None;
+        token.resolved_form = None;
+        token.realized_material = None;
         token.occurrence_records.clear();
         token
     }
@@ -709,8 +755,9 @@ fn substitute_symbolic(template: &str, filled: &[(String, String)]) -> String {
 
 /// 模板引用的 slot 名集合(驗證用)。
 fn template_refs(template: &str) -> Vec<String> {
-    reference::scan_interpolations(template)
+    reference::scan_phon_interpolations(template)
         .iter()
+        .filter(|found| !(found.part.is_some() && matches!(found.subject, Ok(reference::Subject::SelfSign))))
         .map(|found| {
             found
                 .slot()
@@ -807,6 +854,16 @@ fn validate_slot_map(slots: &[Slot], mapping: &SlotMap) -> Result<Vec<MappedSlot
             SlotMapOp::Optional { optional, .. } => target.internal.optional = *optional,
         }
     }
+    for (internal, alias) in &mapping.argument_aliases {
+        if !ident_ok(alias) {
+            return Err(CxgError::SlotMapInvalidName(alias.clone()));
+        }
+        let target = mapped
+            .iter_mut()
+            .find(|slot| slot.internal.name == *internal && slot.external.is_some())
+            .ok_or_else(|| CxgError::SlotMapUnknown(internal.clone()))?;
+        target.external = Some(alias.clone());
+    }
     let mut names = BTreeSet::new();
     for slot in &mapped {
         if let Some(name) = &slot.external {
@@ -850,7 +907,9 @@ fn required_feature_set<'a>(items: impl Iterator<Item = &'a SignItem>) -> BTreeS
 
 fn sign_material(sign: &SignDef, reg: &OntologyRegistry) -> Result<FillerMaterial, CxgError> {
     let base_sign = reg.effective_sign(sign);
-    let (sign, probe_rules, cases) = evaluate_occurrence_sign(&base_sign, reg)?;
+    let (sign, probe_rules, cases) = if crate::phon_parts::has_parts(&base_sign) {
+        (base_sign.clone(), Vec::new(), Vec::new())
+    } else { evaluate_occurrence_sign(&base_sign, reg)? };
     let phon_projection = sign.project(Dim::Phon, reg).defs;
     let phon = phon_projection
         .iter()
@@ -858,6 +917,7 @@ fn sign_material(sign: &SignDef, reg: &OntologyRegistry) -> Result<FillerMateria
         .map(|(_, value)| value.as_str())
         .and_then(|value| value.strip_prefix('/').and_then(|v| v.strip_suffix('/')))
         .map(str::to_owned)
+        .or_else(|| crate::phon_parts::has_parts(&sign).then(String::new))
         .ok_or_else(|| CxgError::FillerNoUr(sign.name.clone()))?;
     Ok(FillerMaterial {
         name: sign.name.clone(),
@@ -906,6 +966,7 @@ fn committed_sign_material(
         .map(|(_, value)| value.as_str())
         .and_then(|value| value.strip_prefix('/').and_then(|v| v.strip_suffix('/')))
         .map(str::to_owned)
+        .or_else(|| crate::phon_parts::has_parts(sign).then(String::new))
         .ok_or_else(|| CxgError::FillerNoUr(sign.name.clone()))?;
     Ok(FillerMaterial {
         name: sign.name.clone(),
@@ -947,6 +1008,7 @@ fn token_material(token: &DerivedToken) -> Result<FillerMaterial, CxgError> {
         categories: token.syn_categories.clone(),
         phon: token
             .realized_phon_input()
+            .or_else(|| token.phon_material().map(|material| material.text.as_str()))
             .map(str::to_owned)
             .unwrap_or_else(|| token.symbolic_phon_form()),
         phon_projection: token.phon.clone(),
@@ -1007,7 +1069,9 @@ fn committed_bound_filler(material: &FillerMaterial) -> Result<BoundFiller, CxgE
     // The values produced by these items are already committed in `sign`.
     // Keeping them would replay the occurrence pipeline when an unsaturated
     // enclosing Sign later receives another argument.
+    let pending_parts = crate::phon_parts::has_parts(&sign);
     sign.items.retain(|item| {
+        if pending_parts { return true; }
         !matches!(
             item,
             SignItem::Rule(_)
@@ -1022,6 +1086,68 @@ fn committed_bound_filler(material: &FillerMaterial) -> Result<BoundFiller, CxgE
         base: base.clone(),
         provenance: material.provenance.clone(),
     })
+}
+
+/// Capture an API argument using the same occurrence semantics as construction
+/// application. Value calls and API continuation then share one binding path.
+pub(crate) fn capture_filler(
+    lang: &Language,
+    reg: &OntologyRegistry,
+    filler: Filler<'_>,
+) -> Result<BoundFiller, CxgError> {
+    match filler {
+        Filler::Sign(name) => {
+            let sign = lang
+                .sign_named(name)
+                .ok_or_else(|| CxgError::UnknownFiller(name.to_owned()))?;
+            committed_bound_filler(&sign_material(sign, reg)?)
+        }
+        Filler::Token(token) => Ok(BoundFiller::Derived(Box::new(token.clone()))),
+    }
+}
+
+/// Additional arguments use the public interface; committed fillers use
+/// internal slot names. Resolve the interface once, before rebuilding.
+pub(crate) fn resume_bound(
+    lang: &Language,
+    reg: &OntologyRegistry,
+    construction: &str,
+    committed: &[(String, BoundFiller)],
+    additional: &[(String, BoundFiller)],
+    aliases: &[(String, String)],
+    mapping: &SlotMap,
+) -> Result<DerivedToken, CxgError> {
+    let source = lang
+        .sign_named(construction)
+        .ok_or_else(|| CxgError::UnknownConstruction(construction.to_owned()))?;
+    let effective = reg.effective_sign(source);
+    let mapped = validate_slot_map(&slots_of(&effective), &slot_map_of(&effective).and(mapping))?;
+    let internal = |name: &str| {
+        mapped
+            .iter()
+            .find(|slot| slot.external.as_deref() == Some(name))
+            .map(|slot| slot.internal.name.clone())
+            .ok_or_else(|| CxgError::UnknownSlot {
+                construction: construction.to_owned(),
+                slot: name.to_owned(),
+            })
+    };
+    let mut bound = committed.to_vec();
+    for (name, filler) in additional {
+        let name = internal(name)?;
+        if bound.iter().any(|(existing, _)| *existing == name) {
+            return Err(CxgError::DuplicateFill(name));
+        }
+        bound.push((name, filler.clone()));
+    }
+    let mut mapping = mapping.clone();
+    for (name, alias) in aliases {
+        if name == alias {
+            continue;
+        }
+        mapping = mapping.with_argument_alias(internal(name)?, alias);
+    }
+    resume_with(lang, reg, construction, &bound, &[], &mapping)
 }
 
 fn feature_operand(source: &str) -> Option<(String, String)> {
@@ -1107,6 +1233,12 @@ fn validate_binary_constraints(
                 }
             }
             ConstraintPredicate::Before | ConstraintPredicate::Adjacent => {
+                if crate::phon_parts::needs_material(sign)
+                    || crate::phon_parts::PhonPartRef::parse(&constraint.left).is_ok()
+                    || crate::phon_parts::PhonPartRef::parse(&constraint.right).is_ok() {
+                    // Named pieces have no faithful position until expansion.
+                    continue;
+                }
                 let mut names = Vec::with_capacity(2);
                 for operand in [&constraint.left, &constraint.right] {
                     let name = reference::parse(&reference::CONSTRAINT_SLOT, operand)
@@ -1281,7 +1413,7 @@ fn token_case_condition_matches(
     case: &TypedCase,
     condition: &CaseCondition,
     reg: &OntologyRegistry,
-) -> Result<bool, TokenExpressionError> {
+) -> Result<crate::case_eval::CaseMatch, TokenExpressionError> {
     synchronic::token_case_matches(token, case, condition, reg)
         .map_err(TokenExpressionError::Invalid)
 }
@@ -1408,7 +1540,7 @@ fn evaluate_token_role_case(
             &self,
             case: &TypedCase,
             condition: &CaseCondition,
-        ) -> Result<bool, Self::Error> {
+        ) -> Result<crate::case_eval::CaseMatch, Self::Error> {
             token_case_condition_matches(self.token, case, condition, self.reg)
         }
         fn base(&self) -> Result<Self::Value, Self::Error> {
@@ -1582,6 +1714,10 @@ fn apply_occurrence_constraints(
     for (feature, value) in constraints {
         validate_occurrence_feature(slot, feature, value, material)?;
     }
+    if material.occurrence_token.as_ref().is_some_and(|token| token.resolved_form.is_some())
+        && constraints.iter().all(|(name, value)| material.syn.iter().any(|(path, actual)| path == &format!("syn.{name}") && actual == value)) {
+        return Ok(());
+    }
     if let Some(base) = material.base_sign.clone() {
         let mut constrained = base;
         for (feature, value) in constraints {
@@ -1628,7 +1764,9 @@ fn apply_occurrence_constraints(
                 }
             }
         }
-        let (evaluated, records, cases) = evaluate_occurrence_sign(&constrained, reg)?;
+        let (evaluated, records, cases) = if crate::phon_parts::has_parts(&constrained) {
+            (constrained, Vec::new(), Vec::new())
+        } else { evaluate_occurrence_sign(&constrained, reg)? };
         for (feature, value) in constraints {
             let path = format!("syn.{feature}");
             let projection = evaluated.project(Dim::Syn, reg);
@@ -1747,8 +1885,9 @@ fn apply_occurrence_constraints(
         }
         token.remember_context(Dim::Syn, feature.clone(), value.clone());
     }
-    let (next, records, cases) = evaluate_token_pipeline(token, reg)
-        .map_err(TokenExpressionError::into_construction_error)?;
+    let (next, records, cases) = if crate::phon_parts::needs_material(&token.rule_sign) {
+        (token, Vec::new(), Vec::new())
+    } else { evaluate_token_pipeline(token, reg).map_err(TokenExpressionError::into_construction_error)? };
     token = next;
     for (feature, value) in constraints {
         let path = format!("syn.{feature}");
@@ -1769,7 +1908,7 @@ fn apply_occurrence_constraints(
     material.phon_projection = token.phon.clone();
     material.phon = if let Some(realized) = token.realized_phon_input() {
         realized.to_owned()
-    } else if token.is_saturated() {
+    } else if token.is_saturated() && !crate::phon_parts::needs_material(&token.rule_sign) {
         token.phon_form()?
     } else {
         token.symbolic_phon_form()
@@ -1800,7 +1939,11 @@ struct FillerPhonHost<'a> {
 impl crate::case_eval::CaseHost for FillerPhonHost<'_> {
     type Value = String;
     type Error = CxgError;
-    fn matches(&self, case: &TypedCase, condition: &CaseCondition) -> Result<bool, CxgError> {
+    fn matches(
+        &self,
+        case: &TypedCase,
+        condition: &CaseCondition,
+    ) -> Result<crate::case_eval::CaseMatch, CxgError> {
         match self.source {
             FillerPhonSource::Stored(sign) => {
                 synchronic::sign_case_matches(sign, case, condition, self.reg)
@@ -1861,6 +2004,10 @@ fn realize_stored_filler(
     reg: &OntologyRegistry,
     declarations: &[String],
 ) -> Result<(), CxgError> {
+    if material.occurrence_sign.as_ref().is_some_and(crate::phon_parts::has_parts)
+        || material.occurrence_token.as_ref().is_some_and(|token| crate::phon_parts::needs_material(&token.rule_sign)) {
+        return Ok(());
+    }
     let (source, sign, default) = if let Some(token) = material.occurrence_token.as_ref() {
         if !token.is_saturated() {
             // Symbolic fillers retain their variables until they are saturated.
@@ -2084,6 +2231,40 @@ pub(crate) fn resume_with<'a>(
     conlang_observability::trace_entry!("language::construction", "resume_with");
     require_construction(lang, reg, construction)?;
     apply_with_committed(lang, reg, construction, committed, additional, mapping)
+}
+
+/// Internal occurrence rebuilding also admits a zero-parameter lexical Sign.
+pub(crate) fn resume_sign<'a>(
+    lang: &Language, reg: &OntologyRegistry, sign: &str,
+    committed: &[(String, BoundFiller)], additional: &[SlotFiller<'a>], mapping: &SlotMap,
+) -> Result<DerivedToken, CxgError> {
+    apply_with_committed(lang, reg, sign, committed, additional, mapping)
+}
+
+/// Adapt an already evaluated stored Sign to the occurrence/phon pipeline.
+/// No Sign selection or Syn/Sem/Prag rules are replayed here.
+pub(crate) fn token_from_evaluated_sign(
+    lang: &Language,
+    reg: &OntologyRegistry,
+    source: &SignDef,
+    evaluated: &SignDef,
+) -> Result<DerivedToken, CxgError> {
+    let mut runtime = lang.clone();
+    if let Some(sign) = runtime.signs.iter_mut().find(|s| s.name == evaluated.name) {
+        *sign = evaluated.clone();
+    } else {
+        runtime.signs.push(evaluated.clone());
+    }
+    let mut token = apply_with_committed(
+        &runtime,
+        reg,
+        &evaluated.name,
+        &[],
+        &[],
+        &SlotMap::identity(),
+    )?;
+    token.source_sign = source.clone();
+    Ok(token)
 }
 
 fn apply_with_committed<'a>(
@@ -2456,6 +2637,9 @@ fn apply_with_committed<'a>(
         prag: prag.clone(),
     };
     Ok(DerivedToken {
+        resolved_form: None,
+        realized_material: None,
+        selection_base: None,
         construction: construction.to_owned(),
         construction_id: cx.id.clone(),
         syn_categories: reg.sign_categories(&cx),

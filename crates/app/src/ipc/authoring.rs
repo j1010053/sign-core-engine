@@ -63,6 +63,7 @@ pub(crate) fn source_kind(kind: NodeKind) -> &'static str {
         NodeKind::Case => "case",
         NodeKind::CaseBranch => "case_branch",
         NodeKind::Constraint => "constraint",
+        NodeKind::PhonPart => "phon_part",
     }
 }
 
@@ -233,6 +234,7 @@ pub(crate) fn structurally_deletable(snapshot: &NodeSnapshot) -> bool {
         Some(
             AddressSegment::CaseExpression
             | AddressSegment::CaseResult
+            | AddressSegment::ApplicationCallee
             | AddressSegment::ApplicationArguments(_),
         ) => false,
         Some(_) => true,

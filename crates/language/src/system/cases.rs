@@ -55,7 +55,15 @@ impl CaseHost for SignCaseHost<'_> {
     type Value = SignValue;
     type Error = SystemError;
 
-    fn matches(&self, case: &TypedCase, condition: &CaseCondition) -> Result<bool, Self::Error> {
+    fn matches(
+        &self,
+        case: &TypedCase,
+        condition: &CaseCondition,
+    ) -> Result<crate::case_eval::CaseMatch, Self::Error> {
+        if let SignValue::Applied(token) = &self.current {
+            crate::phon_parts::schedule::check_case(token, case, condition)
+                .map_err(crate::construction::CxgError::from)?;
+        }
         self.system
             .case_condition_matches(&self.current, case, condition)
     }

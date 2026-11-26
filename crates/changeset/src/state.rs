@@ -1,4 +1,5 @@
 //! State — **演化發生時的外部環境**(修補04 §State;鳥瞰步驟 20)。
+//! Data contracts only; diagnostics are emitted by the consuming service.
 //!
 //! 年代 / 地理 / 社會 / 語言接觸。**不屬 Language**,不參與共時 Grammar、
 //! Compile 或 Grammar Engine。

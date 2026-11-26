@@ -848,7 +848,7 @@ fn item_dimension(item: &SignItem) -> Option<Dim> {
             Some(Dim::Sem)
         }
         SignItem::Sense(_) | SignItem::SenseEdge(_) => Some(Dim::Sem),
-        SignItem::Realization(_) => Some(Dim::Phon),
+        SignItem::Realization(_) | SignItem::PhonPart(_) => Some(Dim::Phon),
         SignItem::Rule(rule) => Some(rule.dim),
     }
 }

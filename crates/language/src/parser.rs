@@ -242,16 +242,47 @@ fn split_top_level_binding<'a>(
 }
 
 fn parse_sign_application(source: &str, line: usize) -> Result<SignApplication, ParseError> {
-    let Some(open) = source.find('(') else {
-        return Err(err(line, "expected a Sign application `name(...)`"));
-    };
-    let Some(arguments) = source[open + 1..].strip_suffix(')') else {
+    // Split the final postfix call, keeping the preceding application as a value.
+    let source = source.trim();
+    if !source.ends_with(')') {
         return Err(err(line, "Sign application must end with `)`"));
-    };
-    let callee = source[..open].trim();
-    if crate::type_ref::TypeRef::parse(callee).is_err() {
-        return Err(err(line, "Sign application callee must be an identifier"));
     }
+    let mut depth = 0usize;
+    let mut open = None;
+    for (index, character) in source.char_indices().rev() {
+        match character {
+            ')' => depth += 1,
+            '(' => {
+                depth = depth
+                    .checked_sub(1)
+                    .ok_or_else(|| err(line, "unbalanced application"))?;
+                if depth == 0 {
+                    open = Some(index);
+                    break;
+                }
+            }
+            _ => {}
+        }
+    }
+    let open = open.ok_or_else(|| err(line, "expected a Sign application `name(...)`"))?;
+    let arguments = &source[open + 1..source.len() - 1];
+    let target = source[..open].trim();
+    let callee = if target.starts_with('$') && !target.ends_with(')') {
+        let value = parse_argument_value(target, line)?;
+        crate::SignCallee::Value(value)
+    } else if target.ends_with(')') {
+        crate::SignCallee::Value(SignArgumentValue::Application(Box::new(
+            parse_sign_application(target, line)?,
+        )))
+    } else {
+        if crate::type_ref::TypeRef::parse(target).is_err() {
+            return Err(err(
+                line,
+                "Sign application callee must be a name or Sign value",
+            ));
+        }
+        crate::SignCallee::Named(target.to_owned())
+    };
     let mut parsed = Vec::new();
     for argument in split_arguments(arguments, line)? {
         // 具名引數 `slot: value`(步驟 15c:層②③④ 的呼叫與此處 sign 引用統一
@@ -269,7 +300,7 @@ fn parse_sign_application(source: &str, line: usize) -> Result<SignApplication, 
         });
     }
     Ok(SignApplication {
-        callee: callee.to_owned(),
+        callee,
         arguments: parsed,
         source: SourceLocation::line(line),
     })
@@ -1521,6 +1552,52 @@ fn parse_body(lang: &mut Language, body: &[Line]) -> Result<Vec<Block>, ParseErr
             continue;
         }
         // ind > base:維度區塊內容
+        if text == "constraints:" && cur_dim == Some(DimKw::Syn) {
+            in_constraints = true;
+            constraints_indent = ind;
+            continue;
+        }
+        if in_constraints {
+            blocks.last_mut().unwrap().items.push(SignItem::Constraint(parse_constraint(text, no)?));
+            continue;
+        }
+        if text == "parts:" {
+            if cur_dim != Some(DimKw::Phon) {
+                return Err(err(no, "PHON_PART_WRONG_CONTEXT: parts belongs inside phon"));
+            }
+            let mut names = std::collections::BTreeSet::new();
+            let entry_indent = body.get(index).map(|line| line.indent);
+            while index < body.len() && body[index].indent > ind {
+                let entry = &body[index];
+                if Some(entry.indent) != entry_indent {
+                    return Err(err(entry.no, "phon parts must have the same indentation"));
+                }
+                let (name, template) = match entry.text.split_once('=') {
+                    Some((name, value)) => (name.trim(), Some(value.trim())),
+                    None => (entry.text.trim(), None),
+                };
+                if !crate::phon_parts::part_name_valid(name) {
+                    return Err(err(entry.no, "PHON_PART_INVALID_SELECTOR: expected a part name"));
+                }
+                if !names.insert(name.to_owned()) {
+                    return Err(err(entry.no, format!("PHON_PART_DUPLICATE: {name}")));
+                }
+                if template.is_some_and(|value| !(value.starts_with('/') && value.ends_with('/') && value.len() >= 2)) {
+                    return Err(err(entry.no, "a phon part definition requires a /…/ template"));
+                }
+                blocks.last_mut().unwrap().items.push(SignItem::PhonPart(crate::PhonPart {
+                    id: None,
+                    name: name.to_owned(),
+                    template: template.map(str::to_owned),
+                    source: SourceLocation::line(entry.no),
+                }));
+                index += 1;
+            }
+            if names.is_empty() {
+                return Err(err(no, "parts requires at least one declaration"));
+            }
+            continue;
+        }
         let Some(dim) = cur_dim else {
             if in_constraints {
                 blocks
@@ -2348,7 +2425,7 @@ fn parse_lines(lang: &mut Language, lines: &[Line], nested: bool) -> Result<(), 
                     }
                     for branch in &selector.branches {
                         if !branch.belongs.is_empty()
-                            || !matches!(branch.result, Expression::SignApplication(_))
+                            || !matches!(&branch.result, Expression::SignApplication(application) if application.callee.named().is_some())
                         {
                             return Err(err(
                                 branch.source.line,

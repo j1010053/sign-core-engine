@@ -7,9 +7,10 @@ use super::{
     SystemError, UnitRuleRecord,
 };
 use crate::case_eval::{BranchValue, CaseEvent, CaseHost, PhonHost};
-use crate::construction::{CxgError, DerivedToken};
+use crate::construction::DerivedToken;
 use crate::diagnostic::SourceLocation;
 use crate::{codegen, Dim, Expression, SignItem, TypedCase};
+use std::cell::RefCell;
 
 struct PhonCaseHost<'a> {
     system: &'a CompiledSystem,
@@ -17,6 +18,7 @@ struct PhonCaseHost<'a> {
     default: &'a str,
     cases: &'a mut Vec<CaseRecord>,
     nested_rules: &'a mut Vec<UnitRuleRecord>,
+    material: &'a RefCell<Option<crate::phon_parts::PhonMaterial>>,
 }
 
 impl CaseHost for PhonCaseHost<'_> {
@@ -26,11 +28,12 @@ impl CaseHost for PhonCaseHost<'_> {
         &self,
         case: &TypedCase,
         condition: &crate::CaseCondition,
-    ) -> Result<bool, SystemError> {
+    ) -> Result<crate::case_eval::CaseMatch, SystemError> {
         crate::synchronic::token_case_matches(self.token, case, condition, &self.system.ontology)
             .map_err(SystemError::InvalidSignExpression)
     }
     fn base(&self) -> Result<String, SystemError> {
+        *self.material.borrow_mut() = self.token.phon_material().cloned();
         Ok(self.default.to_owned())
     }
     fn leaf(&mut self, expression: &Expression) -> Result<BranchValue<String>, SystemError> {
@@ -46,6 +49,12 @@ impl CaseHost for PhonCaseHost<'_> {
 
 impl PhonHost for PhonCaseHost<'_> {
     fn expand(&self, template: &str) -> Result<String, SystemError> {
+        if self.token.resolved_form.is_some() || crate::reference::scan_phon_interpolations(template).iter().any(|r| r.part.is_some()) {
+            let material = crate::phon_parts::expand(self.token, template).map_err(crate::construction::CxgError::from)?;
+            let text = material.text.clone();
+            *self.material.borrow_mut() = Some(material);
+            return Ok(text);
+        }
         self.token
             .expand_phon_template(template)
             .map_err(Into::into)
@@ -63,17 +72,9 @@ impl PhonHost for PhonCaseHost<'_> {
             self.nested_rules,
             self.cases,
         )?;
-        let SignValue::Applied(nested) = nested else {
-            return Err(self.invalid("phon projection did not produce an applied Sign".to_owned()));
-        };
-        if !nested.is_saturated() {
-            return Err(SystemError::Construction(CxgError::Unsaturated(
-                nested.missing_required(),
-            )));
-        }
-        let realization = self
-            .system
-            .realize_phon(&EvaluatedToken::already_evaluated(nested))?;
+        let nested = self.system.evaluated_value_token(nested)?;
+        let realization = self.system.realize_phon(&nested)?;
+        *self.material.borrow_mut() = realization.material.clone();
         self.cases.extend(realization.cases);
         self.nested_rules.extend(realization.nested_rules);
         Ok(realization.input.into_inner())
@@ -81,6 +82,13 @@ impl PhonHost for PhonCaseHost<'_> {
 }
 
 impl CompiledSystem {
+    /// Realize a selected stored or applied Sign without selecting it again.
+    /// Required residual parameters must be bound before phon is requested.
+    pub fn realize_sign_value(&self, value: &SignValue) -> Result<PhonRealization, SystemError> {
+        let token = self.evaluated_value_token(value.clone())?;
+        self.realize_phon(&token)
+    }
+
     fn evaluate_phon_case(
         &self,
         token: &DerivedToken,
@@ -88,6 +96,7 @@ impl CompiledSystem {
         default: &str,
         cases: &mut Vec<CaseRecord>,
         nested_rules: &mut Vec<UnitRuleRecord>,
+        material: &RefCell<Option<crate::phon_parts::PhonMaterial>>,
     ) -> Result<(String, Option<usize>, SourceLocation), SystemError> {
         let result = crate::case_eval::evaluate(
             case,
@@ -97,6 +106,7 @@ impl CompiledSystem {
                 default,
                 cases,
                 nested_rules,
+                material,
             },
         )?;
         Ok((result.value, result.branch, result.source))
@@ -125,6 +135,7 @@ impl CompiledSystem {
         let mut cases = Vec::new();
         let mut nested_rules = Vec::new();
         let default = token.phon_form()?;
+        let material = RefCell::new(token.phon_material().cloned());
         let mut typed = None;
         if let Some(realization) = realization {
             typed = Some(self.evaluate_phon_case(
@@ -133,6 +144,7 @@ impl CompiledSystem {
                 &default,
                 &mut cases,
                 &mut nested_rules,
+                &material,
             )?);
         }
         let (input, branch, source) = if let Some(result) = typed {
@@ -143,8 +155,13 @@ impl CompiledSystem {
         if !crate::phon_rules::is_pure_input(&input) {
             return Err(SystemError::ImpureRealizedPhon(input));
         }
+        let material = material.into_inner();
+        if let Some(material) = &material {
+            crate::phon_parts::validate_positions(token, material).map_err(crate::construction::CxgError::from)?;
+        }
         Ok(PhonRealization {
             input: RealizedPhonInput(input),
+            material,
             branch,
             source,
             slot_reads,

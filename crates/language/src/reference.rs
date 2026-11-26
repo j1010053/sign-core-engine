@@ -389,6 +389,9 @@ pub struct Interpolation {
     pub inner: String,
     /// 括號內解析出的主體;內容非法時為錯誤。
     pub subject: Result<Subject, RefError>,
+    /// Present only for the phon-specific scanner. Ordinary Sign interpolation
+    /// never accepts a part in place of a Sign.
+    pub part: Option<String>,
 }
 
 impl Interpolation {
@@ -424,8 +427,21 @@ pub fn scan_interpolations(template: &str) -> Vec<Interpolation> {
             end,
             inner: inner.to_owned(),
             subject: parse(&SUBJECT_ONLY, inner).map(|read| read.subject),
+            part: None,
         });
         index = end;
+    }
+    found
+}
+
+/// Phon interpolation admits a named material selector in addition to slots.
+pub fn scan_phon_interpolations(template: &str) -> Vec<Interpolation> {
+    let mut found = scan_interpolations(template);
+    for reference in &mut found {
+        if let Ok(part) = crate::phon_parts::PhonPartRef::parse(&reference.inner) {
+            reference.subject = Ok(part.subject);
+            reference.part = Some(part.part);
+        }
     }
     found
 }

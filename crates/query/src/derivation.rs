@@ -15,9 +15,9 @@
 //! 故本模組明確分兩層:[`DerivationNode`] 是跨 sign 的世系節點,
 //! 其 `senses` 才掛該 sign 內部的義項邊。
 
-use serde::{Deserialize, Serialize};
 use conlang_language::sem::SemNode;
 use conlang_language::{CompiledSystem, DerivationKind, SenseTransparency, SignDef};
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 /// 一條**義項內部**的衍生邊(同一個 sign 之內)。

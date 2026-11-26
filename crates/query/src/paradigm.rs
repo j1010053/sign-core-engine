@@ -100,9 +100,11 @@ pub fn paradigms(system: &CompiledSystem) -> ParadigmCatalog {
                         Expression::SignApplication(application) => ParadigmBranch {
                             selector,
                             application: format_sign_application(application),
-                            member: application.callee.clone(),
-                            member_id: language
-                                .sign_named(&application.callee)
+                            member: application.callee.to_string(),
+                            member_id: application
+                                .callee
+                                .named()
+                                .and_then(|name| language.sign_named(name))
                                 .map(|sign| sign.id.to_string()),
                         },
                         other => ParadigmBranch {

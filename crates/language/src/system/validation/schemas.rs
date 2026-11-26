@@ -20,6 +20,7 @@ pub(in crate::system) fn validate_typed_schemas(
     let mut scope_languages = externals.to_vec();
     scope_languages.push(language);
     let type_param_scopes = crate::ontology::trait_type_param_scopes(&scope_languages);
+    super::parts::validate(language, externals, registry, report);
 
     fn expression_leaves<'a>(expression: &'a Expression, output: &mut Vec<&'a Expression>) {
         match expression {

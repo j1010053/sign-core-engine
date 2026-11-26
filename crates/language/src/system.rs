@@ -10,6 +10,7 @@ mod cases;
 mod paradigm;
 mod phon;
 mod validation;
+mod values;
 
 use paradigm::{paradigm_parameters, validate_paradigms};
 pub use validation::{
@@ -208,6 +209,8 @@ impl RealizedPhonInput {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PhonRealization {
     pub input: RealizedPhonInput,
+    /// Selected material before realization rules and global phonology.
+    pub material: Option<crate::phon_parts::PhonMaterial>,
     /// `None` means the deep/default template was used.
     pub branch: Option<usize>,
     pub source: SourceLocation,
@@ -367,6 +370,21 @@ pub struct SystemDerivation {
     pub cases: Vec<CaseRecord>,
 }
 
+impl SystemDerivation {
+    /// Diagnostics can accompany a surface; callers must not treat that surface
+    /// as successful when either the feature or phonology pipeline reports errors.
+    pub fn has_errors(&self) -> bool {
+        self.diagnostics
+            .iter()
+            .any(|d| d.severity == Severity::Error)
+            || self.phon_steps.iter().any(|step| {
+                step.diags
+                    .iter()
+                    .any(|d| d.level == tshiatun_core::diag::DiagLevel::Error)
+            })
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct CompiledSystem {
     package_scope: crate::package_scope::PackageScope,
@@ -397,7 +415,7 @@ pub struct CompiledSystem {
 /// 這是個約定,不是機制。唯一的旁證是 compile 的 **dump golden**(每 pass 一份)
 /// ——編譯語意一變它們就會 churn,審查時看得到。若某次改動讓那些 golden 動了
 /// 而此處沒動,那就是漏了。
-pub const COMPILER_SEMANTICS_VERSION: &str = "conlang-compile/10";
+pub const COMPILER_SEMANTICS_VERSION: &str = "conlang-compile/12";
 
 /// Exact owned entry point requested by P38–P44. Use `compile_system_ref` when
 /// the caller wants to retain its original `Language` without cloning first.
@@ -831,7 +849,7 @@ impl CompiledSystem {
     ) -> Result<(SignEvaluation, Vec<CaseRecord>), SystemError> {
         let mut sign = self.ontology.effective_sign(local);
         for ((dim, feature), value) in context.features() {
-            if !matches!(dim, Dim::Syn | Dim::Sem) {
+            if !matches!(dim, Dim::Syn | Dim::Sem | Dim::Prag) {
                 return Err(SystemError::UnsupportedFeatureDimension { dim: *dim });
             }
             let declaration = sign.items.iter().rev().find_map(|item| match item {
@@ -914,7 +932,7 @@ impl CompiledSystem {
         value: &SignValue,
         case: &TypedCase,
         condition: &CaseCondition,
-    ) -> Result<bool, SystemError> {
+    ) -> Result<crate::case_eval::CaseMatch, SystemError> {
         match value {
             SignValue::Stored(evaluation) => {
                 synchronic::sign_case_matches(&evaluation.sign, case, condition, &self.ontology)
@@ -941,7 +959,7 @@ impl CompiledSystem {
     fn contextual_base_sign(&self, evaluation: &SignEvaluation) -> Result<SignDef, SystemError> {
         let mut base = self.ontology.effective_sign(&evaluation.source_sign);
         for ((dim, name), value) in evaluation.context.features() {
-            if !matches!(dim, Dim::Syn | Dim::Sem) {
+            if !matches!(dim, Dim::Syn | Dim::Sem | Dim::Prag) {
                 return Err(SystemError::UnsupportedFeatureDimension { dim: *dim });
             }
             let declaration = base.items.iter().rev().find_map(|item| match item {
@@ -1010,16 +1028,15 @@ impl CompiledSystem {
         rules: &mut Vec<UnitRuleRecord>,
         cases: &mut Vec<CaseRecord>,
     ) -> Result<SignValue, SystemError> {
-        if stack.iter().any(|name| name == &application.callee) {
+        let Some(callee) = application.callee.named() else {
+            return self.apply_value_application(current, application, stack, rules, cases);
+        };
+        if stack.iter().any(|name| name == callee) {
             let mut cycle = stack.to_vec();
-            cycle.push(application.callee.clone());
+            cycle.push(callee.to_owned());
             return Err(SystemError::SignApplicationCycle(cycle));
         }
-        if let Some(paradigm) = self
-            .effective_language
-            .paradigm_named(&application.callee)
-            .cloned()
-        {
+        if let Some(paradigm) = self.effective_language.paradigm_named(callee).cloned() {
             return self.apply_paradigm_application(
                 current,
                 &paradigm,
@@ -1031,14 +1048,14 @@ impl CompiledSystem {
         }
         let local = self
             .effective_language
-            .sign_named(&application.callee)
-            .ok_or_else(|| SystemError::UnknownSign(application.callee.clone()))?;
+            .sign_named(callee)
+            .ok_or_else(|| SystemError::UnknownSign(callee.to_owned()))?;
         let effective = self.ontology.effective_sign(local);
         let parameters = construction::parameters_of(&effective);
         let mut bindings = Vec::<(String, Option<BoundFiller>)>::new();
         let mut application_mapping = SlotMap::identity();
         let mut next_stack = stack.to_vec();
-        next_stack.push(application.callee.clone());
+        next_stack.push(callee.to_owned());
         for argument in &application.arguments {
             let name = match &argument.name {
                 Some(name) => name.clone(),
@@ -1061,48 +1078,19 @@ impl CompiledSystem {
                     "argument {name:?} is supplied more than once"
                 )));
             }
-            let value = match &argument.value {
-                SignArgumentValue::SelfSign => Some(self.bound_filler_from_value(current)?),
-                SignArgumentValue::Slot(slot) => match current {
-                    SignValue::Stored(_) => {
+            let value =
+                match self.argument_value(current, &argument.value, &next_stack, rules, cases)? {
+                    Some(value) => Some(self.bound_filler_from_value(&value)?),
+                    None => {
+                        let SignArgumentValue::Slot(slot) = &argument.value else {
+                            unreachable!()
+                        };
                         if slot != &name {
-                            application_mapping = application_mapping.rename(&name, slot);
+                            application_mapping = application_mapping.with_argument_alias(&name, slot);
                         }
                         None
                     }
-                    SignValue::Applied(token) => {
-                        if let Some((_, filler)) = token
-                            .bound_fillers()
-                            .iter()
-                            .find(|(bound, _)| bound == slot)
-                        {
-                            Some(filler.clone())
-                        } else if token
-                            .residual_slots()
-                            .iter()
-                            .any(|parameter| parameter.name == *slot)
-                        {
-                            // A free variable from an already-applied Sign is
-                            // passed by alias, not silently replaced by the
-                            // callee's parameter name.
-                            if slot != &name {
-                                application_mapping = application_mapping.rename(&name, slot);
-                            }
-                            None
-                        } else {
-                            return Err(SystemError::InvalidSignExpression(format!(
-                                "unknown slot variable {slot:?} in applied Sign {:?}",
-                                token.construction
-                            )));
-                        }
-                    }
-                },
-                SignArgumentValue::Application(nested) => {
-                    let nested =
-                        self.apply_sign_application(current, nested, &next_stack, rules, cases)?;
-                    Some(self.bound_filler_from_value(&nested)?)
-                }
-            };
+                };
             bindings.push((name, value));
         }
 
@@ -1142,7 +1130,7 @@ impl CompiledSystem {
         let mut token = construction::resume_with(
             &self.effective_language,
             &self.ontology,
-            &application.callee,
+            callee,
             &committed,
             &[],
             &application_mapping,
@@ -1230,6 +1218,9 @@ impl CompiledSystem {
         cases: &mut Vec<CaseRecord>,
     ) -> Result<SignValue, SystemError> {
         let token = self.resolve_deferred_autofills(token, stack, rules, cases)?;
+        let selection_base = crate::phon_parts::needs_material(&token.rule_sign)
+            .then(|| Box::new(token.clone()));
+        let token = self.finalize_part_occurrences(token, stack, rules, cases, false)?;
         let expressions = token
             .rule_sign
             .items
@@ -1251,7 +1242,111 @@ impl CompiledSystem {
             };
             value = self.evaluate_sign_case(value, &case, cases, stack, rules)?;
         }
+        if let SignValue::Applied(token) = value {
+            let mut token = self.finalize_part_occurrences(token, stack, rules, cases, true)?;
+            if let Some(base) = selection_base {
+                if base.construction_id == token.construction_id { token.selection_base = Some(base); }
+            }
+            value = SignValue::Applied(token);
+        }
         Ok(value)
+    }
+
+    /// Resolve each occurrence once after its consumer's selected fragment has
+    /// supplied slot features. Material reads themselves never run Sign code.
+    fn finalize_part_occurrences(
+        &self,
+        mut token: DerivedToken,
+        stack: &[String],
+        rules: &mut Vec<UnitRuleRecord>,
+        cases: &mut Vec<CaseRecord>,
+        finish: bool,
+    ) -> Result<DerivedToken, SystemError> {
+        use construction::BoundFiller;
+        let deferred = if finish { std::collections::BTreeSet::new() } else { crate::phon_parts::conditional_slot_targets(&token.rule_sign) };
+        let mut bound = token.bound_fillers().to_vec();
+        let mut changed = false;
+        for (slot, filler) in &mut bound {
+            if deferred.contains(slot) { continue; }
+            let pending = match filler {
+                BoundFiller::Owned { committed, .. } => crate::phon_parts::has_parts(committed),
+                BoundFiller::Derived(child) => child.resolved_form.is_none() && crate::phon_parts::needs_material(&child.rule_sign),
+            };
+            if !pending {
+                if let BoundFiller::Derived(child) = filler {
+                    if child.resolved_form.is_some() && !crate::phon_parts::has_parts(&child.rule_sign)
+                        && child.realized_phon_input().is_none() && child.is_saturated() {
+                        let realized = self.realize_phon(&EvaluatedToken::already_evaluated((**child).clone()))?;
+                        child.record_realized_phon_input(realized.input.into_inner());
+                        child.realized_material = realized.material;
+                        cases.extend(realized.cases);
+                        rules.extend(realized.nested_rules);
+                        changed = true;
+                    }
+                }
+                continue;
+            }
+            let child = match filler {
+                BoundFiller::Owned { committed, base, .. } => {
+                    let mut runtime = self.effective_language.clone();
+                    if let Some(source) = runtime.signs.iter_mut().find(|sign| sign.name == base.name) { *source = base.clone(); }
+                    else { runtime.signs.push(base.clone()); }
+                    let mut child = construction::instantiate_sign(&runtime, &self.ontology, &base.name, &[], &SlotMap::identity())?;
+                    let base_syn = base.project(Dim::Syn, &self.ontology);
+                    let mut context = DerivationContext::new();
+                    for (path, value) in committed.project(Dim::Syn, &self.ontology).defs {
+                        if base_syn.defs.iter().any(|(key, held)| key == &path && held == &value) { continue; }
+                        if let Some(name) = path.strip_prefix("syn.") { context = context.feature(Dim::Syn, name, value); }
+                    }
+                    child = self.apply_context(child, &context)?;
+                    child
+                }
+                BoundFiller::Derived(child) => (**child).clone(),
+            };
+            let mut child_stack = stack.to_vec();
+            child_stack.push(child.construction.clone());
+            let mut child_rules = Vec::new();
+            let value = self.evaluate_applied_sign(child, &child_stack, &mut child_rules, cases)?;
+            let mut child = self.evaluated_value_token(value)?.into_token();
+            if !crate::phon_parts::has_parts(&child.rule_sign) && child.is_saturated() {
+                let realized = self.realize_phon(&EvaluatedToken::already_evaluated(child.clone()))?;
+                child.record_realized_phon_input(realized.input.into_inner());
+                child.realized_material = realized.material;
+                cases.extend(realized.cases);
+                child_rules.extend(realized.nested_rules);
+            }
+            rules.extend(child_rules.into_iter().map(|mut record| { record.unit = format!("{slot}.{}", record.unit); record }));
+            *filler = BoundFiller::Derived(Box::new(child));
+            changed = true;
+        }
+        if changed {
+            let mut runtime = self.effective_language.clone();
+            if let Some(source) = runtime.signs.iter_mut().find(|sign| sign.name == token.construction) { *source = token.source_sign().clone(); }
+            else { runtime.signs.push(token.source_sign().clone()); }
+            let mut rebuilt = construction::resume_sign(&runtime, &self.ontology, &token.construction, &bound, &[], token.invocation_mapping())?;
+            let mut context = DerivationContext::new();
+            for ((dim, name), value) in token.context_features() { context = context.feature(*dim, name.clone(), value.clone()); }
+            rebuilt = self.apply_context(rebuilt, &context)?;
+            // The consumer's cases are already committed. Rebind its semantic
+            // roles against the completed children without selecting cases again.
+            token = if finish { self.run_token_rules(rebuilt)?.0 } else { rebuilt };
+        }
+        let uses_parts = crate::phon_parts::needs_material(&token.rule_sign)
+            || token.bound_fillers().iter().any(|(_, filler)| matches!(filler, BoundFiller::Derived(child) if child.resolved_form.is_some()));
+        if finish && token.is_saturated() && uses_parts {
+            token.resolved_form = Some(crate::phon_parts::resolve(&token).map_err(construction::CxgError::from)?);
+            if crate::phon_parts::has_parts(&token.rule_sign) {
+                crate::phon_parts::validate_positions(&token, token.phon_material().unwrap_or(&crate::phon_parts::PhonMaterial::default()))
+                    .map_err(construction::CxgError::from)?;
+            }
+            if let Some(material) = token.phon_material() {
+                // Realization may select another template. Position constraints
+                // are checked against that selected material in realize_phon.
+                let root = format!("/{}/", material.text);
+                if let Some((_, value)) = token.phon.iter_mut().find(|(path, _)| path == "phon") { *value = root; }
+            }
+        }
+        Ok(token)
     }
 
     fn rebuild_applied_with_source(
@@ -1272,7 +1367,7 @@ impl CompiledSystem {
         } else {
             runtime.signs.push(source_sign.clone());
         }
-        let mut token = construction::resume_with(
+        let mut token = construction::resume_sign(
             &runtime,
             &self.ontology,
             &source_sign.name,
@@ -1470,21 +1565,15 @@ impl CompiledSystem {
     /// [`EvaluatedToken`]。這是 [`Self::apply_construction`] 與 [`Self::realize_phon`]
     /// 之間缺的那一段——`derive_with_context` 內部走的也是同一段。
     ///
-    /// sign-body 的 case 可以回傳**另一個** sign(如 `walk` 的 `en_3sg({$self})`);
-    /// 那種情形不是一個可實現的 token,故回 `InvalidSignExpression`,與
-    /// `derive_with_context` 的處置一致。
+    /// Sign-body `case` may select another stored or applied Sign. The selected
+    /// identity is preserved when adapting it to the occurrence/phon pipeline.
     pub fn evaluate_token(&self, token: DerivedToken) -> Result<EvaluatedToken, SystemError> {
         conlang_observability::trace_entry!("language::system", "evaluate_token");
         let stack = vec![token.construction.clone()];
         let mut rules = Vec::new();
         let mut cases = Vec::new();
         let value = self.evaluate_applied_sign(token, &stack, &mut rules, &mut cases)?;
-        let SignValue::Applied(token) = value else {
-            return Err(SystemError::InvalidSignExpression(
-                "a saturated construction must evaluate to an applied Sign".to_owned(),
-            ));
-        };
-        Ok(EvaluatedToken(token))
+        self.evaluated_value_token(value)
     }
 
     /// **只跑到「filler 填進槽」**(§3.1:部分入口)。token rules 與 sign-body `case:`
@@ -1515,105 +1604,8 @@ impl CompiledSystem {
         .map_err(SystemError::from)
     }
 
-    fn apply_arguments_to_token<'a>(
-        &self,
-        source: &DerivedToken,
-        additional: &[SlotFiller<'a>],
-    ) -> Result<DerivedToken, SystemError> {
-        let mut supplied = BTreeSet::new();
-        for filler in additional {
-            if !supplied.insert(filler.slot) {
-                return Err(SystemError::Construction(CxgError::DuplicateFill(
-                    filler.slot.to_owned(),
-                )));
-            }
-        }
-
-        let own_names = source
-            .own_residual_slots()
-            .iter()
-            .map(|slot| slot.name.as_str())
-            .collect::<BTreeSet<_>>();
-        let own_additional = additional
-            .iter()
-            .copied()
-            .filter(|filler| own_names.contains(filler.slot))
-            .collect::<Vec<_>>();
-        let mut consumed = own_additional
-            .iter()
-            .map(|filler| filler.slot)
-            .collect::<BTreeSet<_>>();
-
-        let mut rebound = source.bound_fillers().to_vec();
-        for (_, filler) in &mut rebound {
-            let BoundFiller::Derived(nested) = filler else {
-                continue;
-            };
-            let nested_names = nested
-                .residual_slots()
-                .iter()
-                .map(|slot| slot.name.as_str())
-                .collect::<BTreeSet<_>>();
-            let nested_additional = additional
-                .iter()
-                .copied()
-                .filter(|argument| nested_names.contains(argument.slot))
-                .collect::<Vec<_>>();
-            if nested_additional.is_empty() {
-                continue;
-            }
-            consumed.extend(nested_additional.iter().map(|argument| argument.slot));
-            **nested = self.apply_arguments_to_token(nested, &nested_additional)?;
-        }
-        if let Some(unknown) = additional
-            .iter()
-            .find(|filler| !consumed.contains(filler.slot))
-        {
-            return Err(SystemError::Construction(CxgError::UnknownSlot {
-                construction: source.construction.clone(),
-                slot: unknown.slot.to_owned(),
-            }));
-        }
-
-        let mut runtime = self.effective_language.clone();
-        if let Some(existing) = runtime
-            .signs
-            .iter_mut()
-            .find(|candidate| candidate.name == source.source_sign().name)
-        {
-            *existing = source.source_sign().clone();
-        } else {
-            runtime.signs.push(source.source_sign().clone());
-        }
-        let mut token = construction::resume_with(
-            &runtime,
-            &self.ontology,
-            &source.construction,
-            &rebound,
-            &own_additional,
-            source.invocation_mapping(),
-        )?;
-        let mut context = DerivationContext::new();
-        for ((dim, name), value) in source.context_features() {
-            context = context.feature(*dim, name.clone(), value.clone());
-        }
-        token = self.apply_context(token, &context)?;
-        let mut rules = Vec::new();
-        let mut cases = Vec::new();
-        let stack = vec![source.construction.clone()];
-        let value = self.evaluate_applied_sign(token, &stack, &mut rules, &mut cases)?;
-        let SignValue::Applied(token) = value else {
-            return Err(SystemError::InvalidSignExpression(
-                "supplying arguments must return an applied Sign".to_owned(),
-            ));
-        };
-        Self::check_context(&token, &context)?;
-        Ok(token)
-    }
-
-    /// Apply more named arguments to a Sign value. An unsaturated Sign stays
-    /// an ordinary Sign value with free variables and residual constraints;
-    /// the input value is immutable.
+    /// Supply arguments to an immutable Sign value, rebuilding from its source.
+    /// Selection of an outer Paradigm is already complete.
     pub fn apply_arguments<'a>(
         &self,
         sign: &SignValue,
@@ -1622,44 +1614,18 @@ impl CompiledSystem {
         conlang_observability::trace_entry!("language::system", "apply_arguments");
         let names = self.external_filler_names(additional)?;
         let mapped = Self::bind_external_fillers(additional, &names);
-        let additional = mapped.as_slice();
-        match sign {
-            SignValue::Stored(evaluation) => {
-                let mut runtime = self.effective_language.clone();
-                if let Some(existing) = runtime
-                    .signs
-                    .iter_mut()
-                    .find(|candidate| candidate.name == evaluation.sign.name)
-                {
-                    *existing = evaluation.source_sign.clone();
-                } else {
-                    runtime.signs.push(evaluation.source_sign.clone());
-                }
-                let mut token = construction::apply_with(
-                    &runtime,
+        let bound = mapped
+            .iter()
+            .map(|argument| {
+                construction::capture_filler(
+                    &self.effective_language,
                     &self.ontology,
-                    &evaluation.sign.name,
-                    additional,
-                    &SlotMap::identity(),
-                )?;
-                token = self.apply_context(token, &evaluation.context)?;
-                let mut rules = Vec::new();
-                let mut cases = Vec::new();
-                let value = self.evaluate_applied_sign(
-                    token,
-                    std::slice::from_ref(&evaluation.sign.name),
-                    &mut rules,
-                    &mut cases,
-                )?;
-                if let SignValue::Applied(token) = &value {
-                    Self::check_context(token, &evaluation.context)?;
-                }
-                Ok(value)
-            }
-            SignValue::Applied(token) => self
-                .apply_arguments_to_token(token, additional)
-                .map(SignValue::Applied),
-        }
+                    argument.filler,
+                )
+                .map(|filler| (argument.slot.to_owned(), filler))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        self.apply_bound_arguments(sign, &bound, &[], &[], &mut Vec::new(), &mut Vec::new())
     }
 
     pub fn recontextualize_token(
@@ -1697,10 +1663,14 @@ impl CompiledSystem {
 
     fn run_token_rules(
         &self,
-        token: DerivedToken,
+        mut token: DerivedToken,
     ) -> Result<(DerivedToken, Vec<UnitRuleRecord>, Vec<CaseRecord>), SystemError> {
         let unit = token.construction.clone();
-        let (token, records, occurrence_cases) =
+        let (deferred, _) = crate::phon_parts::schedule::deferred_items(&token);
+        let full_sign = token.rule_sign.clone();
+        token.rule_sign.items = token.rule_sign.items.iter().enumerate()
+            .filter(|(index, _)| !deferred.contains(index)).map(|(_, item)| item.clone()).collect();
+        let (mut token, records, occurrence_cases) =
             construction::evaluate_token_pipeline(token, &self.ontology).map_err(|error| {
                 match error {
                     construction::TokenExpressionError::UndeclaredFeature { dim, name } => {
@@ -1728,6 +1698,7 @@ impl CompiledSystem {
                     }
                 }
             })?;
+        token.rule_sign = full_sign;
         let trace = records
             .into_iter()
             .map(|record| UnitRuleRecord {
@@ -1763,7 +1734,12 @@ impl CompiledSystem {
                 .find(|(path, _)| path == &format!("syn.{name}"))
                 .map(|(_, value)| value.as_str()),
             Dim::Sem => token.sem.features.get(name).map(String::as_str),
-            Dim::Phon | Dim::Prag => None,
+            Dim::Prag => token
+                .prag
+                .iter()
+                .find(|(path, _)| path == &format!("prag.{name}"))
+                .map(|(_, value)| value.as_str()),
+            Dim::Phon => None,
         }
     }
 
@@ -1773,7 +1749,7 @@ impl CompiledSystem {
         context: &DerivationContext,
     ) -> Result<DerivedToken, SystemError> {
         for ((dim, name), value) in context.features() {
-            if !matches!(dim, Dim::Syn | Dim::Sem) {
+            if !matches!(dim, Dim::Syn | Dim::Sem | Dim::Prag) {
                 return Err(SystemError::UnsupportedFeatureDimension { dim: *dim });
             }
             let declaration = token
@@ -1825,7 +1801,8 @@ impl CompiledSystem {
                 Dim::Sem => {
                     output.sem.features.insert(name.clone(), value.clone());
                 }
-                Dim::Phon | Dim::Prag => unreachable!("parser only permits syn/sem features"),
+                Dim::Prag => output.prag.push((format!("prag.{name}"), value.clone())),
+                Dim::Phon => unreachable!("phon features are rejected before context injection"),
             }
             output.remember_context(*dim, name.clone(), value.clone());
         }
@@ -1838,7 +1815,7 @@ impl CompiledSystem {
         ontology: &OntologyRegistry,
     ) -> Result<(), SystemError> {
         for ((dim, name), expected) in context.features() {
-            if !matches!(dim, Dim::Syn | Dim::Sem) {
+            if !matches!(dim, Dim::Syn | Dim::Sem | Dim::Prag) {
                 return Err(SystemError::UnsupportedFeatureDimension { dim: *dim });
             }
             let path = format!("{}.{}", dim.keyword(), name);
@@ -1862,7 +1839,7 @@ impl CompiledSystem {
 
     fn check_context(token: &DerivedToken, context: &DerivationContext) -> Result<(), SystemError> {
         for ((dim, name), expected) in context.features() {
-            if !matches!(dim, Dim::Syn | Dim::Sem) {
+            if !matches!(dim, Dim::Syn | Dim::Sem | Dim::Prag) {
                 return Err(SystemError::UnsupportedFeatureDimension { dim: *dim });
             }
             let actual = Self::token_feature(token, *dim, name);
@@ -1962,12 +1939,7 @@ impl CompiledSystem {
                 Err(error) if is_candidate_compatibility_mismatch(&error) => continue,
                 Err(error) => return Err(error),
             };
-            let SignValue::Applied(token) = value else {
-                return Err(SystemError::InvalidSignExpression(format!(
-                    "candidate {:?} did not evaluate to an applied Sign",
-                    sign.name
-                )));
-            };
+            let token = self.evaluated_value_token(value)?.into_token();
             if !token.is_saturated() {
                 continue;
             }
@@ -2151,11 +2123,7 @@ impl CompiledSystem {
             .collect::<Vec<_>>();
         let stack = vec![construction.to_owned()];
         let value = self.evaluate_applied_sign(token, &stack, &mut rules, &mut cases)?;
-        let SignValue::Applied(mut token) = value else {
-            return Err(SystemError::InvalidSignExpression(
-                "a saturated construction must evaluate to an applied Sign".to_owned(),
-            ));
-        };
+        let mut token = self.evaluated_value_token(value)?.into_token();
         Self::check_context(&token, &context)?;
         let final_occurrences = token.take_occurrence_records();
         rules.extend(final_occurrences.iter().flat_map(|occurrence| {
@@ -2199,6 +2167,12 @@ impl CompiledSystem {
         rules.extend(realization.nested_rules.iter().cloned());
         cases.extend(realization.cases.iter().cloned());
         token.record_realized_phon_input(realization.input.as_str().to_owned());
+        token.realized_material = realization.material.clone();
+        // Explicitly empty parts can yield no phonological word at all.
+        let (phon_steps, surface) = if token.resolved_form.is_some()
+            && realization.input.as_str().chars().all(|ch| ch.is_whitespace() || ch == '+') {
+            (Vec::new(), String::new())
+        } else {
         let word = tshiatun_dsl::build_phrase(&program, realization.input.as_str())
             .map_err(|error| SystemError::PhonRuntime(error.to_string()))?;
         let fallback = word.clone();
@@ -2210,6 +2184,8 @@ impl CompiledSystem {
             .unwrap_or(&fallback);
         let surface = tshiatun_dsl::surface_phrase(&program, last)
             .map_err(|error| SystemError::PhonRuntime(error.to_string()))?;
+        (phon_steps, surface)
+        };
         let diagnostics: Vec<_> = rules
             .iter()
             .filter(|entry| entry.record.status == RuleStatus::Error)

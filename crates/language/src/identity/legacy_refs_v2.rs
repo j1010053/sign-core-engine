@@ -199,20 +199,15 @@ fn collect_application_refs(
     paradigms: &BTreeMap<String, NodeId>,
     refs: &mut Vec<RefBindingV1>,
 ) {
-    refs.push(RefBindingV1 {
-        owner: owner.clone(),
-        field: "application.callee".to_owned(),
-        target: callable_reference_target(&application.callee, signs, paradigms),
-    });
-    if application.callee.contains('<') {
-        collect_reference_type_parts(
-            &application.callee,
-            "application.type_ref",
-            owner,
-            traits,
-            refs,
-            false,
-        );
+    if let Some(name) = application.callee.named() {
+        refs.push(RefBindingV1 {
+            owner: owner.clone(),
+            field: "application.callee".to_owned(),
+            target: callable_reference_target(name, signs, paradigms),
+        });
+        if name.contains('<') {
+            collect_reference_type_parts(name, "application.type_ref", owner, traits, refs, false);
+        }
     }
     for (index, argument) in application.arguments.iter().enumerate() {
         let crate::SignArgumentValue::Application(nested) = &argument.value else {
@@ -533,10 +528,14 @@ pub(super) fn collect_refs(language: &Language, entries: &[NodeEntryV1]) -> Vec<
                 "slot_map.autofill".to_owned(),
                 reference_target(filler, NodeKind::Sign, &signs),
             )),
-            SignItem::SlotMap(crate::SlotMapOp::AutoFillCall { filler, .. }) => Some((
-                "slot_map.autofill".to_owned(),
-                callable_reference_target(&filler.callee, &signs, &paradigms),
-            )),
+            SignItem::SlotMap(crate::SlotMapOp::AutoFillCall { filler, .. }) => {
+                filler.callee.named().map(|name| {
+                    (
+                        "slot_map.autofill".to_owned(),
+                        callable_reference_target(name, &signs, &paradigms),
+                    )
+                })
+            }
             // `[*]` 不指名 trait,無引用可綁。
             SignItem::RoleDecl(role) => role.constraint.category().map(|category| {
                 (
@@ -576,10 +575,10 @@ pub(super) fn collect_refs(language: &Language, entries: &[NodeEntryV1]) -> Vec<
         }
         match item {
             SignItem::SlotMap(crate::SlotMapOp::AutoFillCall { filler, .. })
-                if filler.callee.contains('<') =>
+                if filler.callee.named().is_some_and(|name| name.contains('<')) =>
             {
                 collect_reference_type_parts(
-                    &filler.callee,
+                    filler.callee.named().expect("named callee checked"),
                     "slot_map.type_ref",
                     &entry.id,
                     &traits,

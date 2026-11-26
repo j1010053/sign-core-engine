@@ -35,6 +35,8 @@ pub(crate) fn update_for(
         }
         (NodeKind::Definition, "path") => Ok(NodeUpdate::DefinitionPath(value.to_owned())),
         (NodeKind::Definition, "value") => Ok(NodeUpdate::DefinitionValue(value.to_owned())),
+        (NodeKind::PhonPart, "name") => Ok(NodeUpdate::PhonPartName(value.to_owned())),
+        (NodeKind::PhonPart, "template") => Ok(NodeUpdate::PhonPartTemplate((value != "none").then(|| value.to_owned()))),
         (NodeKind::FeatureValue, "value") => Ok(NodeUpdate::FeatureAssignment(value.to_owned())),
         (NodeKind::Rule | NodeKind::FeatureRule, "body") => {
             Ok(NodeUpdate::RuleBody(value.to_owned()))
@@ -670,6 +672,8 @@ pub(crate) fn update_kind_name(change: &NodeUpdate) -> &'static str {
         NodeUpdate::SlotMap(_) => "SlotMap",
         NodeUpdate::RoleDeclaration(_) => "RoleDeclaration",
         NodeUpdate::RoleBinding(_) => "RoleBinding",
+        NodeUpdate::PhonPartName(_) => "PhonPartName",
+        NodeUpdate::PhonPartTemplate(_) => "PhonPartTemplate",
         NodeUpdate::CaseSelection(_) => "CaseSelection",
         NodeUpdate::CaseMatchFeatures(_) => "CaseMatchFeatures",
         NodeUpdate::CaseHeader { .. } => "CaseHeader",
@@ -689,6 +693,8 @@ pub(crate) fn dump_update(change: &NodeUpdate) -> Option<(&'static str, String)>
         NodeUpdate::Rename(value) => Some(("name", value.clone())),
         NodeUpdate::DefinitionPath(value) => Some(("path", value.clone())),
         NodeUpdate::DefinitionValue(value) => Some(("value", value.clone())),
+        NodeUpdate::PhonPartName(value) => Some(("name", value.clone())),
+        NodeUpdate::PhonPartTemplate(value) => Some(("template", value.clone().unwrap_or_else(|| "none".into()))),
         NodeUpdate::RuleBody(value) | NodeUpdate::RuleBranchBody(value) => {
             Some(("body", value.clone()))
         }

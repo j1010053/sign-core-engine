@@ -34,7 +34,7 @@ impl crate::case_eval::CaseHost for ParadigmHost<'_> {
         &self,
         case: &crate::TypedCase,
         condition: &CaseCondition,
-    ) -> Result<bool, SystemError> {
+    ) -> Result<crate::case_eval::CaseMatch, SystemError> {
         self.system
             .case_condition_matches(self.current, case, condition)
     }
@@ -85,7 +85,7 @@ fn residual_application_parameters(
     registry: &OntologyRegistry,
     application: &SignApplication,
 ) -> Option<Vec<crate::SignParameter>> {
-    let sign = language.sign_named(&application.callee)?;
+    let sign = language.sign_named(application.callee.named()?)?;
     let parameters = construction::parameters_of(&registry.effective_sign(sign));
     let mut supplied = BTreeSet::new();
     for argument in &application.arguments {
@@ -224,7 +224,11 @@ pub(super) fn validate_paradigms(
                 );
                 continue;
             };
-            let Some(member) = language.sign_named(&application.callee) else {
+            let Some(member) = application
+                .callee
+                .named()
+                .and_then(|name| language.sign_named(name))
+            else {
                 report.push(
                     Diagnostic::new(
                         Severity::Error,
@@ -481,8 +485,12 @@ impl CompiledSystem {
                 };
                 let member = self
                     .effective_language
-                    .sign_named(&application.callee)
-                    .ok_or_else(|| SystemError::UnknownSign(application.callee.clone()))?;
+                    .sign_named(application.callee.named().ok_or_else(|| {
+                        SystemError::InvalidSignExpression(
+                            "paradigm member must be a named Sign application".to_owned(),
+                        )
+                    })?)
+                    .ok_or_else(|| SystemError::UnknownSign(application.callee.to_string()))?;
                 Ok(ParadigmCaseRecord {
                     paradigm_id: paradigm.id.clone(),
                     paradigm: paradigm.name.clone(),
@@ -549,14 +557,16 @@ impl CompiledSystem {
                     "invalid paradigm feature dimension {dim_name:?}"
                 ))
             })?;
-            let declaration = paradigm
-                .selector
-                .branches
-                .iter()
-                .find_map(|branch| match &branch.result {
-                    Expression::SignApplication(application) => {
-                        self.effective_language
-                            .sign_named(&application.callee)
+            let declaration =
+                paradigm
+                    .selector
+                    .branches
+                    .iter()
+                    .find_map(|branch| match &branch.result {
+                        Expression::SignApplication(application) => application
+                            .callee
+                            .named()
+                            .and_then(|name| self.effective_language.sign_named(name))
                             .map(|sign| self.ontology.effective_sign(sign))
                             .and_then(|sign| {
                                 sign.body.content.items.into_iter().rev().find_map(
@@ -570,14 +580,13 @@ impl CompiledSystem {
                                         _ => None,
                                     },
                                 )
-                            })
-                    }
-                    _ => None,
-                })
-                .ok_or_else(|| SystemError::UndeclaredDerivationFeature {
-                    dim,
-                    name: feature.to_owned(),
-                })?;
+                            }),
+                        _ => None,
+                    })
+                    .ok_or_else(|| SystemError::UndeclaredDerivationFeature {
+                        dim,
+                        name: feature.to_owned(),
+                    })?;
             if let Some(value) = context.features().get(&(dim, feature.to_owned())) {
                 if !declaration.values.contains(value) {
                     return Err(SystemError::DerivationFeatureOutOfDomain {
@@ -609,7 +618,7 @@ impl CompiledSystem {
             context: context.clone(),
         });
         let application = SignApplication {
-            callee: name.to_owned(),
+            callee: name.to_owned().into(),
             arguments: Vec::new(),
             source: SourceLocation::unknown(),
         };

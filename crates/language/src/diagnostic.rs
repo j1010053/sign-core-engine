@@ -1,4 +1,5 @@
 //! Structured validation diagnostics shared by compile, ontology,
+//! Data contracts only; diagnostics are emitted by the consuming service.
 //! constructions, patches, and synchronous rule execution.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

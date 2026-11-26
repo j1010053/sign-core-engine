@@ -4,6 +4,7 @@
 
 mod expressions;
 mod schemas;
+mod parts;
 pub(super) use expressions::validate_fp_expressions;
 pub(super) use schemas::validate_typed_schemas;
 
@@ -524,6 +525,13 @@ fn template_references(template: &str) -> Result<Vec<String>, String> {
         if name.is_empty() {
             return Err(format!("empty slot reference at byte {at}"));
         }
+        if name.contains('[') {
+            let part = crate::phon_parts::PhonPartRef::parse(name).map_err(|error| error.to_string())?;
+            if let reference::Subject::Slot(slot) = part.subject {
+                references.push(slot);
+            }
+            continue;
+        }
         // 括號的良構性(未閉合/巢狀)與括號**內容**的良構性是兩件事;
         // 前者在上面,後者交給 reference。
         let read = reference::parse(&reference::SUBJECT_ONLY, name)
@@ -568,6 +576,13 @@ pub(super) fn validate_constructions_and_local_phon(
         }
         if !slots.is_empty() {
             let mut used_slots = BTreeSet::new();
+            for item in &effective.items {
+                if let SignItem::PhonPart(part) = item {
+                    if let Some(template) = &part.template {
+                        used_slots.extend(reference::scan_phon_interpolations(template).iter().filter_map(|r| r.slot().map(str::to_owned)));
+                    }
+                }
+            }
             for rule in effective.items.iter().filter_map(|item| match item {
                 SignItem::Rule(rule) | SignItem::FeatureRule(rule) if rule.dim != Dim::Phon => {
                     Some(rule)
@@ -616,29 +631,32 @@ pub(super) fn validate_constructions_and_local_phon(
                         (slot, filler.as_str(), vec![filler_sign], Vec::new())
                     }
                     SlotMapOp::AutoFillCall { slot, filler } => {
-                        let (candidates, parameters) = if let Some(sign) =
-                            language.sign_named(&filler.callee)
+                        // Dynamic result constraints are checked on the selected value.
+                        let Some(name) = filler.callee.named() else {
+                            continue;
+                        };
+                        let (candidates, parameters) = if let Some(sign) = language.sign_named(name)
                         {
                             (
                                 vec![sign],
                                 construction::parameters_of(&registry.effective_sign(sign)),
                             )
-                        } else if let Some(paradigm) = language.paradigm_named(&filler.callee) {
+                        } else if let Some(paradigm) = language.paradigm_named(name) {
                             let candidates = paradigm
                                 .selector
                                 .branches
                                 .iter()
                                 .filter_map(|branch| match &branch.result {
-                                    Expression::SignApplication(application) => {
-                                        language.sign_named(&application.callee)
-                                    }
+                                    Expression::SignApplication(application) => application
+                                        .callee
+                                        .named()
+                                        .and_then(|name| language.sign_named(name)),
                                     _ => None,
                                 })
                                 .collect::<Vec<_>>();
                             (
                                 candidates,
-                                paradigm_parameters(language, registry, &filler.callee)
-                                    .unwrap_or_default(),
+                                paradigm_parameters(language, registry, name).unwrap_or_default(),
                             )
                         } else {
                             report.push(Diagnostic::new(
@@ -666,7 +684,7 @@ pub(super) fn validate_constructions_and_local_phon(
                             .into_iter()
                             .filter(|parameter| !supplied.contains(&parameter.name))
                             .collect::<Vec<_>>();
-                        (slot, filler.callee.as_str(), candidates, residual)
+                        (slot, name, candidates, residual)
                     }
                     _ => continue,
                 };
@@ -714,6 +732,7 @@ pub(super) fn validate_constructions_and_local_phon(
                 .get("phon")
                 .map(str::to_owned);
             match phon {
+                None if crate::phon_parts::has_parts(&effective) => {},
                 None => report.push(Diagnostic::new(
                     Severity::Error,
                     "CONSTRUCTION_PHON_MISSING",
@@ -797,7 +816,11 @@ pub(super) fn validate_constructions_and_local_phon(
                     // 否則裸寫法會靜默地繼續通過。
                     let slot = reference::parse(&reference::CONSTRAINT_OPERAND, operand)
                         .ok()
-                        .and_then(|reference| reference.slot().map(str::to_owned));
+                        .and_then(|reference| reference.slot().map(str::to_owned))
+                        .or_else(|| crate::phon_parts::PhonPartRef::parse(operand).ok().and_then(|part| match part.subject {
+                            reference::Subject::Slot(name) => Some(name), _ => None,
+                        }));
+                    if crate::phon_parts::PhonPartRef::parse(operand).is_ok_and(|part| part.subject == reference::Subject::SelfSign) { continue; }
                     if slot
                         .as_deref()
                         .is_some_and(|slot| slot_names.contains(&slot))

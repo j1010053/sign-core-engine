@@ -271,6 +271,13 @@ pub(crate) fn resolve_path_child(
                     Some(SignItem::Slot(slot)) if slot.name == argument
                 )
         }),
+        "phon_part" => children.iter().copied().find(|entry| {
+            entry.kind == NodeKind::PhonPart
+                && matches!(
+                    item_at_address(document.language(), &entry.address),
+                    Some(SignItem::PhonPart(part)) if part.name == keyed_name(argument).unwrap_or(argument)
+                )
+        }),
         "role" => children.iter().copied().find(|entry| {
             entry.kind == NodeKind::RoleDeclaration
                 && matches!(

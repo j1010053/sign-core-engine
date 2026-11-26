@@ -640,6 +640,7 @@ pub(crate) fn validate_rule(
 }
 
 struct EvalContext<'a> {
+    partial_case: bool,
     fillers: &'a [FillerSnapshot],
     slots: &'a [Slot],
 }
@@ -647,6 +648,7 @@ struct EvalContext<'a> {
 enum ReadResult {
     Value(String),
     Unmatched,
+    Unbound(String),
     Error(String),
 }
 
@@ -692,6 +694,7 @@ fn read_slot(
         }
         (Some(_), None) => ReadResult::Unmatched,
         (None, None) if slot.optional => ReadResult::Unmatched,
+        (None, None) if context.partial_case => ReadResult::Unbound(access.slot.clone()),
         (None, None) => ReadResult::Error(format!(
             "required slot {:?} has no value for {}.{}",
             access.slot,
@@ -733,6 +736,7 @@ fn resolve_value(
                         }
                     }
                     ReadResult::Unmatched => return ReadResult::Unmatched,
+                    ReadResult::Unbound(slot) => return ReadResult::Unbound(slot),
                     ReadResult::Error(error) => return ReadResult::Error(error),
                 }
             }
@@ -762,6 +766,7 @@ fn resolve_value(
                             "required typed reference has no value".to_owned(),
                         );
                     }
+                    ReadResult::Unbound(slot) => return ReadResult::Unbound(slot),
                     ReadResult::Error(error) => return ReadResult::Error(error),
                 }
             }
@@ -880,6 +885,7 @@ fn record(
 enum GuardResult {
     Matched,
     Unmatched,
+    Unbound(String),
     Error(String),
 }
 
@@ -1050,12 +1056,14 @@ fn guard_matches(
         Guard::SlotFieldEq(access, expected) => match read_slot(access, context, reads) {
             ReadResult::Value(value) if value == *expected => GuardResult::Matched,
             ReadResult::Value(_) | ReadResult::Unmatched => GuardResult::Unmatched,
+            ReadResult::Unbound(slot) => GuardResult::Unbound(slot),
             ReadResult::Error(error) => GuardResult::Error(error),
         },
         Guard::SelfFieldEq(access, expected) => {
             match read_self(access, sign, registry, self_reads) {
                 ReadResult::Value(value) if value == *expected => GuardResult::Matched,
                 ReadResult::Value(_) | ReadResult::Unmatched => GuardResult::Unmatched,
+                ReadResult::Unbound(slot) => GuardResult::Unbound(slot),
                 ReadResult::Error(error) => GuardResult::Error(error),
             }
         }
@@ -1087,6 +1095,9 @@ fn guard_matches(
                     GuardResult::Matched
                 }
                 Some(_) => GuardResult::Unmatched,
+                None if !declaration.optional && context.partial_case => {
+                    GuardResult::Unbound(slot.clone())
+                }
                 None if declaration.optional || context.fillers.is_empty() => {
                     GuardResult::Unmatched
                 }
@@ -1157,7 +1168,7 @@ fn eval_one_branch(
                     None,
                 );
             }
-            GuardResult::Error(error) => {
+            GuardResult::Unbound(error) | GuardResult::Error(error) => {
                 return (
                     record(
                         id,
@@ -1200,7 +1211,7 @@ fn eval_one_branch(
                 None,
             );
         }
-        ReadResult::Error(error) => {
+        ReadResult::Unbound(error) | ReadResult::Error(error) => {
             return (
                 record(
                     id,
@@ -1357,7 +1368,11 @@ fn run_dim_rules(
             _ => None,
         })
         .collect::<Vec<_>>();
-    let context = EvalContext { fillers, slots };
+    let context = EvalContext {
+        fillers,
+        slots,
+        partial_case: false,
+    };
     let mut current = sign.clone();
     let mut records = Vec::new();
     for rule in rules {
@@ -1562,6 +1577,7 @@ pub fn guard_matches_bindings(
         body: (Vec::new()).into(),
     };
     let context = EvalContext {
+        partial_case: false,
         fillers: &[],
         slots: &[],
     };
@@ -1579,6 +1595,7 @@ pub fn guard_matches_bindings(
     ) {
         GuardResult::Matched => Ok(true),
         GuardResult::Unmatched => Ok(false),
+        GuardResult::Unbound(slot) => Err(format!("required slot {slot:?} is unbound")),
         GuardResult::Error(error) => Err(error),
     }
 }
@@ -1649,6 +1666,7 @@ pub(crate) fn evaluate_sign_guard(
     };
     let slots = slots_of(sign);
     let context = EvalContext {
+        partial_case: false,
         fillers: &[],
         slots: &slots,
     };
@@ -1668,7 +1686,9 @@ pub(crate) fn evaluate_sign_guard(
     match result {
         GuardResult::Matched => (RuleStatus::Matched, slot_reads, self_reads, None),
         GuardResult::Unmatched => (RuleStatus::Unmatched, slot_reads, self_reads, None),
-        GuardResult::Error(error) => (RuleStatus::Error, slot_reads, self_reads, Some(error)),
+        GuardResult::Unbound(error) | GuardResult::Error(error) => {
+            (RuleStatus::Error, slot_reads, self_reads, Some(error))
+        }
     }
 }
 

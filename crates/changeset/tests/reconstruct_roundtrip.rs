@@ -448,7 +448,7 @@ fn a_nested_application_update_is_not_duplicated_on_its_parent() {
             _ => None,
         })
         .unwrap();
-    replacement.callee = "alt".to_owned();
+    replacement.callee = "alt".to_owned().into();
     let after = apply_edit(
         &before,
         PrimitiveEdit::Update {
@@ -665,7 +665,7 @@ sign is:
         Expression::SignApplication(application) => application.clone(),
         other => panic!("expected member application, got {other:?}"),
     };
-    replacement.callee = "be".to_owned();
+    replacement.callee = "be".to_owned().into();
     let after = apply_edit(
         &before,
         PrimitiveEdit::Update {
@@ -686,7 +686,7 @@ sign is:
         [PrimitiveEdit::Update {
             node,
             change: NodeUpdate::SignApplication(value),
-        }] if node == &application && value.callee == "be"
+        }] if node == &application && value.callee.named() == Some("be")
     ));
     let mut replayed = before;
     for edit in edits {

@@ -676,7 +676,11 @@ pub(crate) fn visit_application(
     value: &mut SignApplication,
     bind: &mut Binder<'_>,
 ) -> Result<(), String> {
-    bind(&mut value.callee, Kind::Sign.into())?;
+    if let Some(name) = value.callee.named_mut() {
+        bind(name, Kind::Sign.into())?;
+    } else if let Some(call) = value.callee.application_mut() {
+        visit_application(call, bind)?;
+    }
     for arg in &mut value.arguments {
         match &mut arg.value {
             SignArgumentValue::Application(application) => visit_application(application, bind)?,
@@ -843,6 +847,7 @@ pub(crate) fn visit_items(items: &mut [SignItem], bind: &mut Binder<'_>) -> Resu
             | SignItem::RoleBinding(_)
             | SignItem::Sense(_)
             | SignItem::SenseEdge(_)
+            | SignItem::PhonPart(_)
             | SignItem::Constraint(_)
             | SignItem::Def(_) => {}
         }

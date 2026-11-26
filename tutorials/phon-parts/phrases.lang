@@ -1,0 +1,258 @@
+/* Diagnostic spelling symbols; this fixture does not model actual pronunciation. */
+Symbol a
+Symbol b
+Symbol c
+Symbol d
+Symbol e
+Symbol f
+Symbol g
+Symbol h
+Symbol i
+Symbol j
+Symbol k
+Symbol l
+Symbol m
+Symbol n
+Symbol o
+Symbol p
+Symbol q
+Symbol r
+Symbol s
+Symbol t
+Symbol u
+Symbol v
+Symbol w
+Symbol x
+Symbol y
+Symbol z
+Symbol ü
+Symbol 他
+Symbol 洗
+Symbol 澡
+Symbol 了
+Class vowel {a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z, ü, 他, 洗, 澡, 了}
+
+trait PVObject:
+    syn:
+        feature:
+            form = enum(full, weak_pronoun)
+sign plan:
+    belongs PVObject
+    PVObject
+    syn:
+        feature:
+            form = full
+    phon:
+        /the plan/
+sign meeting:
+    belongs PVObject
+    PVObject
+    syn:
+        feature:
+            form = full
+    phon:
+        /the meeting/
+sign it:
+    belongs PVObject
+    PVObject
+    syn:
+        feature:
+            form = weak_pronoun
+    phon:
+        /it/
+sign LookAfter:
+    phon:
+        /look after/
+marker trait DEThirdSingular:
+marker trait DETemporal:
+sign er:
+    belongs DEThirdSingular
+    phon:
+        /er/
+sign early:
+    belongs DETemporal
+    phon:
+        /heute früh/
+marker trait ZHPerson:
+sign ta:
+    belongs ZHPerson
+    phon:
+        /他/
+
+trait ENSeparableTransitive:
+    phon:
+        parts:
+            head
+            particle
+
+sign GiveUpLexeme:
+    belongs ENSeparableTransitive
+    ENSeparableTransitive
+    sem:
+        senses:
+            core = ABANDON
+    phon:
+        parts:
+            head = /give/
+            particle = /up/
+        /{$self[head]} {$self[particle]}/
+
+sign PutOffLexeme:
+    belongs ENSeparableTransitive
+    ENSeparableTransitive
+    sem:
+        senses:
+            core = POSTPONE
+    phon:
+        parts:
+            head = /put/
+            particle = /off/
+        /{$self[head]} {$self[particle]}/
+
+sign ParticleVP:
+    syn:
+        slots:
+            verb [ENSeparableTransitive]
+            object [PVObject]
+        feature:
+            order = enum(joined, split)
+    sem:
+        roles:
+            predicate [ENSeparableTransitive]
+            predicate = {$slot.verb}
+            theme [PVObject]
+            theme = {$slot.object}
+    phon:
+        /{$slot.verb[head]} {$slot.verb[particle]} {$slot.object}/
+    case [syn.order]:
+        [joined]:
+            syn:
+                slot_features:
+                    object.form = full
+        base:
+            phon:
+                /{$slot.verb[head]} {$slot.object} {$slot.verb[particle]}/
+
+trait DEVerbFrame:
+    syn:
+        feature:
+            position = enum(v2, v1, final)
+    phon:
+        parts:
+            left
+            right
+
+sign Aufstehen3sg:
+    belongs DEVerbFrame
+    DEVerbFrame
+    sem:
+        senses:
+            core = GET_UP
+    phon:
+        parts:
+            left = /steht/
+            right = /auf/
+    case [syn.position]:
+        [final]:
+            phon:
+                parts:
+                    left = //
+                    right = /aufsteht/
+        base:
+
+sign DEClause:
+    syn:
+        slots:
+            subject [DEThirdSingular]
+            verb [DEVerbFrame]
+            middle [DETemporal]?
+        feature:
+            position = enum(v2, v1, final)
+    sem:
+        roles:
+            participant [DEThirdSingular]
+            participant = {$slot.subject}
+            predicate [DEVerbFrame]
+            predicate = {$slot.verb}
+            time [DETemporal]?
+            time = {$slot.middle}
+    prag:
+        feature:
+            force = enum(assertion, question, embedded)
+            force =
+                case [syn.position]:
+                    [v1]: question
+                    [final]: embedded
+                    base: assertion
+    phon:
+        /{$slot.subject} {$slot.verb[left]} {$slot.middle} {$slot.verb[right]}/
+    case [syn.position]:
+        [v1]:
+            syn:
+                slot_features:
+                    verb.position = v1
+            phon:
+                /{$slot.verb[left]} {$slot.subject} {$slot.middle} {$slot.verb[right]}/
+        [final]:
+            syn:
+                slot_features:
+                    verb.position = final
+            phon:
+                /dass {$slot.subject} {$slot.middle} {$slot.verb[right]}/
+        base:
+            syn:
+                slot_features:
+                    verb.position = v2
+
+trait ZHVOForm:
+    phon:
+        parts:
+            head
+            tail
+
+sign XiZaoLexeme:
+    belongs ZHVOForm
+    ZHVOForm
+    sem:
+        senses:
+            core = BATHE
+    phon:
+        parts:
+            head = /洗/
+            tail = /澡/
+        /{$self[head]}{$self[tail]}/
+
+sign Bathing:
+    syn:
+        slots:
+            actor [ZHPerson]
+            word [XiZaoLexeme]
+        feature:
+            expansion = enum(bare, perfective, aab)
+    sem:
+        roles:
+            agent [ZHPerson]
+            agent = {$slot.actor}
+            predicate [XiZaoLexeme]
+            predicate = {$slot.word}
+        feature:
+            aspect = enum(unmarked, perfective)
+            aspect =
+                case [syn.expansion]:
+                    [perfective]: perfective
+                    base: unmarked
+            event_size = enum(unmarked, delimitative)
+            event_size =
+                case [syn.expansion]:
+                    [aab]: delimitative
+                    base: unmarked
+    phon:
+        /{$slot.actor}{$slot.word[head]}{$slot.word[tail]}/
+    case [syn.expansion]:
+        [perfective]:
+            phon:
+                /{$slot.actor}{$slot.word[head]}了{$slot.word[tail]}/
+        [aab]:
+            phon:
+                /{$slot.actor}{$slot.word[head]}{$slot.word[head]}{$slot.word[tail]}/
+        base:

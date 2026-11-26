@@ -863,6 +863,7 @@ impl OntologyRegistry {
         let mut inherited_senses = Vec::new();
         let mut inherited_sense_edges = Vec::new();
         let mut inherited_realizations = Vec::new();
+        let mut inherited_parts = Vec::new();
         let mut inherited_expressions = Vec::new();
         let mut inherited_constraints = Vec::new();
         let automatic_global_phon = self
@@ -910,6 +911,7 @@ impl OntologyRegistry {
                         SignItem::Realization(realization) => {
                             inherited_realizations.push(realization.clone())
                         }
+                        SignItem::PhonPart(part) => inherited_parts.push(part.clone()),
                         SignItem::SignExpression(expression) => {
                             inherited_expressions.push(expression.clone())
                         }
@@ -1178,6 +1180,19 @@ impl OntologyRegistry {
         if let Some(realization) = realization {
             items.push(SignItem::Realization(realization));
         }
+        let local_parts = sign.items.iter().filter_map(|item| match item {
+            SignItem::PhonPart(part) => Some(part.clone()),
+            _ => None,
+        });
+        let mut parts: BTreeMap<String, (usize, crate::PhonPart)> = BTreeMap::new();
+        for (index, part) in inherited_parts.into_iter().chain(local_parts).enumerate() {
+            if part.template.is_some() || !parts.contains_key(&part.name) {
+                parts.insert(part.name.clone(), (index, part));
+            }
+        }
+        let mut parts: Vec<_> = parts.into_values().collect();
+        parts.sort_by_key(|(index, _)| *index);
+        items.extend(parts.into_iter().map(|(_, part)| SignItem::PhonPart(part)));
         items.extend(
             inherited_constraints
                 .into_iter()

@@ -604,7 +604,7 @@ fn v2_typed_updates_preserve_case_application_and_constraint_identity() {
     let constraint = child(&before, &sequence, NodeKind::Constraint, 0);
 
     let mut replacement_application = direct_application(&source_case(&before, "atom").branches[0]);
-    replacement_application.callee = "alt".to_owned();
+    replacement_application.callee = "alt".to_owned().into();
     let application_update = apply_edit(
         &before,
         PrimitiveEdit::Update {
@@ -922,7 +922,7 @@ fn invalid_case_update_rolls_back_ast_ids_and_allocator() {
     let Expression::SignApplication(application) = &mut invalid.result else {
         panic!("fixture branch must return an application")
     };
-    application.callee = "MissingSign".to_owned();
+    application.callee = "MissingSign".to_owned().into();
 
     let error = apply_edit(
         &before,
@@ -1410,7 +1410,7 @@ sign atom:
 #[test]
 fn detached_expression_item_kind_matches_identity_root_kind() {
     let application = SignApplication {
-        callee: "wrap".to_owned(),
+        callee: "wrap".to_owned().into(),
         arguments: Vec::new(),
         source: SourceLocation::line(1),
     };

@@ -82,6 +82,7 @@ pub(crate) fn address_list_position(address: &NodeAddress) -> Result<(ListKey, u
         AddressSegment::CaseBranches(index) => (ListKey::CaseBranches, *index),
         AddressSegment::CaseExpression
         | AddressSegment::CaseResult
+        | AddressSegment::ApplicationCallee
         | AddressSegment::ApplicationArguments(_) => {
             return Err(EditError::FieldMismatch(
                 "node is not an editable semantic sequence element".to_owned(),
@@ -156,6 +157,7 @@ pub(crate) fn item_group(item: &SignItem) -> u16 {
         SignItem::Sense(_) => dim_base(Dim::Sem) + 1,
         SignItem::SenseEdge(_) => dim_base(Dim::Sem) + 2,
         SignItem::Realization(_) => dim_base(Dim::Phon) + 3,
+        SignItem::PhonPart(_) => dim_base(Dim::Phon) + 2,
         SignItem::Def(def) => dim_base(def_dimension(&def.path).unwrap_or(Dim::Syn)) + 4,
         SignItem::Rule(rule) => dim_base(rule.dim) + 4,
         SignItem::SlotMap(_) => dim_base(Dim::Syn) + 4,
@@ -247,6 +249,10 @@ pub(crate) fn kind_at(language: &Language, address: &NodeAddress) -> Option<Node
                         .ok()
                         .and_then(|branch| expression_node_kind(&branch.result))
                 }
+                AddressSegment::ApplicationCallee => application_at(language, &parent)
+                    .ok()
+                    .and_then(|call| call.callee.application())
+                    .map(|_| NodeKind::Application),
                 AddressSegment::ApplicationArguments(index) => {
                     let application_parent = NodeAddress(path[..path.len() - 1].to_vec());
                     application_at(language, &application_parent)
@@ -597,6 +603,9 @@ pub(crate) fn application_at_tail<'a>(
     if tail.is_empty() {
         return Some(application);
     }
+    if let [AddressSegment::ApplicationCallee, rest @ ..] = tail {
+        return application_at_tail(application.callee.application()?, rest);
+    }
     let [AddressSegment::ApplicationArguments(index), rest @ ..] = tail else {
         return None;
     };
@@ -636,6 +645,9 @@ pub(crate) fn application_at_tail_mut<'a>(
 ) -> Option<&'a mut SignApplication> {
     if tail.is_empty() {
         return Some(application);
+    }
+    if let [AddressSegment::ApplicationCallee, rest @ ..] = tail {
+        return application_at_tail_mut(application.callee.application_mut()?, rest);
     }
     let [AddressSegment::ApplicationArguments(index), rest @ ..] = tail else {
         return None;

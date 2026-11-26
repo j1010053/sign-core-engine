@@ -39,6 +39,7 @@ mod package_scope;
 pub mod parser;
 pub mod patch;
 pub mod path;
+pub mod phon_parts;
 mod phon_rules;
 pub mod printer;
 pub mod projection;
@@ -572,9 +573,82 @@ pub struct SignArgument {
     pub value: SignArgumentValue,
 }
 
+#[derive(Clone, PartialEq, Eq)]
+pub enum SignCallee {
+    Named(String),
+    /// Apply an existing Sign value; this never reselects its source Paradigm.
+    Value(SignArgumentValue),
+}
+
+impl std::fmt::Debug for SignCallee {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            // Existing structural fingerprints contain the former String
+            // callee's Debug representation. Preserve it for named calls.
+            Self::Named(name) => std::fmt::Debug::fmt(name, f),
+            Self::Value(value) => f.debug_tuple("Value").field(value).finish(),
+        }
+    }
+}
+
+impl SignCallee {
+    pub fn named(&self) -> Option<&str> {
+        match self {
+            Self::Named(name) => Some(name),
+            Self::Value(_) => None,
+        }
+    }
+
+    pub(crate) fn named_mut(&mut self) -> Option<&mut String> {
+        match self {
+            Self::Named(name) => Some(name),
+            Self::Value(_) => None,
+        }
+    }
+
+    pub fn application(&self) -> Option<&SignApplication> {
+        match self {
+            Self::Value(SignArgumentValue::Application(call)) => Some(call),
+            _ => None,
+        }
+    }
+
+    pub fn application_mut(&mut self) -> Option<&mut SignApplication> {
+        match self {
+            Self::Value(SignArgumentValue::Application(call)) => Some(call),
+            _ => None,
+        }
+    }
+}
+
+impl From<String> for SignCallee {
+    fn from(name: String) -> Self {
+        Self::Named(name)
+    }
+}
+
+impl From<&str> for SignCallee {
+    fn from(name: &str) -> Self {
+        Self::Named(name.to_owned())
+    }
+}
+
+impl std::fmt::Display for SignCallee {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Named(name) => f.write_str(name),
+            Self::Value(SignArgumentValue::SelfSign) => f.write_str("$self"),
+            Self::Value(SignArgumentValue::Slot(slot)) => write!(f, "$slot.{slot}"),
+            Self::Value(SignArgumentValue::Application(call)) => {
+                f.write_str(&crate::printer::application_source(call))
+            }
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SignApplication {
-    pub callee: String,
+    pub callee: SignCallee,
     pub arguments: Vec<SignArgument>,
     pub source: SourceLocation,
 }
@@ -903,6 +977,7 @@ impl SignItem {
             SignItem::RoleDecl(value) => value.source = blank,
             SignItem::RoleBinding(value) => value.source = blank,
             SignItem::RoleExpression(value) => value.source = blank,
+            SignItem::PhonPart(value) => { value.source = blank; value.id = None; },
             SignItem::Sense(value) => value.source = blank,
             SignItem::SenseEdge(value) => value.source = blank,
             SignItem::Rule(rule) | SignItem::FeatureRule(rule) => {
@@ -1002,12 +1077,25 @@ pub enum SignItem {
     /// `sem:` 下 `edges:` 的一條衍生邊(§10.3)。
     SenseEdge(SenseEdge),
     Realization(Realization),
+    /// A named, typed phonological material declaration or template.
+    PhonPart(PhonPart),
     SignExpression(SignExpression),
     Constraint(BinaryConstraint),
     /// A rule written inside `feature:`; its LHS must name a declared enum.
     FeatureRule(Rule),
     Def(Def),
     Rule(Rule),
+}
+
+/// A public phonological part. `None` declares the interface; `Some("//")`
+/// defines an explicitly empty material. Neither is a scalar feature.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PhonPart {
+    /// Bound by LanguageDocument; raw AST-only callers have no persistent ID.
+    pub id: Option<NodeId>,
+    pub name: String,
+    pub template: Option<String>,
+    pub source: SourceLocation,
 }
 
 /// 一個 argument slot(P41:valence 由 slots 構成,非數字欄位)。

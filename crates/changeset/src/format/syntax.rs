@@ -117,6 +117,7 @@ pub(crate) fn parse_kind(value: &str) -> Result<NodeKind, ReplayError> {
         "slot_feature_binding" => Ok(NodeKind::SlotFeatureBinding),
         "role" => Ok(NodeKind::RoleDeclaration),
         "role_binding" => Ok(NodeKind::RoleBinding),
+        "phon_part" => Ok(NodeKind::PhonPart),
         "rule" => Ok(NodeKind::Rule),
         "then" => Ok(NodeKind::RuleThenBranch),
         "else" => Ok(NodeKind::RuleElseBranch),
@@ -168,6 +169,7 @@ pub(crate) fn kind_keyword(kind: NodeKind) -> &'static str {
         NodeKind::SlotFeatureBinding => "slot_feature_binding",
         NodeKind::RoleDeclaration => "role",
         NodeKind::RoleBinding => "role_binding",
+        NodeKind::PhonPart => "phon_part",
         // 全庫都把 `FeatureRule` 與 `Rule` 當同一種處理(見 `sibling_ranks`、
         // `resolve_path_child` 的 `"rule"` 支),故**刻意**共用一個關鍵字。
         NodeKind::Rule | NodeKind::FeatureRule => "rule",

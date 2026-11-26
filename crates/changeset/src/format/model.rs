@@ -1,4 +1,5 @@
 //! Unresolved and resolved ChangeSet models.
+//! Data contracts only; diagnostics are emitted by the consuming service.
 
 use crate::edit::model::{EditError, LanguageDiff, PrimitiveEdit, PrimitiveRecord};
 use conlang_language::{CompileSystemError, IdentityError, LanguageDocument, LibraryId, NodeRef};

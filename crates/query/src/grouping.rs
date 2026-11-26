@@ -74,9 +74,9 @@
 //! 3. 套用 labels(純顯示,不影響身分)
 //! ```
 
-use serde::{Deserialize, Serialize};
 use crate::intelligibility::{intelligibility, IntelligibilityMeasure};
 use conlang_changeset::evolution::{EvolutionGraph, NodeId};
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// 群組身分。MVP 用「該群裡最小的節點 id」當代表,故決定性且無需配號器。

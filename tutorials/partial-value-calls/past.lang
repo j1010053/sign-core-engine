@@ -1,0 +1,105 @@
+Symbol a
+Symbol d
+Symbol e
+Symbol g
+Symbol i
+Symbol k
+Symbol l
+Symbol n
+Symbol o
+Symbol s
+Symbol t
+Symbol w
+Class vowel {a, e, i, o}
+
+export marker trait Verb:
+
+trait PastForm:
+    syn:
+        slots:
+            stem [Verb]
+        feature:
+            tense = enum(past)?
+    sem:
+        roles:
+            head [Verb]
+            head = {$slot.stem}
+
+export paradigm PAST:
+    case [syn.tense]:
+        base: DefaultPast()
+
+sign DefaultPast:
+    belongs PastForm
+    case:
+        $slot.stem == [GO]: GO_SUPPLETION()
+        base:
+    phon:
+        /{$slot.stem}ed/
+        realization:
+            case:
+                $slot.stem == [SING]:
+                    /{$slot.stem}/
+                    i => a
+                base:
+
+paradigm GO_SUPPLETION:
+    case [syn.tense]:
+        base: WENT()
+
+sign WENT:
+    belongs Verb
+    syn:
+        feature:
+            tense = enum(past)?
+    phon:
+        /went/
+
+export sign GO:
+    belongs Verb
+    phon:
+        /go/
+
+export sign WALK:
+    belongs Verb
+    phon:
+        /walk/
+
+export sign SING:
+    belongs Verb
+    phon:
+        /sing/
+
+export sign Apply:
+    syn:
+        slots:
+            form [*]
+            word [Verb]
+    phon:
+        /{$slot.word}/
+    case:
+        base: $slot.form(stem: {$slot.word})
+
+sign walked_demo:
+    syn:
+        slots:
+            result [*]
+        map result autofill Apply(form: PAST(), word: WALK())
+    phon:
+        /{$slot.result}/
+
+sign went_demo:
+    syn:
+        slots:
+            result [*]
+        map result autofill PAST()(stem: GO())
+    phon:
+        /{$slot.result}/
+
+sign sang_demo:
+    syn:
+        slots:
+            result [*]
+        map result autofill PAST()(stem: SING())
+    phon:
+        /{$slot.result}/

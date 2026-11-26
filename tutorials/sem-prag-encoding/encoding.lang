@@ -1,0 +1,94 @@
+/* Executable authoring prototype. All linguistic choices are local traits.
+   Inputs: sem.polarity, prag.force, prag.register (DerivationContext).
+   Outputs: prag.commitment, prag.content-polarity. */
+Symbol a
+Symbol b
+Symbol g
+Symbol i
+Symbol o
+Symbol p
+Symbol s
+Class vowel {a, i, o}
+
+trait EncodingEntity:
+
+trait EncodingHuman:
+    belongs EncodingEntity
+
+trait EncodingTransfer:
+    sem:
+        roles:
+            agent [EncodingHuman]
+            theme [EncodingEntity]
+            recipient [EncodingHuman]?
+        feature:
+            polarity = enum(positive, negative)
+
+trait EncodingUtterance:
+    prag:
+        feature:
+            force = enum(assertion, question)
+            register = enum(neutral, respectful)
+            commitment = enum(asserted, unasserted)
+            commitment => asserted / $self.prag.force == assertion
+                else commitment => unasserted
+
+sign speaker:
+    belongs EncodingHuman
+    sem:
+        senses:
+            core = SPEAKER
+    phon:
+        /a/
+
+sign book:
+    belongs EncodingEntity
+    sem:
+        senses:
+            core = BOOK
+            log = LOGBOOK
+        edges:
+            log from core metonymy
+    phon:
+        /bo/
+
+sign Give:
+    belongs EncodingTransfer
+    belongs EncodingUtterance
+    syn:
+        slots:
+            subject [EncodingHuman]
+            object [EncodingEntity]
+    sem:
+        senses:
+            core = TRANSFER
+        roles:
+            agent = {$slot.subject}
+            theme = {$slot.object}
+    prag:
+        feature:
+            content-polarity = enum(positive, negative)
+            content-polarity => $self.sem.polarity
+    phon:
+        /{$slot.subject}gi{$slot.object}/
+        realization:
+            case $self.prag.register:
+                == respectful:
+                    /pa{$slot.subject}gi{$slot.object}/
+                base:
+                    /{$slot.subject}gi{$slot.object}/
+
+/* Embedding keeps the inner proposition, but does not inherit its force. */
+sign Report:
+    belongs EncodingUtterance
+    syn:
+        slots:
+            content [EncodingTransfer]
+    sem:
+        senses:
+            core = REPORT
+        roles:
+            content [EncodingTransfer]
+            content = {$slot.content}
+    phon:
+        /s{$slot.content}/

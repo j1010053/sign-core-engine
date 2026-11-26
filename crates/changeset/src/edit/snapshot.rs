@@ -103,6 +103,7 @@ pub(crate) fn sequence_tag(address: &NodeAddress) -> u8 {
         Some(AddressSegment::PhonThen(_)) => 15,
         Some(AddressSegment::PhonElse(_)) => 16,
         Some(AddressSegment::Paradigms(_)) => 17,
+        Some(AddressSegment::ApplicationCallee) => 18,
     }
 }
 
@@ -325,11 +326,11 @@ pub(crate) fn debug_value(language: &Language, entry: &NodeEntryV1) -> String {
                         .unwrap_or_else(|| "<unavailable>".to_owned()),
                     _ => "<unavailable>".to_owned(),
                 },
-                Some(AddressSegment::ApplicationArguments(_)) => {
-                    application_at(language, &entry.address)
-                        .map(application_value)
-                        .unwrap_or_else(|_| "<unavailable>".to_owned())
-                }
+                Some(
+                    AddressSegment::ApplicationCallee | AddressSegment::ApplicationArguments(_),
+                ) => application_at(language, &entry.address)
+                    .map(application_value)
+                    .unwrap_or_else(|_| "<unavailable>".to_owned()),
                 _ => "<unavailable>".to_owned(),
             }
         }
@@ -385,10 +386,15 @@ pub(crate) fn application_value(application: &SignApplication) -> String {
         })
         .collect::<Vec<_>>()
         .join(",");
-    format!(
-        "Application(callee={:?},arguments=[{arguments}])",
-        application.callee
-    )
+    // Keep historical named-call fingerprints byte-for-byte stable.
+    let callee = match &application.callee {
+        conlang_language::SignCallee::Named(name) => format!("{name:?}"),
+        conlang_language::SignCallee::Value(SignArgumentValue::Application(_)) => {
+            "node(Application)".to_owned()
+        }
+        value => format!("value({value})"),
+    };
+    format!("Application(callee={callee},arguments=[{arguments}])")
 }
 
 pub(crate) fn expression_value(expression: &Expression) -> String {

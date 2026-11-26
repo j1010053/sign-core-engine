@@ -1,4 +1,5 @@
 //! Persistence errors; public variants and messages are stable.
+//! Data contracts only; diagnostics are emitted by the consuming service.
 
 use conlang_changeset::evolution::EvolutionError;
 use conlang_language::LibraryLoadError;

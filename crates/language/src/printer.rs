@@ -127,34 +127,36 @@ fn push_slot_map(out: &mut String, operation: &SlotMapOp) {
     out.push_str(&format!("        {source}\n"));
 }
 
+pub(crate) fn application_source(application: &crate::SignApplication) -> String {
+    let arguments = application
+        .arguments
+        .iter()
+        .map(|argument| {
+            let value = match &argument.value {
+                SignArgumentValue::SelfSign => {
+                    crate::reference::render_interpolation(&crate::reference::Subject::SelfSign)
+                }
+                SignArgumentValue::Slot(slot) => crate::reference::render_interpolation(
+                    &crate::reference::Subject::Slot(slot.clone()),
+                ),
+                SignArgumentValue::Application(application) => {
+                    expression_source(&Expression::SignApplication((**application).clone()))
+                }
+            };
+            argument
+                .name
+                .as_ref()
+                .map(|name| format!("{name}: {value}"))
+                .unwrap_or(value)
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!("{}({arguments})", application.callee)
+}
+
 fn expression_source(expression: &Expression) -> String {
     match expression {
-        Expression::SignApplication(application) => {
-            let arguments = application
-                .arguments
-                .iter()
-                .map(|argument| {
-                    let value = match &argument.value {
-                        SignArgumentValue::SelfSign => crate::reference::render_interpolation(
-                            &crate::reference::Subject::SelfSign,
-                        ),
-                        SignArgumentValue::Slot(slot) => crate::reference::render_interpolation(
-                            &crate::reference::Subject::Slot(slot.clone()),
-                        ),
-                        SignArgumentValue::Application(application) => {
-                            expression_source(&Expression::SignApplication((**application).clone()))
-                        }
-                    };
-                    argument
-                        .name
-                        .as_ref()
-                        .map(|name| format!("{name}: {value}"))
-                        .unwrap_or(value)
-                })
-                .collect::<Vec<_>>()
-                .join(", ");
-            format!("{}({arguments})", application.callee)
-        }
+        Expression::SignApplication(application) => application_source(application),
         Expression::SignFragment(_) => "<SignContext>".to_owned(),
         Expression::DimFragment { dim, .. } => format!("<{}Context>", dim.keyword()),
         Expression::PhonInterpolation(application) => format!(
@@ -400,6 +402,7 @@ fn push_body(out: &mut String, blocks: &[Block]) {
                 && items
                     .iter()
                     .any(|item| matches!(item, SignItem::Realization(_)));
+            let has_parts = dim == "phon" && items.iter().any(|item| matches!(item, SignItem::PhonPart(_)));
             let has_context_expression = items.iter().any(|item| {
                 matches!(
                     item,
@@ -426,6 +429,7 @@ fn push_body(out: &mut String, blocks: &[Block]) {
                 || has_senses
                 || has_sense_edges
                 || has_realization
+                || has_parts
                 || has_context_expression)
             {
                 continue;
@@ -542,6 +546,24 @@ fn push_body(out: &mut String, blocks: &[Block]) {
                             edge.kind.keyword(),
                             transparency
                         ));
+                    }
+                }
+            }
+            if has_parts {
+                out.push_str("        parts:\n");
+                let mut names = std::collections::BTreeSet::new();
+                for item in items {
+                    if let SignItem::PhonPart(part) = item {
+                        if !names.insert(&part.name) {
+                            out.push_str("        parts:\n");
+                            names.clear();
+                            names.insert(&part.name);
+                        }
+                        out.push_str(&format!("            {}", part.name));
+                        if let Some(template) = &part.template {
+                            out.push_str(&format!(" = {template}"));
+                        }
+                        out.push('\n');
                     }
                 }
             }

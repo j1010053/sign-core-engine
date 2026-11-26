@@ -1,4 +1,5 @@
 //! Primitive edit and diff models.
+//! Data contracts only; diagnostics are emitted by the consuming service.
 
 use conlang_language::{
     BinaryConstraint, Block, CaseBranch, DerivationKind, Dim, Expression, FeatureDecl,
@@ -103,6 +104,8 @@ pub enum NodeUpdate {
     SlotMap(SlotMapOp),
     RoleDeclaration(RoleDecl),
     RoleBinding(RoleBinding),
+    PhonPartName(String),
+    PhonPartTemplate(Option<String>),
     CaseSelection(conlang_language::CaseSelection),
     CaseMatchFeatures(Vec<String>),
     /// The addressable, non-child fields of a typed case. Branches retain
@@ -257,6 +260,7 @@ pub(crate) fn item_kind(item: &SignItem) -> NodeKind {
         SignItem::SlotFeatureBinding(_) => NodeKind::SlotFeatureBinding,
         SignItem::RoleDecl(_) => NodeKind::RoleDeclaration,
         SignItem::RoleBinding(_) => NodeKind::RoleBinding,
+        SignItem::PhonPart(_) => NodeKind::PhonPart,
         SignItem::Sense(_) => NodeKind::Sense,
         SignItem::SenseEdge(_) => NodeKind::SenseEdge,
         // **必須與 `identity::item_kind` 一致**:取徑 A 之後 realization 塌陷成

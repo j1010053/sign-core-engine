@@ -15,6 +15,8 @@ use crate::{metadata, Language, Realization, RuleId, SignId, SignItem, SlotConst
 
 mod legacy_refs;
 mod legacy_refs_v2;
+mod part_refs;
+pub use part_refs::rename_phon_part;
 
 pub const IDENTITY_SCHEMA_V2: &str = "conlang.language-identities/v2";
 
@@ -85,6 +87,7 @@ pub enum NodeKind {
     SlotFeatureBinding,
     RoleDeclaration,
     RoleBinding,
+    PhonPart,
     /// 義項節點(sem 維一級節點,《修補05》§10.3「sem(senses + 衍生邊)」)。
     Sense,
     /// 義項間的衍生邊(同上)。
@@ -126,6 +129,7 @@ pub enum EditableField {
     DistributionValue,
     DefinitionPath,
     DefinitionValue,
+    PhonPartTemplate,
     RuleBody,
     RuleStage,
     RuleDimension,
@@ -200,6 +204,8 @@ pub enum AddressSegment {
     CaseBranches(usize),
     CaseResult,
     ApplicationArguments(usize),
+    /// A call whose returned Sign is the target of another call.
+    ApplicationCallee,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, Default)]
@@ -380,13 +386,23 @@ impl LanguageDocument {
         }
         let mut language = Language::parse(&canonical_source)
             .map_err(|error| IdentityError::Parse(error.to_string()))?;
+        if has_value_applications(&language) && !matches!(identities.reference_semantics, Some(5 | 6)) {
+            return Err(IdentityError::InvalidManifest(
+                "Sign-value calls require reference_semantics 5".to_owned(),
+            ));
+        }
+        if identities.nodes.iter().any(|node| node.kind == NodeKind::PhonPart)
+            && identities.reference_semantics != Some(6) {
+            return Err(IdentityError::InvalidManifest("phon parts require reference_semantics 6".to_owned()));
+        }
         validate_shape(&language, &identities)?;
         bind_runtime_ids(&mut language, &identities.nodes)?;
         let actual_refs = match identities.reference_semantics {
             None => legacy_refs::collect_refs(&language, &identities.nodes),
             Some(2) => legacy_refs_v2::collect_refs(&language, &identities.nodes),
             Some(3) => collect_refs_v3(&language, &identities.nodes),
-            Some(4) => collect_refs(&language, &identities.nodes),
+            Some(4 | 5) => collect_refs_v5(&language, &identities.nodes),
+            Some(6) => collect_refs(&language, &identities.nodes),
             Some(other) => {
                 return Err(IdentityError::InvalidManifest(format!(
                     "unsupported reference_semantics {other}"
@@ -797,6 +813,8 @@ fn editable_field(kind: NodeKind, name: &str) -> Option<EditableField> {
         (NodeKind::Distribution, "value") => Some(EditableField::DistributionValue),
         (NodeKind::Definition, "path") => Some(EditableField::DefinitionPath),
         (NodeKind::Definition, "value") => Some(EditableField::DefinitionValue),
+        (NodeKind::PhonPart, "name") => Some(EditableField::Name),
+        (NodeKind::PhonPart, "template") => Some(EditableField::PhonPartTemplate),
         (NodeKind::Rule | NodeKind::FeatureRule, "body") => Some(EditableField::RuleBody),
         (NodeKind::Rule | NodeKind::FeatureRule, "stage") => Some(EditableField::RuleStage),
         (NodeKind::Rule | NodeKind::FeatureRule, "dimension") => Some(EditableField::RuleDimension),
@@ -886,6 +904,7 @@ fn item_kind(item: &SignItem) -> NodeKind {
         SignItem::SlotFeatureBinding(_) => NodeKind::SlotFeatureBinding,
         SignItem::RoleDecl(_) => NodeKind::RoleDeclaration,
         SignItem::RoleBinding(_) => NodeKind::RoleBinding,
+        SignItem::PhonPart(_) => NodeKind::PhonPart,
         SignItem::Sense(_) => NodeKind::Sense,
         SignItem::SenseEdge(_) => NodeKind::SenseEdge,
         // 取徑 A:比照另外三個帶運算式的 SignItem **塌陷成自己的 expression root**。
@@ -1014,6 +1033,25 @@ fn enumerate_item_children(
         next: &mut u64,
         entries: &mut Vec<NodeEntryV1>,
     ) {
+        if let Some(nested) = application.callee.application() {
+            let nested_address = address.child(AddressSegment::ApplicationCallee);
+            let nested_id = push_entry(
+                entries,
+                namespace,
+                next,
+                NodeKind::Application,
+                Some(parent.clone()),
+                nested_address.clone(),
+            );
+            enumerate_application_children(
+                nested,
+                &nested_address,
+                &nested_id,
+                namespace,
+                next,
+                entries,
+            );
+        }
         for (index, argument) in application.arguments.iter().enumerate() {
             let crate::SignArgumentValue::Application(nested) = &argument.value else {
                 continue;
@@ -1530,6 +1568,12 @@ fn bind_runtime_ids(language: &mut Language, nodes: &[NodeEntryV1]) -> Result<()
                 namespace,
                 entry.id.ordinal,
             )?,
+            _ if entry.kind == NodeKind::PhonPart => {
+                let Some(SignItem::PhonPart(part)) = item_at_mut(language, &entry.address) else {
+                    return Err(IdentityError::ShapeMismatch("part identity points to a non-part item".into()));
+                };
+                part.id = Some(entry.id.clone());
+            }
             _ => {}
         }
     }
@@ -1884,20 +1928,30 @@ fn collect_application_refs(
     paradigms: &BTreeMap<String, NodeId>,
     refs: &mut Vec<RefBindingV1>,
 ) {
-    refs.push(RefBindingV1 {
-        owner: owner.clone(),
-        field: "application.callee".to_owned(),
-        target: callable_reference_target(&application.callee, signs, paradigms),
-    });
-    if application.callee.contains('<') || application.callee.contains('.') {
-        collect_reference_type_parts(
-            &application.callee,
-            "application.type_ref",
-            owner,
-            traits,
-            refs,
-            false,
-        );
+    if let Some(name) = application.callee.named() {
+        refs.push(RefBindingV1 {
+            owner: owner.clone(),
+            field: "application.callee".to_owned(),
+            target: callable_reference_target(name, signs, paradigms),
+        });
+        if name.contains('<') || name.contains('.') {
+            collect_reference_type_parts(name, "application.type_ref", owner, traits, refs, false);
+        }
+    }
+    if let Some(nested) = application.callee.application() {
+        let nested_address = address.child(AddressSegment::ApplicationCallee);
+        if let Some(nested_entry) = entry_at(entries, &nested_address, NodeKind::Application) {
+            collect_application_refs(
+                nested,
+                &nested_address,
+                &nested_entry.id,
+                entries,
+                traits,
+                signs,
+                paradigms,
+                refs,
+            );
+        }
     }
     for (index, argument) in application.arguments.iter().enumerate() {
         let crate::SignArgumentValue::Application(nested) = &argument.value else {
@@ -2165,12 +2219,68 @@ fn collect_reference_type_parts(
     walk(&reference, field, owner, traits, refs, terminal_is_trait);
 }
 
+fn has_value_applications(language: &Language) -> bool {
+    fn application(call: &crate::SignApplication) -> bool {
+        call.callee.named().is_none()
+            || call.arguments.iter().any(|arg| match &arg.value {
+                crate::SignArgumentValue::Application(call) => application(call),
+                _ => false,
+            })
+    }
+    fn expression(value: &crate::Expression) -> bool {
+        match value {
+            crate::Expression::SignApplication(call)
+            | crate::Expression::PhonInterpolation(call) => application(call),
+            crate::Expression::Projection { value, .. } => expression(value),
+            crate::Expression::Case(case) => case
+                .branches
+                .iter()
+                .any(|branch| expression(&branch.result)),
+            crate::Expression::SignFragment(content)
+            | crate::Expression::DimFragment { items: content, .. } => items(content),
+            _ => false,
+        }
+    }
+    fn items(content: &[SignItem]) -> bool {
+        content.iter().any(|item| match item {
+            SignItem::SlotMap(crate::SlotMapOp::AutoFillCall { filler, .. }) => application(filler),
+            SignItem::SignExpression(value) => expression(&value.expression),
+            SignItem::FeatureExpression(value) => expression(&value.expression),
+            SignItem::RoleExpression(value) => expression(&value.expression),
+            SignItem::Realization(value) => value
+                .expression
+                .branches
+                .iter()
+                .any(|branch| expression(&branch.result)),
+            _ => false,
+        })
+    }
+    language.signs.iter().any(|sign| items(&sign.items))
+        || language
+            .traits
+            .iter()
+            .any(|trait_def| trait_def.blocks.iter().any(|block| items(&block.items)))
+        || language.paradigms.iter().any(|p| {
+            p.selector
+                .branches
+                .iter()
+                .any(|branch| expression(&branch.result))
+        })
+        || language
+            .member_scopes()
+            .any(|(_, _, scope)| has_value_applications(scope))
+}
+
 fn reference_semantics(
     language: &Language,
     entries: &[NodeEntryV1],
     refs: &[RefBindingV1],
 ) -> Option<u32> {
-    if refs != collect_refs_v3(language, entries) {
+    if entries.iter().any(|node| node.kind == NodeKind::PhonPart) {
+        Some(6)
+    } else if has_value_applications(language) {
+        Some(5)
+    } else if refs != collect_refs_v3(language, entries) {
         Some(4)
     } else if refs != legacy_refs_v2::collect_refs(language, entries) {
         Some(3)
@@ -2190,17 +2300,31 @@ fn collect_inline_argument_refs(
     paradigms: &BTreeMap<String, NodeId>,
     refs: &mut Vec<RefBindingV1>,
 ) {
-    for (index, argument) in application.arguments.iter().enumerate() {
-        if let crate::SignArgumentValue::Application(nested) = &argument.value {
-            let field = format!("{field}.argument.{index}");
+    let children = application
+        .callee
+        .application()
+        .map(|call| (format!("{field}.target"), call))
+        .into_iter()
+        .chain(
+            application.arguments.iter().enumerate().filter_map(
+                |(index, argument)| match &argument.value {
+                    crate::SignArgumentValue::Application(nested) => {
+                        Some((format!("{field}.argument.{index}"), nested.as_ref()))
+                    }
+                    _ => None,
+                },
+            ),
+        );
+    for (field, nested) in children {
+        if let Some(name) = nested.callee.named() {
             refs.push(RefBindingV1 {
                 owner: owner.clone(),
                 field: format!("{field}.callee"),
-                target: callable_reference_target(&nested.callee, signs, paradigms),
+                target: callable_reference_target(name, signs, paradigms),
             });
-            if nested.callee.contains('<') || nested.callee.contains('.') {
+            if name.contains('<') || name.contains('.') {
                 collect_reference_type_parts(
-                    &nested.callee,
+                    name,
                     &format!("{field}.type_ref"),
                     owner,
                     traits,
@@ -2208,8 +2332,8 @@ fn collect_inline_argument_refs(
                     false,
                 );
             }
-            collect_inline_argument_refs(nested, &field, owner, traits, signs, paradigms, refs);
         }
+        collect_inline_argument_refs(nested, &field, owner, traits, signs, paradigms, refs);
     }
 }
 
@@ -2305,10 +2429,14 @@ fn collect_refs_v3(language: &Language, entries: &[NodeEntryV1]) -> Vec<RefBindi
                 "slot_map.autofill".to_owned(),
                 reference_target(filler, NodeKind::Sign, &signs),
             )),
-            SignItem::SlotMap(crate::SlotMapOp::AutoFillCall { filler, .. }) => Some((
-                "slot_map.autofill".to_owned(),
-                callable_reference_target(&filler.callee, &signs, &paradigms),
-            )),
+            SignItem::SlotMap(crate::SlotMapOp::AutoFillCall { filler, .. }) => {
+                filler.callee.named().map(|name| {
+                    (
+                        "slot_map.autofill".to_owned(),
+                        callable_reference_target(name, &signs, &paradigms),
+                    )
+                })
+            }
             // `[*]` 不指名 trait,無引用可綁。
             SignItem::RoleDecl(role) => role.constraint.category().map(|category| {
                 (
@@ -2348,10 +2476,13 @@ fn collect_refs_v3(language: &Language, entries: &[NodeEntryV1]) -> Vec<RefBindi
         }
         match item {
             SignItem::SlotMap(crate::SlotMapOp::AutoFillCall { filler, .. })
-                if filler.callee.contains('<') || filler.callee.contains('.') =>
+                if filler
+                    .callee
+                    .named()
+                    .is_some_and(|name| name.contains('<') || name.contains('.')) =>
             {
                 collect_reference_type_parts(
-                    &filler.callee,
+                    filler.callee.named().expect("named callee checked"),
                     "slot_map.type_ref",
                     &entry.id,
                     &traits,
@@ -2525,6 +2656,13 @@ fn collect_refs_v3(language: &Language, entries: &[NodeEntryV1]) -> Vec<RefBindi
 }
 
 fn collect_refs(language: &Language, entries: &[NodeEntryV1]) -> Vec<RefBindingV1> {
+    let mut refs = collect_refs_v5(language, entries);
+    refs.extend(part_refs::collect(language, entries));
+    refs.sort_by(|left, right| (&left.owner, &left.field).cmp(&(&right.owner, &right.field)));
+    refs
+}
+
+fn collect_refs_v5(language: &Language, entries: &[NodeEntryV1]) -> Vec<RefBindingV1> {
     let mut refs = collect_refs_v3(language, entries);
     let (traits, signs, _) = node_ids_by_name(language, entries, true);
     let scoped = |all: &BTreeMap<String, NodeId>, entry: &NodeEntryV1| {
@@ -2803,7 +2941,7 @@ mod tests {
             })
             .unwrap();
         let inner = crate::SignApplication {
-            callee: "Inner".to_owned(),
+            callee: "Inner".to_owned().into(),
             arguments: vec![crate::SignArgument {
                 name: None,
                 value: crate::SignArgumentValue::SelfSign,
@@ -2811,7 +2949,7 @@ mod tests {
             source: crate::SourceLocation::line(7),
         };
         let outer = crate::SignApplication {
-            callee: "Outer".to_owned(),
+            callee: "Outer".to_owned().into(),
             arguments: vec![crate::SignArgument {
                 name: Some("value".to_owned()),
                 value: crate::SignArgumentValue::Application(Box::new(inner)),

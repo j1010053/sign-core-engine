@@ -94,6 +94,7 @@ fn capability(kind: NodeKind) -> ReconstructCapability {
         | NodeKind::SlotFeatureBinding
         | NodeKind::RoleDeclaration
         | NodeKind::RoleBinding
+        | NodeKind::PhonPart
         | NodeKind::Sense
         | NodeKind::SenseEdge
         | NodeKind::FeatureRule
@@ -463,6 +464,7 @@ fn sequence_key(document: &LanguageDocument, entry: &NodeEntryV1) -> Option<Sequ
         | AddressSegment::Signs(_)
         | AddressSegment::CaseExpression
         | AddressSegment::CaseResult
+        | AddressSegment::ApplicationCallee
         | AddressSegment::ApplicationArguments(_) => return None,
     };
     Some(SequenceKey { tag, item_group })
@@ -901,7 +903,8 @@ fn application_updates(before: &SignApplication, after: &SignApplication) -> Vec
 }
 
 fn application_shallow_eq(before: &SignApplication, after: &SignApplication) -> bool {
-    before.callee == after.callee
+    (before.callee == after.callee
+        || (before.callee.application().is_some() && after.callee.application().is_some()))
         && before.arguments.len() == after.arguments.len()
         && before
             .arguments
@@ -1112,6 +1115,10 @@ fn item_updates(before: &SignItem, after: &SignItem) -> Result<Vec<NodeUpdate>, 
             if old.value != new.value {
                 updates.push(NodeUpdate::DefinitionValue(new.value.clone()));
             }
+        }
+        (SignItem::PhonPart(old), SignItem::PhonPart(new)) => {
+            if old.name != new.name { updates.push(NodeUpdate::PhonPartName(new.name.clone())); }
+            if old.template != new.template { updates.push(NodeUpdate::PhonPartTemplate(new.template.clone())); }
         }
         // rule 的 then/else 分支各自有 entry ⇒ 這裡只比 rule 自己的欄位。
         (SignItem::Rule(old), SignItem::Rule(new)) => {

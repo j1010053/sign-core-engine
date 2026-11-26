@@ -2,6 +2,14 @@
 //! their existing default policy; a selected result can never restart selection.
 use crate::{CaseBranch, CaseCondition, CaseSelection, Expression, SourceLocation, TypedCase};
 
+/// An unbound required parameter is distinct from both absence and failure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CaseMatch {
+    Matched,
+    Unmatched,
+    Unbound,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct CaseEvent {
     pub selection: CaseSelection,
@@ -35,7 +43,11 @@ pub(crate) trait CaseHost {
     type Value;
     type Error;
 
-    fn matches(&self, case: &TypedCase, condition: &CaseCondition) -> Result<bool, Self::Error>;
+    fn matches(
+        &self,
+        case: &TypedCase,
+        condition: &CaseCondition,
+    ) -> Result<CaseMatch, Self::Error>;
     fn base(&self) -> Result<Self::Value, Self::Error>;
     fn leaf(&mut self, expression: &Expression) -> Result<BranchValue<Self::Value>, Self::Error>;
     fn invalid(&self, message: String) -> Self::Error;
@@ -73,7 +85,15 @@ pub(crate) fn evaluate<H: CaseHost>(
             let matched = if branch.condition == CaseCondition::Else {
                 !any
             } else {
-                host.matches(case, &branch.condition)?
+                match host.matches(case, &branch.condition)? {
+                    CaseMatch::Matched => true,
+                    CaseMatch::Unmatched => false,
+                    CaseMatch::Unbound => {
+                        return Err(host.invalid(
+                            "`when` cannot select fragments with an unbound parameter".to_owned(),
+                        ))
+                    }
+                }
             };
             any |= matched;
             statuses.push(matched);
@@ -101,10 +121,24 @@ pub(crate) fn evaluate<H: CaseHost>(
         });
     }
 
+    let mut use_base = false;
     for (index, branch) in case.branches.iter().enumerate() {
-        if !host.matches(case, &branch.condition)? {
-            host.record(case, event(index, false, None));
+        // Once a read is blocked, later ordinary branches are not evidence
+        // for a selection. Only this case's explicit base may run.
+        if use_base && branch.condition != CaseCondition::Base {
             continue;
+        }
+        match host.matches(case, &branch.condition)? {
+            CaseMatch::Unmatched => {
+                host.record(case, event(index, false, None));
+                continue;
+            }
+            CaseMatch::Unbound => {
+                host.record(case, event(index, false, Some("CASE_UNBOUND_PARAMETER")));
+                use_base = true;
+                continue;
+            }
+            CaseMatch::Matched => {}
         }
         let result = match &branch.result {
             Expression::ImplicitBase => host.base()?.into(),
@@ -154,13 +188,17 @@ pub(crate) struct FeatureCaseHost<M, R> {
 
 impl<M, R> CaseHost for FeatureCaseHost<M, R>
 where
-    M: Fn(&TypedCase, &CaseCondition) -> Result<bool, String>,
+    M: Fn(&TypedCase, &CaseCondition) -> Result<CaseMatch, String>,
     R: FnMut(CaseEvent),
 {
     type Value = Option<String>;
     type Error = FeatureCaseError;
 
-    fn matches(&self, case: &TypedCase, condition: &CaseCondition) -> Result<bool, Self::Error> {
+    fn matches(
+        &self,
+        case: &TypedCase,
+        condition: &CaseCondition,
+    ) -> Result<CaseMatch, Self::Error> {
         (self.matches)(case, condition).map_err(FeatureCaseError::Invalid)
     }
     fn base(&self) -> Result<Self::Value, Self::Error> {

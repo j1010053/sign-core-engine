@@ -4,6 +4,7 @@ use super::{
     guard_matches, parse_guard, token_sign, EvalContext, Guard, GuardBindings, GuardResult,
     SelfAccess, SlotAccess,
 };
+use crate::case_eval::CaseMatch;
 use crate::construction::slots_of;
 use crate::ontology::OntologyRegistry;
 use crate::reference;
@@ -66,7 +67,8 @@ pub(crate) fn sign_case_matches(
     case: &crate::TypedCase,
     condition: &CaseCondition,
     registry: &OntologyRegistry,
-) -> Result<bool, String> {
+) -> Result<CaseMatch, String> {
+    conlang_observability::trace_entry!("language::synchronic::case", "sign_case_matches");
     let slots = slots_of(sign);
     case_matches(
         sign,
@@ -74,6 +76,7 @@ pub(crate) fn sign_case_matches(
         condition,
         registry,
         &EvalContext {
+            partial_case: case.selection == crate::CaseSelection::FirstMatch,
             fillers: &[],
             slots: &slots,
         },
@@ -85,7 +88,8 @@ pub(crate) fn token_case_matches(
     case: &crate::TypedCase,
     condition: &CaseCondition,
     registry: &OntologyRegistry,
-) -> Result<bool, String> {
+) -> Result<CaseMatch, String> {
+    conlang_observability::trace_entry!("language::synchronic::case", "token_case_matches");
     let sign = token_sign(token);
     let slots = slots_of(&token.rule_sign);
     case_matches(
@@ -94,6 +98,7 @@ pub(crate) fn token_case_matches(
         condition,
         registry,
         &EvalContext {
+            partial_case: case.selection == crate::CaseSelection::FirstMatch,
             fillers: &token.fillers,
             slots: &slots,
         },
@@ -106,7 +111,7 @@ fn case_matches(
     condition: &CaseCondition,
     registry: &OntologyRegistry,
     context: &EvalContext<'_>,
-) -> Result<bool, String> {
+) -> Result<CaseMatch, String> {
     let guard = case_guard(case, condition)?;
     match guard_matches(
         &guard,
@@ -119,8 +124,9 @@ fn case_matches(
         &GuardBindings::new(),
         &std::collections::BTreeMap::new(),
     ) {
-        GuardResult::Matched => Ok(true),
-        GuardResult::Unmatched => Ok(false),
+        GuardResult::Matched => Ok(CaseMatch::Matched),
+        GuardResult::Unmatched => Ok(CaseMatch::Unmatched),
+        GuardResult::Unbound(_) => Ok(CaseMatch::Unbound),
         GuardResult::Error(error) => Err(error),
     }
 }
