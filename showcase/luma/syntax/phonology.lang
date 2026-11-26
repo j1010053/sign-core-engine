@@ -1,0 +1,254 @@
+/* A compact, hand-written Luma source for the syntax film.
+   Every displayed excerpt is taken from this executable file. */
+Symbol a
+Symbol e
+Symbol i
+Symbol o
+Symbol u
+Symbol p
+Symbol t
+Symbol k
+Symbol m
+Symbol n
+Symbol s
+Symbol h
+Symbol l
+Symbol r
+Class vowel {a, e, i, o, u}
+Class consonant {p, t, k, m, n, s, h, l, r}
+
+trait Noun:
+    syn:
+        feature:
+            case = enum(nom, acc)?
+
+trait Human:
+    belongs Noun
+
+marker trait Verb:
+
+trait Numbered:
+    syn:
+        feature:
+            number = enum(sg, pl)
+
+sign child:
+    belongs Human
+    belongs Numbered
+    syn:
+        feature:
+            number = sg
+    phon:
+        /tama/
+    sem:
+        senses:
+            core = CHILD
+
+sign children:
+    belongs Human
+    belongs Numbered
+    syn:
+        feature:
+            number = pl
+    phon:
+        /tamara/
+    sem:
+        senses:
+            core = CHILD
+
+sign fish:
+    belongs Noun
+    belongs Numbered
+    syn:
+        feature:
+            number = sg
+    phon:
+        /pika/
+    sem:
+        senses:
+            core = FISH
+
+sign boat:
+    belongs Noun
+    belongs Numbered
+    syn:
+        feature:
+            number = sg
+    phon:
+        /palu/
+    sem:
+        senses:
+            core = BOAT
+
+sign eat:
+    belongs Verb
+    phon:
+        /maka/
+    sem:
+        senses:
+            core = EAT
+
+sign Word:
+    syn:
+        slots:
+            head [Noun]
+    phon:
+        /{$slot.head}/
+
+sign PluralForm:
+    syn:
+        slots:
+            head [Noun]
+        feature:
+            number = enum(sg, pl)
+    sem:
+        feature:
+            count = enum(sg, pl)
+            count => $self.syn.number
+    phon:
+        /{$slot.head}/
+        realization:
+            case [syn.number]:
+                [pl]:
+                    /{$slot.head}ra/
+                base:
+
+sign Clause:
+    syn:
+        slots:
+            actor [Human]
+            patient [Noun]
+            predicate [Verb]
+        slot_features:
+            actor.case = nom
+            patient.case = acc
+    sem:
+        roles:
+            agent [Human]
+            agent = {$slot.actor}
+            theme [Noun]
+            theme = {$slot.patient}
+            action [Verb]
+            action = {$slot.predicate}
+    phon:
+        /{$slot.actor} {$slot.patient}ke {$slot.predicate}/
+
+sign Ask:
+    syn:
+        slots:
+            head [Noun]
+    prag:
+        feature:
+            force = enum(assertion, question)
+    phon:
+        /{$slot.head}/
+        realization:
+            case [prag.force]:
+                [question]:
+                    /{$slot.head} ka/
+                base:
+
+sign copula_sg:
+    belongs Numbered
+    syn:
+        feature:
+            number = sg
+    phon:
+        /i/
+
+sign copula_pl:
+    belongs Numbered
+    syn:
+        feature:
+            number = pl
+    phon:
+        /ri/
+
+paradigm Copula:
+    case [syn.number]:
+        [pl]: copula_pl()
+        base: copula_sg()
+
+sign Predicate:
+    syn:
+        slots:
+            subject [Numbered]
+            copula [Numbered]
+        feature:
+            number = enum(sg, pl)
+            number => $slot.subject.syn.number
+        map copula autofill Copula()
+    phon:
+        /{$slot.subject} meli {$slot.copula}/
+    constraints:
+        equal($slot.subject.syn.number, $slot.copula.syn.number)
+
+sign Pair:
+    syn:
+        slots:
+            left [Numbered]
+            right [Numbered]
+    phon:
+        /{$slot.left} e {$slot.right}/
+    constraints:
+        equal($slot.left.syn.number, $slot.right.syn.number)
+
+sign Small:
+    belongs Noun
+    syn:
+        slots:
+            head [Noun]
+    sem:
+        roles:
+            referent [Noun]
+            referent = {$slot.head}
+    phon:
+        /{$slot.head}ni/
+
+sign Two:
+    syn:
+        slots:
+            head [Noun]
+    phon:
+        /ne {$slot.head}/
+
+sign TwoSmallBoats:
+    case:
+        base: Two(head: Small(head: boat()))
+
+sign Describe:
+    syn:
+        slots:
+            head [Noun]
+    sem:
+        feature:
+            animate = enum(yes, no)
+            animate = no
+            concrete = enum(yes, no)
+            concrete = no
+        when:
+            $slot.head == [Human]:
+                feature:
+                    animate = yes
+            $slot.head == [Human]:
+                feature:
+                    concrete = yes
+    phon:
+        /{$slot.head}/
+
+trait Box<T>:
+    syn:
+        slots:
+            head [T]
+    phon:
+        /{$slot.head}/
+
+sign NounBox:
+    belongs Box<Noun>
+
+sign VerbBox:
+    belongs Box<Verb>
+
+global trait Phonology:
+    phon:
+        p => h

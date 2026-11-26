@@ -1,0 +1,6 @@
+build/work/
+build/frames/
+build/audio/
+build/narration.wav
+build/video-encoder.log
+__pycache__/

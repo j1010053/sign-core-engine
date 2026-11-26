@@ -1,0 +1,9 @@
+build/audio/
+build/audio-neural/
+build/voice-samples/
+build/voice-original/*.wav
+build/narration-source.wav
+build/frames/
+build/narration.wav
+build/video-encoder.log
+__pycache__/

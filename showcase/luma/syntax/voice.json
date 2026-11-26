@@ -1,0 +1,17 @@
+{
+  "provider": "Microsoft Edge online text-to-speech",
+  "voice": "zh-TW-HsiaoChenNeural",
+  "rate": "-4%",
+  "pitch": "+0Hz",
+  "volume": "+0%",
+  "audio_dir": "audio-neural",
+  "sample_rate": 48000,
+  "native_audio_format": "audio-24khz-48kbitrate-mono-mp3",
+  "leading_pause_seconds": 0.16,
+  "trailing_pause_seconds": 0.32,
+  "chapter_pause_seconds": 0.64,
+  "target_lufs": -18.0,
+  "true_peak_dbfs": -2.0,
+  "loudness_range_lu": 11.0,
+  "aac_bitrate": "192k"
+}

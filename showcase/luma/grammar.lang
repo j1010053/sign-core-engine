@@ -1,0 +1,503 @@
+/* Luma: a fictional river-community language. Authored grammar.
+   UTF-8; roman letters have their IPA values. */
+Symbol a
+Symbol e
+Symbol i
+Symbol o
+Symbol u
+Symbol p
+Symbol t
+Symbol k
+Symbol m
+Symbol n
+Symbol s
+Symbol h
+Symbol l
+Symbol r
+Class vowel {a, e, i, o, u}
+Class consonant {p, t, k, m, n, s, h, l, r}
+
+global trait Core:
+
+marker trait LumaEntity:
+
+trait LumaNoun:
+    belongs LumaEntity
+    syn:
+        feature:
+            number = enum(sg, pl)?
+            case = enum(nom, acc, gen, loc, dat, ins)?
+
+trait LumaHuman:
+    belongs LumaNoun
+
+trait LumaVerb:
+    syn:
+        feature:
+            tense = enum(present, past, future)?
+            aspect = enum(simple, progressive)?
+
+trait LumaTransitive:
+    belongs LumaVerb
+
+trait LumaIntransitive:
+    belongs LumaVerb
+
+trait LumaDitransitive:
+    belongs LumaVerb
+
+marker trait LumaAdjective:
+
+trait LumaNumeral:
+    syn:
+        feature:
+            number = enum(sg, pl)
+
+marker trait LumaClause:
+
+/* Morphological exponents also carry features for occurrence binding.
+   These selected Signs license the lexical realization; the clause does not
+   pronounce a second copy of an exponent already realized on its filler. */
+trait LumaNumber:
+    syn:
+        feature:
+            number = enum(sg, pl)
+
+sign singular:
+    belongs LumaNumber
+    syn:
+        feature:
+            number = sg
+    phon:
+        //
+
+sign plural:
+    belongs LumaNumber
+    syn:
+        feature:
+            number = pl
+    phon:
+        /ra/
+
+trait LumaTense:
+    syn:
+        feature:
+            tense = enum(present, past, future)
+
+sign present:
+    belongs LumaTense
+    syn:
+        feature:
+            tense = present
+    phon:
+        //
+
+sign past:
+    belongs LumaTense
+    syn:
+        feature:
+            tense = past
+    phon:
+        /ta/
+
+sign future:
+    belongs LumaTense
+    syn:
+        feature:
+            tense = future
+    phon:
+        /lu/
+
+trait LumaAspect:
+    syn:
+        feature:
+            aspect = enum(simple, progressive)
+
+sign simple:
+    belongs LumaAspect
+    syn:
+        feature:
+            aspect = simple
+    phon:
+        //
+
+sign progressive:
+    belongs LumaAspect
+    syn:
+        feature:
+            aspect = progressive
+    phon:
+        /na/
+
+trait LumaUtterance:
+    belongs LumaClause
+    syn:
+        feature:
+            tense = enum(present, past, future)
+            aspect = enum(simple, progressive)
+            actor_number = enum(sg, pl)
+    sem:
+        feature:
+            polarity = enum(positive, negative)
+            time = enum(present, past, future)
+            time => $self.syn.tense
+            viewpoint = enum(simple, progressive)
+            viewpoint => $self.syn.aspect
+    prag:
+        feature:
+            force = enum(assertion, question)
+            register = enum(neutral, respectful)
+            commitment = enum(asserted, unasserted)
+            commitment => asserted / $self.prag.force == assertion
+                else commitment => unasserted
+
+/* A productive derivational suffix: action -> person who performs it. */
+sign AgentNoun:
+    belongs LumaHuman
+    syn:
+        slots:
+            action [LumaVerb]
+        slot_features:
+            action.tense = present
+            action.aspect = simple
+    sem:
+        senses:
+            core = AGENT
+        roles:
+            activity [LumaVerb]
+            activity = {$slot.action}
+    phon:
+        /{$slot.action}mi/
+
+sign Diminutive:
+    belongs LumaNoun
+    syn:
+        slots:
+            head [LumaNoun]
+        slot_features:
+            head.case = nom
+            head.number = sg
+    sem:
+        senses:
+            core = SMALL_ENTITY
+        roles:
+            referent [LumaNoun]
+            referent = {$slot.head}
+    phon:
+        /{$slot.head}ni/
+
+sign Possessive:
+    belongs LumaNoun
+    syn:
+        slots:
+            owner [LumaNoun]
+            head [LumaNoun]
+        slot_features:
+            owner.case = gen
+            owner.number = sg
+            head.case = nom
+            head.number = sg
+    sem:
+        senses:
+            core = POSSESSION
+        roles:
+            possessor [LumaNoun]
+            possessor = {$slot.owner}
+            possessed [LumaNoun]
+            possessed = {$slot.head}
+    phon:
+        /{$slot.owner} {$slot.head}/
+
+sign ModifiedNoun:
+    belongs LumaNoun
+    syn:
+        slots:
+            modifier [LumaAdjective]
+            head [LumaNoun]
+        slot_features:
+            head.case = nom
+            head.number = sg
+    sem:
+        senses:
+            core = PROPERTY_ATTRIBUTION
+        roles:
+            property [LumaAdjective]
+            property = {$slot.modifier}
+            referent [LumaNoun]
+            referent = {$slot.head}
+    phon:
+        /{$slot.modifier} {$slot.head}/
+
+sign CountedNoun:
+    belongs LumaNoun
+    syn:
+        slots:
+            quantity [LumaNumeral]
+            head [LumaNoun]
+        feature:
+            number => $slot.quantity.syn.number
+        slot_features:
+            head.case = nom
+            head.number = sg
+    sem:
+        senses:
+            core = QUANTITY
+        roles:
+            quantity [LumaNumeral]
+            quantity = {$slot.quantity}
+            referent [LumaNoun]
+            referent = {$slot.head}
+    phon:
+        /{$slot.quantity} {$slot.head}/
+
+/* After a numeral the noun is unmarked; plural -ra is used without a numeral. */
+sign Coordination:
+    belongs LumaNoun
+    syn:
+        slots:
+            first [LumaNoun]
+            second [LumaNoun]
+        feature:
+            number = pl
+        slot_features:
+            first.case = nom
+            first.number = sg
+            second.case = nom
+            second.number = sg
+    sem:
+        senses:
+            core = CONJUNCTION
+        roles:
+            first [LumaNoun]
+            first = {$slot.first}
+            second [LumaNoun]
+            second = {$slot.second}
+    phon:
+        /{$slot.first} e {$slot.second}/
+
+trait LumaCopula:
+    syn:
+        feature:
+            number = enum(sg, pl)
+
+sign copula_sg:
+    belongs LumaCopula
+    syn:
+        feature:
+            number = enum(sg, pl)
+            number = sg
+    phon:
+        /i/
+
+sign copula_pl:
+    belongs LumaCopula
+    syn:
+        feature:
+            number = enum(sg, pl)
+            number = pl
+    phon:
+        /ri/
+
+paradigm Copula:
+    case [syn.number]:
+        [pl]: copula_pl()
+        base: copula_sg()
+
+sign Predication:
+    belongs LumaClause
+    syn:
+        slots:
+            subject [LumaNoun]
+            property [LumaAdjective]
+            copula [LumaCopula]
+        map copula autofill Copula()
+        feature:
+            number = enum(sg, pl)
+            number => $slot.subject.syn.number
+        slot_features:
+            subject.case = nom
+    sem:
+        senses:
+            core = PROPERTY_PREDICATION
+        roles:
+            referent [LumaNoun]
+            referent = {$slot.subject}
+            property [LumaAdjective]
+            property = {$slot.property}
+    phon:
+        /{$slot.subject} {$slot.property} {$slot.copula}/
+    constraints:
+        equal($slot.subject.syn.number, $slot.copula.syn.number)
+
+/* Personal pronouns keep lexical number and reject incompatible constraints. */
+sign speaker:
+    belongs LumaHuman
+    syn:
+        feature:
+            number = sg
+    sem:
+        senses:
+            core = SPEAKER
+    phon:
+        /mi/
+        realization:
+            case [syn.case]:
+                [acc]:
+                    /mike/
+                [gen]:
+                    /mino/
+                [dat]:
+                    /mili/
+                [loc]:
+                    /mise/
+                [ins]:
+                    /mito/
+                base:
+
+sign listener:
+    belongs LumaHuman
+    syn:
+        feature:
+            number = sg
+    sem:
+        senses:
+            core = ADDRESSEE
+    phon:
+        /ti/
+        realization:
+            case [syn.case]:
+                [acc]:
+                    /tike/
+                [gen]:
+                    /tino/
+                [dat]:
+                    /tili/
+                [loc]:
+                    /tise/
+                [ins]:
+                    /tito/
+                base:
+
+sign inclusive_we:
+    belongs LumaHuman
+    syn:
+        feature:
+            number = pl
+    sem:
+        senses:
+            core = SPEAKER_AND_ADDRESSEE
+    phon:
+        /ni/
+        realization:
+            case [syn.case]:
+                [acc]:
+                    /nike/
+                [gen]:
+                    /nino/
+                [dat]:
+                    /nili/
+                [loc]:
+                    /nise/
+                [ins]:
+                    /nito/
+                base:
+
+/* Lexicalized applications demonstrate nested Sign composition via the CLI. */
+sign SmallBoat:
+    case:
+        base: Diminutive(head: boat())
+
+sign MothersBoat:
+    case:
+        base: Possessive(owner: mother(), head: boat())
+
+sign Singer:
+    case:
+        base: AgentNoun(action: sing())
+
+sign TwoSmallBoats:
+    case:
+        base: CountedNoun(quantity: two(), head: Diminutive(head: boat()))
+
+sign Report:
+    belongs LumaClause
+    syn:
+        slots:
+            speaker [LumaHuman]
+            content [LumaClause]
+    sem:
+        senses:
+            core = REPORT
+        roles:
+            speaker [LumaHuman]
+            speaker = {$slot.speaker}
+            content [LumaClause]
+            content = {$slot.content}
+    phon:
+        /{$slot.speaker} lo {$slot.content} loma/
+
+sign VillageReport:
+    case:
+        base: Report(speaker: elder(), content: Predication(subject: inclusive_we(), property: good()))
+
+sign PluralNoun:
+    belongs LumaNoun
+    syn:
+        slots:
+            head [LumaNoun]
+        feature:
+            number = pl
+        slot_features:
+            head.case = nom
+            head.number = sg
+    sem:
+        senses:
+            core = PLURAL_ENTITY
+        roles:
+            referent [LumaNoun]
+            referent = {$slot.head}
+    phon:
+        /{$slot.head}/
+
+sign ChildrenAreSmall:
+    case:
+        base: Predication(subject: PluralNoun(head: child()), property: small())
+
+/* Commands have an implicit addressee; no overt subject is required. */
+sign Command:
+    belongs LumaClause
+    syn:
+        slots:
+            patient [LumaNoun]
+            predicate [LumaTransitive]
+        slot_features:
+            patient.case = acc
+            patient.number = sg
+            predicate.tense = present
+            predicate.aspect = simple
+    sem:
+        senses:
+            core = DIRECTIVE
+        feature:
+            polarity = enum(positive, negative)
+        roles:
+            patient [LumaNoun]
+            patient = {$slot.patient}
+            predicate [LumaTransitive]
+            predicate = {$slot.predicate}
+    prag:
+        feature:
+            force = enum(command)
+            force = command
+            register = enum(neutral, respectful)
+    phon:
+        /{$slot.patient} {$slot.predicate}/
+        realization:
+            case [sem.polarity, prag.register]:
+                [negative, respectful]:
+                    /he {$slot.patient} mo {$slot.predicate}/
+                [negative, neutral]:
+                    /{$slot.patient} mo {$slot.predicate}/
+                [positive, respectful]:
+                    /he {$slot.patient} {$slot.predicate}/
+                base:

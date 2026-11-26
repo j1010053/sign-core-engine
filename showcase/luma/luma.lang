@@ -1,0 +1,3718 @@
+/* Luma: a fictional river-community language. Authored grammar.
+   UTF-8; roman letters have their IPA values. */
+Symbol a
+Symbol e
+Symbol i
+Symbol o
+Symbol u
+Symbol p
+Symbol t
+Symbol k
+Symbol m
+Symbol n
+Symbol s
+Symbol h
+Symbol l
+Symbol r
+Class vowel {a, e, i, o, u}
+Class consonant {p, t, k, m, n, s, h, l, r}
+
+global trait Core:
+
+marker trait LumaEntity:
+
+trait LumaNoun:
+    belongs LumaEntity
+    syn:
+        feature:
+            number = enum(sg, pl)?
+            case = enum(nom, acc, gen, loc, dat, ins)?
+
+trait LumaHuman:
+    belongs LumaNoun
+
+trait LumaVerb:
+    syn:
+        feature:
+            tense = enum(present, past, future)?
+            aspect = enum(simple, progressive)?
+
+trait LumaTransitive:
+    belongs LumaVerb
+
+trait LumaIntransitive:
+    belongs LumaVerb
+
+trait LumaDitransitive:
+    belongs LumaVerb
+
+marker trait LumaAdjective:
+
+trait LumaNumeral:
+    syn:
+        feature:
+            number = enum(sg, pl)
+
+marker trait LumaClause:
+
+/* Morphological exponents also carry features for occurrence binding.
+   These selected Signs license the lexical realization; the clause does not
+   pronounce a second copy of an exponent already realized on its filler. */
+trait LumaNumber:
+    syn:
+        feature:
+            number = enum(sg, pl)
+
+sign singular:
+    belongs LumaNumber
+    syn:
+        feature:
+            number = sg
+    phon:
+        //
+
+sign plural:
+    belongs LumaNumber
+    syn:
+        feature:
+            number = pl
+    phon:
+        /ra/
+
+trait LumaTense:
+    syn:
+        feature:
+            tense = enum(present, past, future)
+
+sign present:
+    belongs LumaTense
+    syn:
+        feature:
+            tense = present
+    phon:
+        //
+
+sign past:
+    belongs LumaTense
+    syn:
+        feature:
+            tense = past
+    phon:
+        /ta/
+
+sign future:
+    belongs LumaTense
+    syn:
+        feature:
+            tense = future
+    phon:
+        /lu/
+
+trait LumaAspect:
+    syn:
+        feature:
+            aspect = enum(simple, progressive)
+
+sign simple:
+    belongs LumaAspect
+    syn:
+        feature:
+            aspect = simple
+    phon:
+        //
+
+sign progressive:
+    belongs LumaAspect
+    syn:
+        feature:
+            aspect = progressive
+    phon:
+        /na/
+
+trait LumaUtterance:
+    belongs LumaClause
+    syn:
+        feature:
+            tense = enum(present, past, future)
+            aspect = enum(simple, progressive)
+            actor_number = enum(sg, pl)
+    sem:
+        feature:
+            polarity = enum(positive, negative)
+            time = enum(present, past, future)
+            time => $self.syn.tense
+            viewpoint = enum(simple, progressive)
+            viewpoint => $self.syn.aspect
+    prag:
+        feature:
+            force = enum(assertion, question)
+            register = enum(neutral, respectful)
+            commitment = enum(asserted, unasserted)
+            commitment => asserted / $self.prag.force == assertion
+                else commitment => unasserted
+
+/* A productive derivational suffix: action -> person who performs it. */
+sign AgentNoun:
+    belongs LumaHuman
+    syn:
+        slots:
+            action [LumaVerb]
+        slot_features:
+            action.tense = present
+            action.aspect = simple
+    sem:
+        senses:
+            core = AGENT
+        roles:
+            activity [LumaVerb]
+            activity = {$slot.action}
+    phon:
+        /{$slot.action}mi/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /{$slot.action}mira/
+                [pl, acc]:
+                    /{$slot.action}mirake/
+                [pl, gen]:
+                    /{$slot.action}mirano/
+                [pl, loc]:
+                    /{$slot.action}mirase/
+                [pl, dat]:
+                    /{$slot.action}mirali/
+                [pl, ins]:
+                    /{$slot.action}mirato/
+                [sg, nom]:
+                    /{$slot.action}mi/
+                [sg, acc]:
+                    /{$slot.action}mike/
+                [sg, gen]:
+                    /{$slot.action}mino/
+                [sg, loc]:
+                    /{$slot.action}mise/
+                [sg, dat]:
+                    /{$slot.action}mili/
+                [sg, ins]:
+                    /{$slot.action}mito/
+                [_, acc]:
+                    /{$slot.action}mike/
+                [_, gen]:
+                    /{$slot.action}mino/
+                [_, loc]:
+                    /{$slot.action}mise/
+                [_, dat]:
+                    /{$slot.action}mili/
+                [_, ins]:
+                    /{$slot.action}mito/
+                [pl, _]:
+                    /{$slot.action}mira/
+                base:
+
+sign Diminutive:
+    belongs LumaNoun
+    syn:
+        slots:
+            head [LumaNoun]
+        slot_features:
+            head.case = nom
+            head.number = sg
+    sem:
+        senses:
+            core = SMALL_ENTITY
+        roles:
+            referent [LumaNoun]
+            referent = {$slot.head}
+    phon:
+        /{$slot.head}ni/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /{$slot.head}nira/
+                [pl, acc]:
+                    /{$slot.head}nirake/
+                [pl, gen]:
+                    /{$slot.head}nirano/
+                [pl, loc]:
+                    /{$slot.head}nirase/
+                [pl, dat]:
+                    /{$slot.head}nirali/
+                [pl, ins]:
+                    /{$slot.head}nirato/
+                [sg, nom]:
+                    /{$slot.head}ni/
+                [sg, acc]:
+                    /{$slot.head}nike/
+                [sg, gen]:
+                    /{$slot.head}nino/
+                [sg, loc]:
+                    /{$slot.head}nise/
+                [sg, dat]:
+                    /{$slot.head}nili/
+                [sg, ins]:
+                    /{$slot.head}nito/
+                [_, acc]:
+                    /{$slot.head}nike/
+                [_, gen]:
+                    /{$slot.head}nino/
+                [_, loc]:
+                    /{$slot.head}nise/
+                [_, dat]:
+                    /{$slot.head}nili/
+                [_, ins]:
+                    /{$slot.head}nito/
+                [pl, _]:
+                    /{$slot.head}nira/
+                base:
+
+sign Possessive:
+    belongs LumaNoun
+    syn:
+        slots:
+            owner [LumaNoun]
+            head [LumaNoun]
+        slot_features:
+            owner.case = gen
+            owner.number = sg
+            head.case = nom
+            head.number = sg
+    sem:
+        senses:
+            core = POSSESSION
+        roles:
+            possessor [LumaNoun]
+            possessor = {$slot.owner}
+            possessed [LumaNoun]
+            possessed = {$slot.head}
+    phon:
+        /{$slot.owner} {$slot.head}/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /{$slot.owner} {$slot.head}ra/
+                [pl, acc]:
+                    /{$slot.owner} {$slot.head}rake/
+                [pl, gen]:
+                    /{$slot.owner} {$slot.head}rano/
+                [pl, loc]:
+                    /{$slot.owner} {$slot.head}rase/
+                [pl, dat]:
+                    /{$slot.owner} {$slot.head}rali/
+                [pl, ins]:
+                    /{$slot.owner} {$slot.head}rato/
+                [sg, nom]:
+                    /{$slot.owner} {$slot.head}/
+                [sg, acc]:
+                    /{$slot.owner} {$slot.head}ke/
+                [sg, gen]:
+                    /{$slot.owner} {$slot.head}no/
+                [sg, loc]:
+                    /{$slot.owner} {$slot.head}se/
+                [sg, dat]:
+                    /{$slot.owner} {$slot.head}li/
+                [sg, ins]:
+                    /{$slot.owner} {$slot.head}to/
+                [_, acc]:
+                    /{$slot.owner} {$slot.head}ke/
+                [_, gen]:
+                    /{$slot.owner} {$slot.head}no/
+                [_, loc]:
+                    /{$slot.owner} {$slot.head}se/
+                [_, dat]:
+                    /{$slot.owner} {$slot.head}li/
+                [_, ins]:
+                    /{$slot.owner} {$slot.head}to/
+                [pl, _]:
+                    /{$slot.owner} {$slot.head}ra/
+                base:
+
+sign ModifiedNoun:
+    belongs LumaNoun
+    syn:
+        slots:
+            modifier [LumaAdjective]
+            head [LumaNoun]
+        slot_features:
+            head.case = nom
+            head.number = sg
+    sem:
+        senses:
+            core = PROPERTY_ATTRIBUTION
+        roles:
+            property [LumaAdjective]
+            property = {$slot.modifier}
+            referent [LumaNoun]
+            referent = {$slot.head}
+    phon:
+        /{$slot.modifier} {$slot.head}/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /{$slot.modifier} {$slot.head}ra/
+                [pl, acc]:
+                    /{$slot.modifier} {$slot.head}rake/
+                [pl, gen]:
+                    /{$slot.modifier} {$slot.head}rano/
+                [pl, loc]:
+                    /{$slot.modifier} {$slot.head}rase/
+                [pl, dat]:
+                    /{$slot.modifier} {$slot.head}rali/
+                [pl, ins]:
+                    /{$slot.modifier} {$slot.head}rato/
+                [sg, nom]:
+                    /{$slot.modifier} {$slot.head}/
+                [sg, acc]:
+                    /{$slot.modifier} {$slot.head}ke/
+                [sg, gen]:
+                    /{$slot.modifier} {$slot.head}no/
+                [sg, loc]:
+                    /{$slot.modifier} {$slot.head}se/
+                [sg, dat]:
+                    /{$slot.modifier} {$slot.head}li/
+                [sg, ins]:
+                    /{$slot.modifier} {$slot.head}to/
+                [_, acc]:
+                    /{$slot.modifier} {$slot.head}ke/
+                [_, gen]:
+                    /{$slot.modifier} {$slot.head}no/
+                [_, loc]:
+                    /{$slot.modifier} {$slot.head}se/
+                [_, dat]:
+                    /{$slot.modifier} {$slot.head}li/
+                [_, ins]:
+                    /{$slot.modifier} {$slot.head}to/
+                [pl, _]:
+                    /{$slot.modifier} {$slot.head}ra/
+                base:
+
+sign CountedNoun:
+    belongs LumaNoun
+    syn:
+        slots:
+            quantity [LumaNumeral]
+            head [LumaNoun]
+        feature:
+            number => $slot.quantity.syn.number
+        slot_features:
+            head.case = nom
+            head.number = sg
+    sem:
+        senses:
+            core = QUANTITY
+        roles:
+            quantity [LumaNumeral]
+            quantity = {$slot.quantity}
+            referent [LumaNoun]
+            referent = {$slot.head}
+    phon:
+        /{$slot.quantity} {$slot.head}/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /{$slot.quantity} {$slot.head}/
+                [pl, acc]:
+                    /{$slot.quantity} {$slot.head}ke/
+                [pl, gen]:
+                    /{$slot.quantity} {$slot.head}no/
+                [pl, loc]:
+                    /{$slot.quantity} {$slot.head}se/
+                [pl, dat]:
+                    /{$slot.quantity} {$slot.head}li/
+                [pl, ins]:
+                    /{$slot.quantity} {$slot.head}to/
+                [sg, nom]:
+                    /{$slot.quantity} {$slot.head}/
+                [sg, acc]:
+                    /{$slot.quantity} {$slot.head}ke/
+                [sg, gen]:
+                    /{$slot.quantity} {$slot.head}no/
+                [sg, loc]:
+                    /{$slot.quantity} {$slot.head}se/
+                [sg, dat]:
+                    /{$slot.quantity} {$slot.head}li/
+                [sg, ins]:
+                    /{$slot.quantity} {$slot.head}to/
+                [_, acc]:
+                    /{$slot.quantity} {$slot.head}ke/
+                [_, gen]:
+                    /{$slot.quantity} {$slot.head}no/
+                [_, loc]:
+                    /{$slot.quantity} {$slot.head}se/
+                [_, dat]:
+                    /{$slot.quantity} {$slot.head}li/
+                [_, ins]:
+                    /{$slot.quantity} {$slot.head}to/
+                base:
+
+/* After a numeral the noun is unmarked; plural -ra is used without a numeral. */
+sign Coordination:
+    belongs LumaNoun
+    syn:
+        slots:
+            first [LumaNoun]
+            second [LumaNoun]
+        feature:
+            number = pl
+        slot_features:
+            first.case = nom
+            first.number = sg
+            second.case = nom
+            second.number = sg
+    sem:
+        senses:
+            core = CONJUNCTION
+        roles:
+            first [LumaNoun]
+            first = {$slot.first}
+            second [LumaNoun]
+            second = {$slot.second}
+    phon:
+        /{$slot.first} e {$slot.second}/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /{$slot.first} e {$slot.second}/
+                [pl, acc]:
+                    /{$slot.first} e {$slot.second}ke/
+                [pl, gen]:
+                    /{$slot.first} e {$slot.second}no/
+                [pl, loc]:
+                    /{$slot.first} e {$slot.second}se/
+                [pl, dat]:
+                    /{$slot.first} e {$slot.second}li/
+                [pl, ins]:
+                    /{$slot.first} e {$slot.second}to/
+                [sg, nom]:
+                    /{$slot.first} e {$slot.second}/
+                [sg, acc]:
+                    /{$slot.first} e {$slot.second}ke/
+                [sg, gen]:
+                    /{$slot.first} e {$slot.second}no/
+                [sg, loc]:
+                    /{$slot.first} e {$slot.second}se/
+                [sg, dat]:
+                    /{$slot.first} e {$slot.second}li/
+                [sg, ins]:
+                    /{$slot.first} e {$slot.second}to/
+                [_, acc]:
+                    /{$slot.first} e {$slot.second}ke/
+                [_, gen]:
+                    /{$slot.first} e {$slot.second}no/
+                [_, loc]:
+                    /{$slot.first} e {$slot.second}se/
+                [_, dat]:
+                    /{$slot.first} e {$slot.second}li/
+                [_, ins]:
+                    /{$slot.first} e {$slot.second}to/
+                base:
+
+trait LumaCopula:
+    syn:
+        feature:
+            number = enum(sg, pl)
+
+sign copula_sg:
+    belongs LumaCopula
+    syn:
+        feature:
+            number = enum(sg, pl)
+            number = sg
+    phon:
+        /i/
+
+sign copula_pl:
+    belongs LumaCopula
+    syn:
+        feature:
+            number = enum(sg, pl)
+            number = pl
+    phon:
+        /ri/
+
+paradigm Copula:
+    case [syn.number]:
+        [pl]: copula_pl()
+        base: copula_sg()
+
+sign Predication:
+    belongs LumaClause
+    syn:
+        slots:
+            subject [LumaNoun]
+            property [LumaAdjective]
+            copula [LumaCopula]
+        map copula autofill Copula()
+        feature:
+            number = enum(sg, pl)
+            number => $slot.subject.syn.number
+        slot_features:
+            subject.case = nom
+    sem:
+        senses:
+            core = PROPERTY_PREDICATION
+        roles:
+            referent [LumaNoun]
+            referent = {$slot.subject}
+            property [LumaAdjective]
+            property = {$slot.property}
+    phon:
+        /{$slot.subject} {$slot.property} {$slot.copula}/
+    constraints:
+        equal($slot.subject.syn.number, $slot.copula.syn.number)
+
+/* Personal pronouns keep lexical number and reject incompatible constraints. */
+sign speaker:
+    belongs LumaHuman
+    syn:
+        feature:
+            number = sg
+    sem:
+        senses:
+            core = SPEAKER
+    phon:
+        /mi/
+        realization:
+            case [syn.case]:
+                [acc]:
+                    /mike/
+                [gen]:
+                    /mino/
+                [dat]:
+                    /mili/
+                [loc]:
+                    /mise/
+                [ins]:
+                    /mito/
+                base:
+
+sign listener:
+    belongs LumaHuman
+    syn:
+        feature:
+            number = sg
+    sem:
+        senses:
+            core = ADDRESSEE
+    phon:
+        /ti/
+        realization:
+            case [syn.case]:
+                [acc]:
+                    /tike/
+                [gen]:
+                    /tino/
+                [dat]:
+                    /tili/
+                [loc]:
+                    /tise/
+                [ins]:
+                    /tito/
+                base:
+
+sign inclusive_we:
+    belongs LumaHuman
+    syn:
+        feature:
+            number = pl
+    sem:
+        senses:
+            core = SPEAKER_AND_ADDRESSEE
+    phon:
+        /ni/
+        realization:
+            case [syn.case]:
+                [acc]:
+                    /nike/
+                [gen]:
+                    /nino/
+                [dat]:
+                    /nili/
+                [loc]:
+                    /nise/
+                [ins]:
+                    /nito/
+                base:
+
+/* Lexicalized applications demonstrate nested Sign composition via the CLI. */
+sign SmallBoat:
+    case:
+        base: Diminutive(head: boat())
+
+sign MothersBoat:
+    case:
+        base: Possessive(owner: mother(), head: boat())
+
+sign Singer:
+    case:
+        base: AgentNoun(action: sing())
+
+sign TwoSmallBoats:
+    case:
+        base: CountedNoun(quantity: two(), head: Diminutive(head: boat()))
+
+sign Report:
+    belongs LumaClause
+    syn:
+        slots:
+            speaker [LumaHuman]
+            content [LumaClause]
+    sem:
+        senses:
+            core = REPORT
+        roles:
+            speaker [LumaHuman]
+            speaker = {$slot.speaker}
+            content [LumaClause]
+            content = {$slot.content}
+    phon:
+        /{$slot.speaker} lo {$slot.content} loma/
+
+sign VillageReport:
+    case:
+        base: Report(speaker: elder(), content: Predication(subject: inclusive_we(), property: good()))
+
+sign PluralNoun:
+    belongs LumaNoun
+    syn:
+        slots:
+            head [LumaNoun]
+        feature:
+            number = pl
+        slot_features:
+            head.case = nom
+            head.number = sg
+    sem:
+        senses:
+            core = PLURAL_ENTITY
+        roles:
+            referent [LumaNoun]
+            referent = {$slot.head}
+    phon:
+        /{$slot.head}/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /{$slot.head}ra/
+                [pl, acc]:
+                    /{$slot.head}rake/
+                [pl, gen]:
+                    /{$slot.head}rano/
+                [pl, loc]:
+                    /{$slot.head}rase/
+                [pl, dat]:
+                    /{$slot.head}rali/
+                [pl, ins]:
+                    /{$slot.head}rato/
+                [sg, nom]:
+                    /{$slot.head}/
+                [sg, acc]:
+                    /{$slot.head}ke/
+                [sg, gen]:
+                    /{$slot.head}no/
+                [sg, loc]:
+                    /{$slot.head}se/
+                [sg, dat]:
+                    /{$slot.head}li/
+                [sg, ins]:
+                    /{$slot.head}to/
+                [_, acc]:
+                    /{$slot.head}ke/
+                [_, gen]:
+                    /{$slot.head}no/
+                [_, loc]:
+                    /{$slot.head}se/
+                [_, dat]:
+                    /{$slot.head}li/
+                [_, ins]:
+                    /{$slot.head}to/
+                [pl, _]:
+                    /{$slot.head}ra/
+                base:
+
+sign ChildrenAreSmall:
+    case:
+        base: Predication(subject: PluralNoun(head: child()), property: small())
+
+/* Commands have an implicit addressee; no overt subject is required. */
+sign Command:
+    belongs LumaClause
+    syn:
+        slots:
+            patient [LumaNoun]
+            predicate [LumaTransitive]
+        slot_features:
+            patient.case = acc
+            patient.number = sg
+            predicate.tense = present
+            predicate.aspect = simple
+    sem:
+        senses:
+            core = DIRECTIVE
+        feature:
+            polarity = enum(positive, negative)
+        roles:
+            patient [LumaNoun]
+            patient = {$slot.patient}
+            predicate [LumaTransitive]
+            predicate = {$slot.predicate}
+    prag:
+        feature:
+            force = enum(command)
+            force = command
+            register = enum(neutral, respectful)
+    phon:
+        /{$slot.patient} {$slot.predicate}/
+        realization:
+            case [sem.polarity, prag.register]:
+                [negative, respectful]:
+                    /he {$slot.patient} mo {$slot.predicate}/
+                [negative, neutral]:
+                    /{$slot.patient} mo {$slot.predicate}/
+                [positive, respectful]:
+                    /he {$slot.patient} {$slot.predicate}/
+                base:
+
+/* Argument frames with shared tense/aspect and speech-act morphology. */
+
+sign Transitive:
+    belongs LumaUtterance
+    syn:
+        slots:
+            actor [LumaNoun]
+            patient [LumaNoun]
+            predicate [LumaTransitive]
+            actor_mark [LumaNumber]
+            tense_mark [LumaTense]
+            aspect_mark [LumaAspect]
+            patient_mark [LumaNumber]
+        feature:
+            tense => $slot.tense_mark.syn.tense
+            aspect => $slot.aspect_mark.syn.aspect
+            actor_number => $slot.actor_mark.syn.number
+            patient_number = enum(sg, pl)
+            patient_number => $slot.patient_mark.syn.number
+        slot_features:
+            actor.case = nom
+            actor.number = $slot.actor_mark.syn.number
+            patient.case = acc
+            patient.number = $slot.patient_mark.syn.number
+            predicate.tense = $slot.tense_mark.syn.tense
+            predicate.aspect = $slot.aspect_mark.syn.aspect
+    sem:
+        senses:
+            core = TRANSITIVE
+        roles:
+            actor [LumaNoun]
+            actor = {$slot.actor}
+            patient [LumaNoun]
+            patient = {$slot.patient}
+            predicate [LumaTransitive]
+            predicate = {$slot.predicate}
+    phon:
+        /{$slot.actor} {$slot.patient} {$slot.predicate}/
+        realization:
+            case [sem.polarity, prag.force, prag.register]:
+                [positive, assertion, neutral]:
+                    /{$slot.actor} {$slot.patient} {$slot.predicate}/
+                [positive, assertion, respectful]:
+                    /he {$slot.actor} {$slot.patient} {$slot.predicate}/
+                [positive, question, neutral]:
+                    /{$slot.actor} {$slot.patient} {$slot.predicate} ka/
+                [positive, question, respectful]:
+                    /he {$slot.actor} {$slot.patient} {$slot.predicate} ka/
+                [negative, assertion, neutral]:
+                    /{$slot.actor} {$slot.patient} mo {$slot.predicate}/
+                [negative, assertion, respectful]:
+                    /he {$slot.actor} {$slot.patient} mo {$slot.predicate}/
+                [negative, question, neutral]:
+                    /{$slot.actor} {$slot.patient} mo {$slot.predicate} ka/
+                [negative, question, respectful]:
+                    /he {$slot.actor} {$slot.patient} mo {$slot.predicate} ka/
+                base:
+
+sign Intransitive:
+    belongs LumaUtterance
+    syn:
+        slots:
+            actor [LumaNoun]
+            predicate [LumaIntransitive]
+            actor_mark [LumaNumber]
+            tense_mark [LumaTense]
+            aspect_mark [LumaAspect]
+        feature:
+            tense => $slot.tense_mark.syn.tense
+            aspect => $slot.aspect_mark.syn.aspect
+            actor_number => $slot.actor_mark.syn.number
+        slot_features:
+            actor.case = nom
+            actor.number = $slot.actor_mark.syn.number
+            predicate.tense = $slot.tense_mark.syn.tense
+            predicate.aspect = $slot.aspect_mark.syn.aspect
+    sem:
+        senses:
+            core = INTRANSITIVE
+        roles:
+            actor [LumaNoun]
+            actor = {$slot.actor}
+            predicate [LumaIntransitive]
+            predicate = {$slot.predicate}
+    phon:
+        /{$slot.actor} {$slot.predicate}/
+        realization:
+            case [sem.polarity, prag.force, prag.register]:
+                [positive, assertion, neutral]:
+                    /{$slot.actor} {$slot.predicate}/
+                [positive, assertion, respectful]:
+                    /he {$slot.actor} {$slot.predicate}/
+                [positive, question, neutral]:
+                    /{$slot.actor} {$slot.predicate} ka/
+                [positive, question, respectful]:
+                    /he {$slot.actor} {$slot.predicate} ka/
+                [negative, assertion, neutral]:
+                    /{$slot.actor} mo {$slot.predicate}/
+                [negative, assertion, respectful]:
+                    /he {$slot.actor} mo {$slot.predicate}/
+                [negative, question, neutral]:
+                    /{$slot.actor} mo {$slot.predicate} ka/
+                [negative, question, respectful]:
+                    /he {$slot.actor} mo {$slot.predicate} ka/
+                base:
+
+sign Transfer:
+    belongs LumaUtterance
+    syn:
+        slots:
+            actor [LumaHuman]
+            patient [LumaNoun]
+            recipient [LumaHuman]
+            predicate [LumaDitransitive]
+            actor_mark [LumaNumber]
+            tense_mark [LumaTense]
+            aspect_mark [LumaAspect]
+            patient_mark [LumaNumber]
+        feature:
+            tense => $slot.tense_mark.syn.tense
+            aspect => $slot.aspect_mark.syn.aspect
+            actor_number => $slot.actor_mark.syn.number
+            patient_number = enum(sg, pl)
+            patient_number => $slot.patient_mark.syn.number
+        slot_features:
+            actor.case = nom
+            actor.number = $slot.actor_mark.syn.number
+            patient.case = acc
+            patient.number = $slot.patient_mark.syn.number
+            recipient.case = dat
+            recipient.number = sg
+            predicate.tense = $slot.tense_mark.syn.tense
+            predicate.aspect = $slot.aspect_mark.syn.aspect
+    sem:
+        senses:
+            core = TRANSFER
+        roles:
+            actor [LumaHuman]
+            actor = {$slot.actor}
+            patient [LumaNoun]
+            patient = {$slot.patient}
+            recipient [LumaHuman]
+            recipient = {$slot.recipient}
+            predicate [LumaDitransitive]
+            predicate = {$slot.predicate}
+    phon:
+        /{$slot.actor} {$slot.patient} {$slot.recipient} {$slot.predicate}/
+        realization:
+            case [sem.polarity, prag.force, prag.register]:
+                [positive, assertion, neutral]:
+                    /{$slot.actor} {$slot.patient} {$slot.recipient} {$slot.predicate}/
+                [positive, assertion, respectful]:
+                    /he {$slot.actor} {$slot.patient} {$slot.recipient} {$slot.predicate}/
+                [positive, question, neutral]:
+                    /{$slot.actor} {$slot.patient} {$slot.recipient} {$slot.predicate} ka/
+                [positive, question, respectful]:
+                    /he {$slot.actor} {$slot.patient} {$slot.recipient} {$slot.predicate} ka/
+                [negative, assertion, neutral]:
+                    /{$slot.actor} {$slot.patient} {$slot.recipient} mo {$slot.predicate}/
+                [negative, assertion, respectful]:
+                    /he {$slot.actor} {$slot.patient} {$slot.recipient} mo {$slot.predicate}/
+                [negative, question, neutral]:
+                    /{$slot.actor} {$slot.patient} {$slot.recipient} mo {$slot.predicate} ka/
+                [negative, question, respectful]:
+                    /he {$slot.actor} {$slot.patient} {$slot.recipient} mo {$slot.predicate} ka/
+                base:
+
+sign Located:
+    belongs LumaUtterance
+    syn:
+        slots:
+            actor [LumaNoun]
+            location [LumaNoun]
+            predicate [LumaIntransitive]
+            actor_mark [LumaNumber]
+            tense_mark [LumaTense]
+            aspect_mark [LumaAspect]
+        feature:
+            tense => $slot.tense_mark.syn.tense
+            aspect => $slot.aspect_mark.syn.aspect
+            actor_number => $slot.actor_mark.syn.number
+        slot_features:
+            actor.case = nom
+            actor.number = $slot.actor_mark.syn.number
+            location.case = loc
+            location.number = sg
+            predicate.tense = $slot.tense_mark.syn.tense
+            predicate.aspect = $slot.aspect_mark.syn.aspect
+    sem:
+        senses:
+            core = LOCATED
+        roles:
+            actor [LumaNoun]
+            actor = {$slot.actor}
+            location [LumaNoun]
+            location = {$slot.location}
+            predicate [LumaIntransitive]
+            predicate = {$slot.predicate}
+    phon:
+        /{$slot.actor} {$slot.location} {$slot.predicate}/
+        realization:
+            case [sem.polarity, prag.force, prag.register]:
+                [positive, assertion, neutral]:
+                    /{$slot.actor} {$slot.location} {$slot.predicate}/
+                [positive, assertion, respectful]:
+                    /he {$slot.actor} {$slot.location} {$slot.predicate}/
+                [positive, question, neutral]:
+                    /{$slot.actor} {$slot.location} {$slot.predicate} ka/
+                [positive, question, respectful]:
+                    /he {$slot.actor} {$slot.location} {$slot.predicate} ka/
+                [negative, assertion, neutral]:
+                    /{$slot.actor} {$slot.location} mo {$slot.predicate}/
+                [negative, assertion, respectful]:
+                    /he {$slot.actor} {$slot.location} mo {$slot.predicate}/
+                [negative, question, neutral]:
+                    /{$slot.actor} {$slot.location} mo {$slot.predicate} ka/
+                [negative, question, respectful]:
+                    /he {$slot.actor} {$slot.location} mo {$slot.predicate} ka/
+                base:
+
+sign Instrumental:
+    belongs LumaUtterance
+    syn:
+        slots:
+            actor [LumaHuman]
+            patient [LumaNoun]
+            instrument [LumaNoun]
+            predicate [LumaTransitive]
+            actor_mark [LumaNumber]
+            tense_mark [LumaTense]
+            aspect_mark [LumaAspect]
+            patient_mark [LumaNumber]
+        feature:
+            tense => $slot.tense_mark.syn.tense
+            aspect => $slot.aspect_mark.syn.aspect
+            actor_number => $slot.actor_mark.syn.number
+            patient_number = enum(sg, pl)
+            patient_number => $slot.patient_mark.syn.number
+        slot_features:
+            actor.case = nom
+            actor.number = $slot.actor_mark.syn.number
+            patient.case = acc
+            patient.number = $slot.patient_mark.syn.number
+            instrument.case = ins
+            instrument.number = sg
+            predicate.tense = $slot.tense_mark.syn.tense
+            predicate.aspect = $slot.aspect_mark.syn.aspect
+    sem:
+        senses:
+            core = INSTRUMENTAL
+        roles:
+            actor [LumaHuman]
+            actor = {$slot.actor}
+            patient [LumaNoun]
+            patient = {$slot.patient}
+            instrument [LumaNoun]
+            instrument = {$slot.instrument}
+            predicate [LumaTransitive]
+            predicate = {$slot.predicate}
+    phon:
+        /{$slot.actor} {$slot.patient} {$slot.instrument} {$slot.predicate}/
+        realization:
+            case [sem.polarity, prag.force, prag.register]:
+                [positive, assertion, neutral]:
+                    /{$slot.actor} {$slot.patient} {$slot.instrument} {$slot.predicate}/
+                [positive, assertion, respectful]:
+                    /he {$slot.actor} {$slot.patient} {$slot.instrument} {$slot.predicate}/
+                [positive, question, neutral]:
+                    /{$slot.actor} {$slot.patient} {$slot.instrument} {$slot.predicate} ka/
+                [positive, question, respectful]:
+                    /he {$slot.actor} {$slot.patient} {$slot.instrument} {$slot.predicate} ka/
+                [negative, assertion, neutral]:
+                    /{$slot.actor} {$slot.patient} {$slot.instrument} mo {$slot.predicate}/
+                [negative, assertion, respectful]:
+                    /he {$slot.actor} {$slot.patient} {$slot.instrument} mo {$slot.predicate}/
+                [negative, question, neutral]:
+                    /{$slot.actor} {$slot.patient} {$slot.instrument} mo {$slot.predicate} ka/
+                [negative, question, respectful]:
+                    /he {$slot.actor} {$slot.patient} {$slot.instrument} mo {$slot.predicate} ka/
+                base:
+
+
+/* Lexical realizations generated from lexicon.tsv. */
+
+sign person:
+    belongs LumaHuman
+    sem:
+        senses:
+            core = PERSON
+    phon:
+        /luma/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /lumara/
+                [pl, acc]:
+                    /lumarake/
+                [pl, gen]:
+                    /lumarano/
+                [pl, loc]:
+                    /lumarase/
+                [pl, dat]:
+                    /lumarali/
+                [pl, ins]:
+                    /lumarato/
+                [sg, nom]:
+                    /luma/
+                [sg, acc]:
+                    /lumake/
+                [sg, gen]:
+                    /lumano/
+                [sg, loc]:
+                    /lumase/
+                [sg, dat]:
+                    /lumali/
+                [sg, ins]:
+                    /lumato/
+                [_, acc]:
+                    /lumake/
+                [_, gen]:
+                    /lumano/
+                [_, loc]:
+                    /lumase/
+                [_, dat]:
+                    /lumali/
+                [_, ins]:
+                    /lumato/
+                [pl, _]:
+                    /lumara/
+                base:
+
+sign child:
+    belongs LumaHuman
+    sem:
+        senses:
+            core = CHILD
+    phon:
+        /tama/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /tamara/
+                [pl, acc]:
+                    /tamarake/
+                [pl, gen]:
+                    /tamarano/
+                [pl, loc]:
+                    /tamarase/
+                [pl, dat]:
+                    /tamarali/
+                [pl, ins]:
+                    /tamarato/
+                [sg, nom]:
+                    /tama/
+                [sg, acc]:
+                    /tamake/
+                [sg, gen]:
+                    /tamano/
+                [sg, loc]:
+                    /tamase/
+                [sg, dat]:
+                    /tamali/
+                [sg, ins]:
+                    /tamato/
+                [_, acc]:
+                    /tamake/
+                [_, gen]:
+                    /tamano/
+                [_, loc]:
+                    /tamase/
+                [_, dat]:
+                    /tamali/
+                [_, ins]:
+                    /tamato/
+                [pl, _]:
+                    /tamara/
+                base:
+
+sign elder:
+    belongs LumaHuman
+    sem:
+        senses:
+            core = ELDER
+    phon:
+        /nalo/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /nalora/
+                [pl, acc]:
+                    /nalorake/
+                [pl, gen]:
+                    /nalorano/
+                [pl, loc]:
+                    /nalorase/
+                [pl, dat]:
+                    /nalorali/
+                [pl, ins]:
+                    /nalorato/
+                [sg, nom]:
+                    /nalo/
+                [sg, acc]:
+                    /naloke/
+                [sg, gen]:
+                    /nalono/
+                [sg, loc]:
+                    /nalose/
+                [sg, dat]:
+                    /naloli/
+                [sg, ins]:
+                    /naloto/
+                [_, acc]:
+                    /naloke/
+                [_, gen]:
+                    /nalono/
+                [_, loc]:
+                    /nalose/
+                [_, dat]:
+                    /naloli/
+                [_, ins]:
+                    /naloto/
+                [pl, _]:
+                    /nalora/
+                base:
+
+sign friend:
+    belongs LumaHuman
+    sem:
+        senses:
+            core = FRIEND
+    phon:
+        /meli/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /melira/
+                [pl, acc]:
+                    /melirake/
+                [pl, gen]:
+                    /melirano/
+                [pl, loc]:
+                    /melirase/
+                [pl, dat]:
+                    /melirali/
+                [pl, ins]:
+                    /melirato/
+                [sg, nom]:
+                    /meli/
+                [sg, acc]:
+                    /melike/
+                [sg, gen]:
+                    /melino/
+                [sg, loc]:
+                    /melise/
+                [sg, dat]:
+                    /melili/
+                [sg, ins]:
+                    /melito/
+                [_, acc]:
+                    /melike/
+                [_, gen]:
+                    /melino/
+                [_, loc]:
+                    /melise/
+                [_, dat]:
+                    /melili/
+                [_, ins]:
+                    /melito/
+                [pl, _]:
+                    /melira/
+                base:
+
+sign mother:
+    belongs LumaHuman
+    sem:
+        senses:
+            core = MOTHER
+    phon:
+        /ama/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /amara/
+                [pl, acc]:
+                    /amarake/
+                [pl, gen]:
+                    /amarano/
+                [pl, loc]:
+                    /amarase/
+                [pl, dat]:
+                    /amarali/
+                [pl, ins]:
+                    /amarato/
+                [sg, nom]:
+                    /ama/
+                [sg, acc]:
+                    /amake/
+                [sg, gen]:
+                    /amano/
+                [sg, loc]:
+                    /amase/
+                [sg, dat]:
+                    /amali/
+                [sg, ins]:
+                    /amato/
+                [_, acc]:
+                    /amake/
+                [_, gen]:
+                    /amano/
+                [_, loc]:
+                    /amase/
+                [_, dat]:
+                    /amali/
+                [_, ins]:
+                    /amato/
+                [pl, _]:
+                    /amara/
+                base:
+
+sign father:
+    belongs LumaHuman
+    sem:
+        senses:
+            core = FATHER
+    phon:
+        /apa/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /apara/
+                [pl, acc]:
+                    /aparake/
+                [pl, gen]:
+                    /aparano/
+                [pl, loc]:
+                    /aparase/
+                [pl, dat]:
+                    /aparali/
+                [pl, ins]:
+                    /aparato/
+                [sg, nom]:
+                    /apa/
+                [sg, acc]:
+                    /apake/
+                [sg, gen]:
+                    /apano/
+                [sg, loc]:
+                    /apase/
+                [sg, dat]:
+                    /apali/
+                [sg, ins]:
+                    /apato/
+                [_, acc]:
+                    /apake/
+                [_, gen]:
+                    /apano/
+                [_, loc]:
+                    /apase/
+                [_, dat]:
+                    /apali/
+                [_, ins]:
+                    /apato/
+                [pl, _]:
+                    /apara/
+                base:
+
+sign visitor:
+    belongs LumaHuman
+    sem:
+        senses:
+            core = VISITOR
+    phon:
+        /pali/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /palira/
+                [pl, acc]:
+                    /palirake/
+                [pl, gen]:
+                    /palirano/
+                [pl, loc]:
+                    /palirase/
+                [pl, dat]:
+                    /palirali/
+                [pl, ins]:
+                    /palirato/
+                [sg, nom]:
+                    /pali/
+                [sg, acc]:
+                    /palike/
+                [sg, gen]:
+                    /palino/
+                [sg, loc]:
+                    /palise/
+                [sg, dat]:
+                    /palili/
+                [sg, ins]:
+                    /palito/
+                [_, acc]:
+                    /palike/
+                [_, gen]:
+                    /palino/
+                [_, loc]:
+                    /palise/
+                [_, dat]:
+                    /palili/
+                [_, ins]:
+                    /palito/
+                [pl, _]:
+                    /palira/
+                base:
+
+sign river:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = RIVER
+    phon:
+        /lena/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /lenara/
+                [pl, acc]:
+                    /lenarake/
+                [pl, gen]:
+                    /lenarano/
+                [pl, loc]:
+                    /lenarase/
+                [pl, dat]:
+                    /lenarali/
+                [pl, ins]:
+                    /lenarato/
+                [sg, nom]:
+                    /lena/
+                [sg, acc]:
+                    /lenake/
+                [sg, gen]:
+                    /lenano/
+                [sg, loc]:
+                    /lenase/
+                [sg, dat]:
+                    /lenali/
+                [sg, ins]:
+                    /lenato/
+                [_, acc]:
+                    /lenake/
+                [_, gen]:
+                    /lenano/
+                [_, loc]:
+                    /lenase/
+                [_, dat]:
+                    /lenali/
+                [_, ins]:
+                    /lenato/
+                [pl, _]:
+                    /lenara/
+                base:
+
+sign water:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = WATER
+    phon:
+        /numa/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /numara/
+                [pl, acc]:
+                    /numarake/
+                [pl, gen]:
+                    /numarano/
+                [pl, loc]:
+                    /numarase/
+                [pl, dat]:
+                    /numarali/
+                [pl, ins]:
+                    /numarato/
+                [sg, nom]:
+                    /numa/
+                [sg, acc]:
+                    /numake/
+                [sg, gen]:
+                    /numano/
+                [sg, loc]:
+                    /numase/
+                [sg, dat]:
+                    /numali/
+                [sg, ins]:
+                    /numato/
+                [_, acc]:
+                    /numake/
+                [_, gen]:
+                    /numano/
+                [_, loc]:
+                    /numase/
+                [_, dat]:
+                    /numali/
+                [_, ins]:
+                    /numato/
+                [pl, _]:
+                    /numara/
+                base:
+
+sign fish:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = FISH
+    phon:
+        /pika/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /pikara/
+                [pl, acc]:
+                    /pikarake/
+                [pl, gen]:
+                    /pikarano/
+                [pl, loc]:
+                    /pikarase/
+                [pl, dat]:
+                    /pikarali/
+                [pl, ins]:
+                    /pikarato/
+                [sg, nom]:
+                    /pika/
+                [sg, acc]:
+                    /pikake/
+                [sg, gen]:
+                    /pikano/
+                [sg, loc]:
+                    /pikase/
+                [sg, dat]:
+                    /pikali/
+                [sg, ins]:
+                    /pikato/
+                [_, acc]:
+                    /pikake/
+                [_, gen]:
+                    /pikano/
+                [_, loc]:
+                    /pikase/
+                [_, dat]:
+                    /pikali/
+                [_, ins]:
+                    /pikato/
+                [pl, _]:
+                    /pikara/
+                base:
+
+sign bird:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = BIRD
+    phon:
+        /sila/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /silara/
+                [pl, acc]:
+                    /silarake/
+                [pl, gen]:
+                    /silarano/
+                [pl, loc]:
+                    /silarase/
+                [pl, dat]:
+                    /silarali/
+                [pl, ins]:
+                    /silarato/
+                [sg, nom]:
+                    /sila/
+                [sg, acc]:
+                    /silake/
+                [sg, gen]:
+                    /silano/
+                [sg, loc]:
+                    /silase/
+                [sg, dat]:
+                    /silali/
+                [sg, ins]:
+                    /silato/
+                [_, acc]:
+                    /silake/
+                [_, gen]:
+                    /silano/
+                [_, loc]:
+                    /silase/
+                [_, dat]:
+                    /silali/
+                [_, ins]:
+                    /silato/
+                [pl, _]:
+                    /silara/
+                base:
+
+sign dog:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = DOG
+    phon:
+        /kano/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /kanora/
+                [pl, acc]:
+                    /kanorake/
+                [pl, gen]:
+                    /kanorano/
+                [pl, loc]:
+                    /kanorase/
+                [pl, dat]:
+                    /kanorali/
+                [pl, ins]:
+                    /kanorato/
+                [sg, nom]:
+                    /kano/
+                [sg, acc]:
+                    /kanoke/
+                [sg, gen]:
+                    /kanono/
+                [sg, loc]:
+                    /kanose/
+                [sg, dat]:
+                    /kanoli/
+                [sg, ins]:
+                    /kanoto/
+                [_, acc]:
+                    /kanoke/
+                [_, gen]:
+                    /kanono/
+                [_, loc]:
+                    /kanose/
+                [_, dat]:
+                    /kanoli/
+                [_, ins]:
+                    /kanoto/
+                [pl, _]:
+                    /kanora/
+                base:
+
+sign tree:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = TREE
+    phon:
+        /talo/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /talora/
+                [pl, acc]:
+                    /talorake/
+                [pl, gen]:
+                    /talorano/
+                [pl, loc]:
+                    /talorase/
+                [pl, dat]:
+                    /talorali/
+                [pl, ins]:
+                    /talorato/
+                [sg, nom]:
+                    /talo/
+                [sg, acc]:
+                    /taloke/
+                [sg, gen]:
+                    /talono/
+                [sg, loc]:
+                    /talose/
+                [sg, dat]:
+                    /taloli/
+                [sg, ins]:
+                    /taloto/
+                [_, acc]:
+                    /taloke/
+                [_, gen]:
+                    /talono/
+                [_, loc]:
+                    /talose/
+                [_, dat]:
+                    /taloli/
+                [_, ins]:
+                    /taloto/
+                [pl, _]:
+                    /talora/
+                base:
+
+sign flower:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = FLOWER
+    phon:
+        /lili/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /lilira/
+                [pl, acc]:
+                    /lilirake/
+                [pl, gen]:
+                    /lilirano/
+                [pl, loc]:
+                    /lilirase/
+                [pl, dat]:
+                    /lilirali/
+                [pl, ins]:
+                    /lilirato/
+                [sg, nom]:
+                    /lili/
+                [sg, acc]:
+                    /lilike/
+                [sg, gen]:
+                    /lilino/
+                [sg, loc]:
+                    /lilise/
+                [sg, dat]:
+                    /lilili/
+                [sg, ins]:
+                    /lilito/
+                [_, acc]:
+                    /lilike/
+                [_, gen]:
+                    /lilino/
+                [_, loc]:
+                    /lilise/
+                [_, dat]:
+                    /lilili/
+                [_, ins]:
+                    /lilito/
+                [pl, _]:
+                    /lilira/
+                base:
+
+sign seed:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = SEED
+    phon:
+        /simi/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /simira/
+                [pl, acc]:
+                    /simirake/
+                [pl, gen]:
+                    /simirano/
+                [pl, loc]:
+                    /simirase/
+                [pl, dat]:
+                    /simirali/
+                [pl, ins]:
+                    /simirato/
+                [sg, nom]:
+                    /simi/
+                [sg, acc]:
+                    /simike/
+                [sg, gen]:
+                    /simino/
+                [sg, loc]:
+                    /simise/
+                [sg, dat]:
+                    /simili/
+                [sg, ins]:
+                    /simito/
+                [_, acc]:
+                    /simike/
+                [_, gen]:
+                    /simino/
+                [_, loc]:
+                    /simise/
+                [_, dat]:
+                    /simili/
+                [_, ins]:
+                    /simito/
+                [pl, _]:
+                    /simira/
+                base:
+
+sign fruit:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = FRUIT
+    phon:
+        /mela/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /melara/
+                [pl, acc]:
+                    /melarake/
+                [pl, gen]:
+                    /melarano/
+                [pl, loc]:
+                    /melarase/
+                [pl, dat]:
+                    /melarali/
+                [pl, ins]:
+                    /melarato/
+                [sg, nom]:
+                    /mela/
+                [sg, acc]:
+                    /melake/
+                [sg, gen]:
+                    /melano/
+                [sg, loc]:
+                    /melase/
+                [sg, dat]:
+                    /melali/
+                [sg, ins]:
+                    /melato/
+                [_, acc]:
+                    /melake/
+                [_, gen]:
+                    /melano/
+                [_, loc]:
+                    /melase/
+                [_, dat]:
+                    /melali/
+                [_, ins]:
+                    /melato/
+                [pl, _]:
+                    /melara/
+                base:
+
+sign rice:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = RICE
+    phon:
+        /pano/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /panora/
+                [pl, acc]:
+                    /panorake/
+                [pl, gen]:
+                    /panorano/
+                [pl, loc]:
+                    /panorase/
+                [pl, dat]:
+                    /panorali/
+                [pl, ins]:
+                    /panorato/
+                [sg, nom]:
+                    /pano/
+                [sg, acc]:
+                    /panoke/
+                [sg, gen]:
+                    /panono/
+                [sg, loc]:
+                    /panose/
+                [sg, dat]:
+                    /panoli/
+                [sg, ins]:
+                    /panoto/
+                [_, acc]:
+                    /panoke/
+                [_, gen]:
+                    /panono/
+                [_, loc]:
+                    /panose/
+                [_, dat]:
+                    /panoli/
+                [_, ins]:
+                    /panoto/
+                [pl, _]:
+                    /panora/
+                base:
+
+sign house:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = HOUSE
+    phon:
+        /malo/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /malora/
+                [pl, acc]:
+                    /malorake/
+                [pl, gen]:
+                    /malorano/
+                [pl, loc]:
+                    /malorase/
+                [pl, dat]:
+                    /malorali/
+                [pl, ins]:
+                    /malorato/
+                [sg, nom]:
+                    /malo/
+                [sg, acc]:
+                    /maloke/
+                [sg, gen]:
+                    /malono/
+                [sg, loc]:
+                    /malose/
+                [sg, dat]:
+                    /maloli/
+                [sg, ins]:
+                    /maloto/
+                [_, acc]:
+                    /maloke/
+                [_, gen]:
+                    /malono/
+                [_, loc]:
+                    /malose/
+                [_, dat]:
+                    /maloli/
+                [_, ins]:
+                    /maloto/
+                [pl, _]:
+                    /malora/
+                base:
+
+sign boat:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = BOAT
+    phon:
+        /palu/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /palura/
+                [pl, acc]:
+                    /palurake/
+                [pl, gen]:
+                    /palurano/
+                [pl, loc]:
+                    /palurase/
+                [pl, dat]:
+                    /palurali/
+                [pl, ins]:
+                    /palurato/
+                [sg, nom]:
+                    /palu/
+                [sg, acc]:
+                    /paluke/
+                [sg, gen]:
+                    /paluno/
+                [sg, loc]:
+                    /paluse/
+                [sg, dat]:
+                    /paluli/
+                [sg, ins]:
+                    /paluto/
+                [_, acc]:
+                    /paluke/
+                [_, gen]:
+                    /paluno/
+                [_, loc]:
+                    /paluse/
+                [_, dat]:
+                    /paluli/
+                [_, ins]:
+                    /paluto/
+                [pl, _]:
+                    /palura/
+                base:
+
+sign village:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = VILLAGE
+    phon:
+        /nela/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /nelara/
+                [pl, acc]:
+                    /nelarake/
+                [pl, gen]:
+                    /nelarano/
+                [pl, loc]:
+                    /nelarase/
+                [pl, dat]:
+                    /nelarali/
+                [pl, ins]:
+                    /nelarato/
+                [sg, nom]:
+                    /nela/
+                [sg, acc]:
+                    /nelake/
+                [sg, gen]:
+                    /nelano/
+                [sg, loc]:
+                    /nelase/
+                [sg, dat]:
+                    /nelali/
+                [sg, ins]:
+                    /nelato/
+                [_, acc]:
+                    /nelake/
+                [_, gen]:
+                    /nelano/
+                [_, loc]:
+                    /nelase/
+                [_, dat]:
+                    /nelali/
+                [_, ins]:
+                    /nelato/
+                [pl, _]:
+                    /nelara/
+                base:
+
+sign path:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = PATH
+    phon:
+        /lati/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /latira/
+                [pl, acc]:
+                    /latirake/
+                [pl, gen]:
+                    /latirano/
+                [pl, loc]:
+                    /latirase/
+                [pl, dat]:
+                    /latirali/
+                [pl, ins]:
+                    /latirato/
+                [sg, nom]:
+                    /lati/
+                [sg, acc]:
+                    /latike/
+                [sg, gen]:
+                    /latino/
+                [sg, loc]:
+                    /latise/
+                [sg, dat]:
+                    /latili/
+                [sg, ins]:
+                    /latito/
+                [_, acc]:
+                    /latike/
+                [_, gen]:
+                    /latino/
+                [_, loc]:
+                    /latise/
+                [_, dat]:
+                    /latili/
+                [_, ins]:
+                    /latito/
+                [pl, _]:
+                    /latira/
+                base:
+
+sign stone:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = STONE
+    phon:
+        /taku/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /takura/
+                [pl, acc]:
+                    /takurake/
+                [pl, gen]:
+                    /takurano/
+                [pl, loc]:
+                    /takurase/
+                [pl, dat]:
+                    /takurali/
+                [pl, ins]:
+                    /takurato/
+                [sg, nom]:
+                    /taku/
+                [sg, acc]:
+                    /takuke/
+                [sg, gen]:
+                    /takuno/
+                [sg, loc]:
+                    /takuse/
+                [sg, dat]:
+                    /takuli/
+                [sg, ins]:
+                    /takuto/
+                [_, acc]:
+                    /takuke/
+                [_, gen]:
+                    /takuno/
+                [_, loc]:
+                    /takuse/
+                [_, dat]:
+                    /takuli/
+                [_, ins]:
+                    /takuto/
+                [pl, _]:
+                    /takura/
+                base:
+
+sign fire:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = FIRE
+    phon:
+        /pasa/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /pasara/
+                [pl, acc]:
+                    /pasarake/
+                [pl, gen]:
+                    /pasarano/
+                [pl, loc]:
+                    /pasarase/
+                [pl, dat]:
+                    /pasarali/
+                [pl, ins]:
+                    /pasarato/
+                [sg, nom]:
+                    /pasa/
+                [sg, acc]:
+                    /pasake/
+                [sg, gen]:
+                    /pasano/
+                [sg, loc]:
+                    /pasase/
+                [sg, dat]:
+                    /pasali/
+                [sg, ins]:
+                    /pasato/
+                [_, acc]:
+                    /pasake/
+                [_, gen]:
+                    /pasano/
+                [_, loc]:
+                    /pasase/
+                [_, dat]:
+                    /pasali/
+                [_, ins]:
+                    /pasato/
+                [pl, _]:
+                    /pasara/
+                base:
+
+sign sun:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = SUN
+    phon:
+        /sola/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /solara/
+                [pl, acc]:
+                    /solarake/
+                [pl, gen]:
+                    /solarano/
+                [pl, loc]:
+                    /solarase/
+                [pl, dat]:
+                    /solarali/
+                [pl, ins]:
+                    /solarato/
+                [sg, nom]:
+                    /sola/
+                [sg, acc]:
+                    /solake/
+                [sg, gen]:
+                    /solano/
+                [sg, loc]:
+                    /solase/
+                [sg, dat]:
+                    /solali/
+                [sg, ins]:
+                    /solato/
+                [_, acc]:
+                    /solake/
+                [_, gen]:
+                    /solano/
+                [_, loc]:
+                    /solase/
+                [_, dat]:
+                    /solali/
+                [_, ins]:
+                    /solato/
+                [pl, _]:
+                    /solara/
+                base:
+
+sign moon:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = MOON
+    phon:
+        /nila/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /nilara/
+                [pl, acc]:
+                    /nilarake/
+                [pl, gen]:
+                    /nilarano/
+                [pl, loc]:
+                    /nilarase/
+                [pl, dat]:
+                    /nilarali/
+                [pl, ins]:
+                    /nilarato/
+                [sg, nom]:
+                    /nila/
+                [sg, acc]:
+                    /nilake/
+                [sg, gen]:
+                    /nilano/
+                [sg, loc]:
+                    /nilase/
+                [sg, dat]:
+                    /nilali/
+                [sg, ins]:
+                    /nilato/
+                [_, acc]:
+                    /nilake/
+                [_, gen]:
+                    /nilano/
+                [_, loc]:
+                    /nilase/
+                [_, dat]:
+                    /nilali/
+                [_, ins]:
+                    /nilato/
+                [pl, _]:
+                    /nilara/
+                base:
+
+sign sky:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = SKY
+    phon:
+        /senu/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /senura/
+                [pl, acc]:
+                    /senurake/
+                [pl, gen]:
+                    /senurano/
+                [pl, loc]:
+                    /senurase/
+                [pl, dat]:
+                    /senurali/
+                [pl, ins]:
+                    /senurato/
+                [sg, nom]:
+                    /senu/
+                [sg, acc]:
+                    /senuke/
+                [sg, gen]:
+                    /senuno/
+                [sg, loc]:
+                    /senuse/
+                [sg, dat]:
+                    /senuli/
+                [sg, ins]:
+                    /senuto/
+                [_, acc]:
+                    /senuke/
+                [_, gen]:
+                    /senuno/
+                [_, loc]:
+                    /senuse/
+                [_, dat]:
+                    /senuli/
+                [_, ins]:
+                    /senuto/
+                [pl, _]:
+                    /senura/
+                base:
+
+sign rain:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = RAIN
+    phon:
+        /nusu/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /nusura/
+                [pl, acc]:
+                    /nusurake/
+                [pl, gen]:
+                    /nusurano/
+                [pl, loc]:
+                    /nusurase/
+                [pl, dat]:
+                    /nusurali/
+                [pl, ins]:
+                    /nusurato/
+                [sg, nom]:
+                    /nusu/
+                [sg, acc]:
+                    /nusuke/
+                [sg, gen]:
+                    /nusuno/
+                [sg, loc]:
+                    /nususe/
+                [sg, dat]:
+                    /nusuli/
+                [sg, ins]:
+                    /nusuto/
+                [_, acc]:
+                    /nusuke/
+                [_, gen]:
+                    /nusuno/
+                [_, loc]:
+                    /nususe/
+                [_, dat]:
+                    /nusuli/
+                [_, ins]:
+                    /nusuto/
+                [pl, _]:
+                    /nusura/
+                base:
+
+sign wind:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = WIND
+    phon:
+        /hali/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /halira/
+                [pl, acc]:
+                    /halirake/
+                [pl, gen]:
+                    /halirano/
+                [pl, loc]:
+                    /halirase/
+                [pl, dat]:
+                    /halirali/
+                [pl, ins]:
+                    /halirato/
+                [sg, nom]:
+                    /hali/
+                [sg, acc]:
+                    /halike/
+                [sg, gen]:
+                    /halino/
+                [sg, loc]:
+                    /halise/
+                [sg, dat]:
+                    /halili/
+                [sg, ins]:
+                    /halito/
+                [_, acc]:
+                    /halike/
+                [_, gen]:
+                    /halino/
+                [_, loc]:
+                    /halise/
+                [_, dat]:
+                    /halili/
+                [_, ins]:
+                    /halito/
+                [pl, _]:
+                    /halira/
+                base:
+
+sign mountain:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = MOUNTAIN
+    phon:
+        /kalu/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /kalura/
+                [pl, acc]:
+                    /kalurake/
+                [pl, gen]:
+                    /kalurano/
+                [pl, loc]:
+                    /kalurase/
+                [pl, dat]:
+                    /kalurali/
+                [pl, ins]:
+                    /kalurato/
+                [sg, nom]:
+                    /kalu/
+                [sg, acc]:
+                    /kaluke/
+                [sg, gen]:
+                    /kaluno/
+                [sg, loc]:
+                    /kaluse/
+                [sg, dat]:
+                    /kaluli/
+                [sg, ins]:
+                    /kaluto/
+                [_, acc]:
+                    /kaluke/
+                [_, gen]:
+                    /kaluno/
+                [_, loc]:
+                    /kaluse/
+                [_, dat]:
+                    /kaluli/
+                [_, ins]:
+                    /kaluto/
+                [pl, _]:
+                    /kalura/
+                base:
+
+sign sea:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = SEA
+    phon:
+        /salu/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /salura/
+                [pl, acc]:
+                    /salurake/
+                [pl, gen]:
+                    /salurano/
+                [pl, loc]:
+                    /salurase/
+                [pl, dat]:
+                    /salurali/
+                [pl, ins]:
+                    /salurato/
+                [sg, nom]:
+                    /salu/
+                [sg, acc]:
+                    /saluke/
+                [sg, gen]:
+                    /saluno/
+                [sg, loc]:
+                    /saluse/
+                [sg, dat]:
+                    /saluli/
+                [sg, ins]:
+                    /saluto/
+                [_, acc]:
+                    /saluke/
+                [_, gen]:
+                    /saluno/
+                [_, loc]:
+                    /saluse/
+                [_, dat]:
+                    /saluli/
+                [_, ins]:
+                    /saluto/
+                [pl, _]:
+                    /salura/
+                base:
+
+sign day:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = DAY
+    phon:
+        /sana/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /sanara/
+                [pl, acc]:
+                    /sanarake/
+                [pl, gen]:
+                    /sanarano/
+                [pl, loc]:
+                    /sanarase/
+                [pl, dat]:
+                    /sanarali/
+                [pl, ins]:
+                    /sanarato/
+                [sg, nom]:
+                    /sana/
+                [sg, acc]:
+                    /sanake/
+                [sg, gen]:
+                    /sanano/
+                [sg, loc]:
+                    /sanase/
+                [sg, dat]:
+                    /sanali/
+                [sg, ins]:
+                    /sanato/
+                [_, acc]:
+                    /sanake/
+                [_, gen]:
+                    /sanano/
+                [_, loc]:
+                    /sanase/
+                [_, dat]:
+                    /sanali/
+                [_, ins]:
+                    /sanato/
+                [pl, _]:
+                    /sanara/
+                base:
+
+sign night:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = NIGHT
+    phon:
+        /noko/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /nokora/
+                [pl, acc]:
+                    /nokorake/
+                [pl, gen]:
+                    /nokorano/
+                [pl, loc]:
+                    /nokorase/
+                [pl, dat]:
+                    /nokorali/
+                [pl, ins]:
+                    /nokorato/
+                [sg, nom]:
+                    /noko/
+                [sg, acc]:
+                    /nokoke/
+                [sg, gen]:
+                    /nokono/
+                [sg, loc]:
+                    /nokose/
+                [sg, dat]:
+                    /nokoli/
+                [sg, ins]:
+                    /nokoto/
+                [_, acc]:
+                    /nokoke/
+                [_, gen]:
+                    /nokono/
+                [_, loc]:
+                    /nokose/
+                [_, dat]:
+                    /nokoli/
+                [_, ins]:
+                    /nokoto/
+                [pl, _]:
+                    /nokora/
+                base:
+
+sign name:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = NAME
+    phon:
+        /nemi/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /nemira/
+                [pl, acc]:
+                    /nemirake/
+                [pl, gen]:
+                    /nemirano/
+                [pl, loc]:
+                    /nemirase/
+                [pl, dat]:
+                    /nemirali/
+                [pl, ins]:
+                    /nemirato/
+                [sg, nom]:
+                    /nemi/
+                [sg, acc]:
+                    /nemike/
+                [sg, gen]:
+                    /nemino/
+                [sg, loc]:
+                    /nemise/
+                [sg, dat]:
+                    /nemili/
+                [sg, ins]:
+                    /nemito/
+                [_, acc]:
+                    /nemike/
+                [_, gen]:
+                    /nemino/
+                [_, loc]:
+                    /nemise/
+                [_, dat]:
+                    /nemili/
+                [_, ins]:
+                    /nemito/
+                [pl, _]:
+                    /nemira/
+                base:
+
+sign story:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = STORY
+    phon:
+        /lomi/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /lomira/
+                [pl, acc]:
+                    /lomirake/
+                [pl, gen]:
+                    /lomirano/
+                [pl, loc]:
+                    /lomirase/
+                [pl, dat]:
+                    /lomirali/
+                [pl, ins]:
+                    /lomirato/
+                [sg, nom]:
+                    /lomi/
+                [sg, acc]:
+                    /lomike/
+                [sg, gen]:
+                    /lomino/
+                [sg, loc]:
+                    /lomise/
+                [sg, dat]:
+                    /lomili/
+                [sg, ins]:
+                    /lomito/
+                [_, acc]:
+                    /lomike/
+                [_, gen]:
+                    /lomino/
+                [_, loc]:
+                    /lomise/
+                [_, dat]:
+                    /lomili/
+                [_, ins]:
+                    /lomito/
+                [pl, _]:
+                    /lomira/
+                base:
+
+sign song:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = SONG
+    phon:
+        /seli/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /selira/
+                [pl, acc]:
+                    /selirake/
+                [pl, gen]:
+                    /selirano/
+                [pl, loc]:
+                    /selirase/
+                [pl, dat]:
+                    /selirali/
+                [pl, ins]:
+                    /selirato/
+                [sg, nom]:
+                    /seli/
+                [sg, acc]:
+                    /selike/
+                [sg, gen]:
+                    /selino/
+                [sg, loc]:
+                    /selise/
+                [sg, dat]:
+                    /selili/
+                [sg, ins]:
+                    /selito/
+                [_, acc]:
+                    /selike/
+                [_, gen]:
+                    /selino/
+                [_, loc]:
+                    /selise/
+                [_, dat]:
+                    /selili/
+                [_, ins]:
+                    /selito/
+                [pl, _]:
+                    /selira/
+                base:
+
+sign hand:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = HAND
+    phon:
+        /mana/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /manara/
+                [pl, acc]:
+                    /manarake/
+                [pl, gen]:
+                    /manarano/
+                [pl, loc]:
+                    /manarase/
+                [pl, dat]:
+                    /manarali/
+                [pl, ins]:
+                    /manarato/
+                [sg, nom]:
+                    /mana/
+                [sg, acc]:
+                    /manake/
+                [sg, gen]:
+                    /manano/
+                [sg, loc]:
+                    /manase/
+                [sg, dat]:
+                    /manali/
+                [sg, ins]:
+                    /manato/
+                [_, acc]:
+                    /manake/
+                [_, gen]:
+                    /manano/
+                [_, loc]:
+                    /manase/
+                [_, dat]:
+                    /manali/
+                [_, ins]:
+                    /manato/
+                [pl, _]:
+                    /manara/
+                base:
+
+sign eye:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = EYE
+    phon:
+        /ilo/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /ilora/
+                [pl, acc]:
+                    /ilorake/
+                [pl, gen]:
+                    /ilorano/
+                [pl, loc]:
+                    /ilorase/
+                [pl, dat]:
+                    /ilorali/
+                [pl, ins]:
+                    /ilorato/
+                [sg, nom]:
+                    /ilo/
+                [sg, acc]:
+                    /iloke/
+                [sg, gen]:
+                    /ilono/
+                [sg, loc]:
+                    /ilose/
+                [sg, dat]:
+                    /iloli/
+                [sg, ins]:
+                    /iloto/
+                [_, acc]:
+                    /iloke/
+                [_, gen]:
+                    /ilono/
+                [_, loc]:
+                    /ilose/
+                [_, dat]:
+                    /iloli/
+                [_, ins]:
+                    /iloto/
+                [pl, _]:
+                    /ilora/
+                base:
+
+sign heart:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = HEART
+    phon:
+        /muna/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /munara/
+                [pl, acc]:
+                    /munarake/
+                [pl, gen]:
+                    /munarano/
+                [pl, loc]:
+                    /munarase/
+                [pl, dat]:
+                    /munarali/
+                [pl, ins]:
+                    /munarato/
+                [sg, nom]:
+                    /muna/
+                [sg, acc]:
+                    /munake/
+                [sg, gen]:
+                    /munano/
+                [sg, loc]:
+                    /munase/
+                [sg, dat]:
+                    /munali/
+                [sg, ins]:
+                    /munato/
+                [_, acc]:
+                    /munake/
+                [_, gen]:
+                    /munano/
+                [_, loc]:
+                    /munase/
+                [_, dat]:
+                    /munali/
+                [_, ins]:
+                    /munato/
+                [pl, _]:
+                    /munara/
+                base:
+
+sign basket:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = BASKET
+    phon:
+        /kapi/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /kapira/
+                [pl, acc]:
+                    /kapirake/
+                [pl, gen]:
+                    /kapirano/
+                [pl, loc]:
+                    /kapirase/
+                [pl, dat]:
+                    /kapirali/
+                [pl, ins]:
+                    /kapirato/
+                [sg, nom]:
+                    /kapi/
+                [sg, acc]:
+                    /kapike/
+                [sg, gen]:
+                    /kapino/
+                [sg, loc]:
+                    /kapise/
+                [sg, dat]:
+                    /kapili/
+                [sg, ins]:
+                    /kapito/
+                [_, acc]:
+                    /kapike/
+                [_, gen]:
+                    /kapino/
+                [_, loc]:
+                    /kapise/
+                [_, dat]:
+                    /kapili/
+                [_, ins]:
+                    /kapito/
+                [pl, _]:
+                    /kapira/
+                base:
+
+sign rope:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = ROPE
+    phon:
+        /lasi/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /lasira/
+                [pl, acc]:
+                    /lasirake/
+                [pl, gen]:
+                    /lasirano/
+                [pl, loc]:
+                    /lasirase/
+                [pl, dat]:
+                    /lasirali/
+                [pl, ins]:
+                    /lasirato/
+                [sg, nom]:
+                    /lasi/
+                [sg, acc]:
+                    /lasike/
+                [sg, gen]:
+                    /lasino/
+                [sg, loc]:
+                    /lasise/
+                [sg, dat]:
+                    /lasili/
+                [sg, ins]:
+                    /lasito/
+                [_, acc]:
+                    /lasike/
+                [_, gen]:
+                    /lasino/
+                [_, loc]:
+                    /lasise/
+                [_, dat]:
+                    /lasili/
+                [_, ins]:
+                    /lasito/
+                [pl, _]:
+                    /lasira/
+                base:
+
+sign eat:
+    belongs LumaTransitive
+    sem:
+        senses:
+            core = EAT
+    phon:
+        /maka/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /maka/
+                [present, progressive]:
+                    /makana/
+                [past, simple]:
+                    /makata/
+                [past, progressive]:
+                    /makatana/
+                [future, simple]:
+                    /makalu/
+                [future, progressive]:
+                    /makaluna/
+                [past, _]:
+                    /makata/
+                [future, _]:
+                    /makalu/
+                [_, progressive]:
+                    /makana/
+                base:
+
+sign drink:
+    belongs LumaTransitive
+    sem:
+        senses:
+            core = DRINK
+    phon:
+        /numi/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /numi/
+                [present, progressive]:
+                    /numina/
+                [past, simple]:
+                    /numita/
+                [past, progressive]:
+                    /numitana/
+                [future, simple]:
+                    /numilu/
+                [future, progressive]:
+                    /numiluna/
+                [past, _]:
+                    /numita/
+                [future, _]:
+                    /numilu/
+                [_, progressive]:
+                    /numina/
+                base:
+
+sign see:
+    belongs LumaTransitive
+    sem:
+        senses:
+            core = SEE
+    phon:
+        /sima/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /sima/
+                [present, progressive]:
+                    /simana/
+                [past, simple]:
+                    /simata/
+                [past, progressive]:
+                    /simatana/
+                [future, simple]:
+                    /simalu/
+                [future, progressive]:
+                    /simaluna/
+                [past, _]:
+                    /simata/
+                [future, _]:
+                    /simalu/
+                [_, progressive]:
+                    /simana/
+                base:
+
+sign hear:
+    belongs LumaTransitive
+    sem:
+        senses:
+            core = HEAR
+    phon:
+        /seni/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /seni/
+                [present, progressive]:
+                    /senina/
+                [past, simple]:
+                    /senita/
+                [past, progressive]:
+                    /senitana/
+                [future, simple]:
+                    /senilu/
+                [future, progressive]:
+                    /seniluna/
+                [past, _]:
+                    /senita/
+                [future, _]:
+                    /senilu/
+                [_, progressive]:
+                    /senina/
+                base:
+
+sign love:
+    belongs LumaTransitive
+    sem:
+        senses:
+            core = LOVE
+    phon:
+        /mili/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /mili/
+                [present, progressive]:
+                    /milina/
+                [past, simple]:
+                    /milita/
+                [past, progressive]:
+                    /militana/
+                [future, simple]:
+                    /mililu/
+                [future, progressive]:
+                    /mililuna/
+                [past, _]:
+                    /milita/
+                [future, _]:
+                    /mililu/
+                [_, progressive]:
+                    /milina/
+                base:
+
+sign make:
+    belongs LumaTransitive
+    sem:
+        senses:
+            core = MAKE
+    phon:
+        /pata/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /pata/
+                [present, progressive]:
+                    /patana/
+                [past, simple]:
+                    /patata/
+                [past, progressive]:
+                    /patatana/
+                [future, simple]:
+                    /patalu/
+                [future, progressive]:
+                    /pataluna/
+                [past, _]:
+                    /patata/
+                [future, _]:
+                    /patalu/
+                [_, progressive]:
+                    /patana/
+                base:
+
+sign carry:
+    belongs LumaTransitive
+    sem:
+        senses:
+            core = CARRY
+    phon:
+        /kama/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /kama/
+                [present, progressive]:
+                    /kamana/
+                [past, simple]:
+                    /kamata/
+                [past, progressive]:
+                    /kamatana/
+                [future, simple]:
+                    /kamalu/
+                [future, progressive]:
+                    /kamaluna/
+                [past, _]:
+                    /kamata/
+                [future, _]:
+                    /kamalu/
+                [_, progressive]:
+                    /kamana/
+                base:
+
+sign find:
+    belongs LumaTransitive
+    sem:
+        senses:
+            core = FIND
+    phon:
+        /luka/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /luka/
+                [present, progressive]:
+                    /lukana/
+                [past, simple]:
+                    /lukata/
+                [past, progressive]:
+                    /lukatana/
+                [future, simple]:
+                    /lukalu/
+                [future, progressive]:
+                    /lukaluna/
+                [past, _]:
+                    /lukata/
+                [future, _]:
+                    /lukalu/
+                [_, progressive]:
+                    /lukana/
+                base:
+
+sign know:
+    belongs LumaTransitive
+    sem:
+        senses:
+            core = KNOW
+    phon:
+        /nemi/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /nemi/
+                [present, progressive]:
+                    /nemina/
+                [past, simple]:
+                    /nemita/
+                [past, progressive]:
+                    /nemitana/
+                [future, simple]:
+                    /nemilu/
+                [future, progressive]:
+                    /nemiluna/
+                [past, _]:
+                    /nemita/
+                [future, _]:
+                    /nemilu/
+                [_, progressive]:
+                    /nemina/
+                base:
+
+sign sing:
+    belongs LumaTransitive
+    sem:
+        senses:
+            core = SING
+    phon:
+        /sela/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /sela/
+                [present, progressive]:
+                    /selana/
+                [past, simple]:
+                    /selata/
+                [past, progressive]:
+                    /selatana/
+                [future, simple]:
+                    /selalu/
+                [future, progressive]:
+                    /selaluna/
+                [past, _]:
+                    /selata/
+                [future, _]:
+                    /selalu/
+                [_, progressive]:
+                    /selana/
+                base:
+
+sign go:
+    belongs LumaIntransitive
+    sem:
+        senses:
+            core = GO
+    phon:
+        /laka/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /laka/
+                [present, progressive]:
+                    /lakana/
+                [past, simple]:
+                    /lakata/
+                [past, progressive]:
+                    /lakatana/
+                [future, simple]:
+                    /lakalu/
+                [future, progressive]:
+                    /lakaluna/
+                [past, _]:
+                    /lakata/
+                [future, _]:
+                    /lakalu/
+                [_, progressive]:
+                    /lakana/
+                base:
+
+sign come:
+    belongs LumaIntransitive
+    sem:
+        senses:
+            core = COME
+    phon:
+        /lami/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /lami/
+                [present, progressive]:
+                    /lamina/
+                [past, simple]:
+                    /lamita/
+                [past, progressive]:
+                    /lamitana/
+                [future, simple]:
+                    /lamilu/
+                [future, progressive]:
+                    /lamiluna/
+                [past, _]:
+                    /lamita/
+                [future, _]:
+                    /lamilu/
+                [_, progressive]:
+                    /lamina/
+                base:
+
+sign sleep:
+    belongs LumaIntransitive
+    sem:
+        senses:
+            core = SLEEP
+    phon:
+        /noma/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /noma/
+                [present, progressive]:
+                    /nomana/
+                [past, simple]:
+                    /nomata/
+                [past, progressive]:
+                    /nomatana/
+                [future, simple]:
+                    /nomalu/
+                [future, progressive]:
+                    /nomaluna/
+                [past, _]:
+                    /nomata/
+                [future, _]:
+                    /nomalu/
+                [_, progressive]:
+                    /nomana/
+                base:
+
+sign sit:
+    belongs LumaIntransitive
+    sem:
+        senses:
+            core = SIT
+    phon:
+        /tami/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /tami/
+                [present, progressive]:
+                    /tamina/
+                [past, simple]:
+                    /tamita/
+                [past, progressive]:
+                    /tamitana/
+                [future, simple]:
+                    /tamilu/
+                [future, progressive]:
+                    /tamiluna/
+                [past, _]:
+                    /tamita/
+                [future, _]:
+                    /tamilu/
+                [_, progressive]:
+                    /tamina/
+                base:
+
+sign live:
+    belongs LumaIntransitive
+    sem:
+        senses:
+            core = LIVE
+    phon:
+        /nali/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /nali/
+                [present, progressive]:
+                    /nalina/
+                [past, simple]:
+                    /nalita/
+                [past, progressive]:
+                    /nalitana/
+                [future, simple]:
+                    /nalilu/
+                [future, progressive]:
+                    /naliluna/
+                [past, _]:
+                    /nalita/
+                [future, _]:
+                    /nalilu/
+                [_, progressive]:
+                    /nalina/
+                base:
+
+sign swim:
+    belongs LumaIntransitive
+    sem:
+        senses:
+            core = SWIM
+    phon:
+        /pumi/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /pumi/
+                [present, progressive]:
+                    /pumina/
+                [past, simple]:
+                    /pumita/
+                [past, progressive]:
+                    /pumitana/
+                [future, simple]:
+                    /pumilu/
+                [future, progressive]:
+                    /pumiluna/
+                [past, _]:
+                    /pumita/
+                [future, _]:
+                    /pumilu/
+                [_, progressive]:
+                    /pumina/
+                base:
+
+sign give:
+    belongs LumaDitransitive
+    sem:
+        senses:
+            core = GIVE
+    phon:
+        /mita/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /mita/
+                [present, progressive]:
+                    /mitana/
+                [past, simple]:
+                    /mitata/
+                [past, progressive]:
+                    /mitatana/
+                [future, simple]:
+                    /mitalu/
+                [future, progressive]:
+                    /mitaluna/
+                [past, _]:
+                    /mitata/
+                [future, _]:
+                    /mitalu/
+                [_, progressive]:
+                    /mitana/
+                base:
+
+sign tell:
+    belongs LumaDitransitive
+    sem:
+        senses:
+            core = TELL
+    phon:
+        /loma/
+        realization:
+            case [syn.tense, syn.aspect]:
+                [present, simple]:
+                    /loma/
+                [present, progressive]:
+                    /lomana/
+                [past, simple]:
+                    /lomata/
+                [past, progressive]:
+                    /lomatana/
+                [future, simple]:
+                    /lomalu/
+                [future, progressive]:
+                    /lomaluna/
+                [past, _]:
+                    /lomata/
+                [future, _]:
+                    /lomalu/
+                [_, progressive]:
+                    /lomana/
+                base:
+
+sign big:
+    belongs LumaAdjective
+    sem:
+        senses:
+            core = BIG
+    phon:
+        /maha/
+
+sign small:
+    belongs LumaAdjective
+    sem:
+        senses:
+            core = SMALL
+    phon:
+        /niki/
+
+sign good:
+    belongs LumaAdjective
+    sem:
+        senses:
+            core = GOOD
+    phon:
+        /meli/
+
+sign new:
+    belongs LumaAdjective
+    sem:
+        senses:
+            core = NEW
+    phon:
+        /nuli/
+
+sign old:
+    belongs LumaAdjective
+    sem:
+        senses:
+            core = OLD
+    phon:
+        /nala/
+
+sign red:
+    belongs LumaAdjective
+    sem:
+        senses:
+            core = RED
+    phon:
+        /pali/
+
+sign warm:
+    belongs LumaAdjective
+    sem:
+        senses:
+            core = WARM
+    phon:
+        /hana/
+
+sign cold:
+    belongs LumaAdjective
+    sem:
+        senses:
+            core = COLD
+    phon:
+        /sini/
+
+sign one:
+    belongs LumaNumeral
+    syn:
+        feature:
+            number = sg
+    sem:
+        senses:
+            core = ONE
+    phon:
+        /ti/
+
+sign two:
+    belongs LumaNumeral
+    syn:
+        feature:
+            number = pl
+    sem:
+        senses:
+            core = TWO
+    phon:
+        /ne/
+
+sign three:
+    belongs LumaNumeral
+    syn:
+        feature:
+            number = pl
+    sem:
+        senses:
+            core = THREE
+    phon:
+        /sa/
+
+sign four:
+    belongs LumaNumeral
+    syn:
+        feature:
+            number = pl
+    sem:
+        senses:
+            core = FOUR
+    phon:
+        /ko/
+
+sign five:
+    belongs LumaNumeral
+    syn:
+        feature:
+            number = pl
+    sem:
+        senses:
+            core = FIVE
+    phon:
+        /mu/
+
+sign who:
+    belongs LumaHuman
+    sem:
+        senses:
+            core = WHO
+    phon:
+        /ma/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /mara/
+                [pl, acc]:
+                    /marake/
+                [pl, gen]:
+                    /marano/
+                [pl, loc]:
+                    /marase/
+                [pl, dat]:
+                    /marali/
+                [pl, ins]:
+                    /marato/
+                [sg, nom]:
+                    /ma/
+                [sg, acc]:
+                    /make/
+                [sg, gen]:
+                    /mano/
+                [sg, loc]:
+                    /mase/
+                [sg, dat]:
+                    /mali/
+                [sg, ins]:
+                    /mato/
+                [_, acc]:
+                    /make/
+                [_, gen]:
+                    /mano/
+                [_, loc]:
+                    /mase/
+                [_, dat]:
+                    /mali/
+                [_, ins]:
+                    /mato/
+                [pl, _]:
+                    /mara/
+                base:
+
+sign what:
+    belongs LumaNoun
+    sem:
+        senses:
+            core = WHAT
+    phon:
+        /ki/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /kira/
+                [pl, acc]:
+                    /kirake/
+                [pl, gen]:
+                    /kirano/
+                [pl, loc]:
+                    /kirase/
+                [pl, dat]:
+                    /kirali/
+                [pl, ins]:
+                    /kirato/
+                [sg, nom]:
+                    /ki/
+                [sg, acc]:
+                    /kike/
+                [sg, gen]:
+                    /kino/
+                [sg, loc]:
+                    /kise/
+                [sg, dat]:
+                    /kili/
+                [sg, ins]:
+                    /kito/
+                [_, acc]:
+                    /kike/
+                [_, gen]:
+                    /kino/
+                [_, loc]:
+                    /kise/
+                [_, dat]:
+                    /kili/
+                [_, ins]:
+                    /kito/
+                [pl, _]:
+                    /kira/
+                base:
+
+sign other:
+    belongs LumaHuman
+    sem:
+        senses:
+            core = THIRD_PERSON
+    phon:
+        /si/
+        realization:
+            case [syn.number, syn.case]:
+                [pl, nom]:
+                    /sira/
+                [pl, acc]:
+                    /sirake/
+                [pl, gen]:
+                    /sirano/
+                [pl, loc]:
+                    /sirase/
+                [pl, dat]:
+                    /sirali/
+                [pl, ins]:
+                    /sirato/
+                [sg, nom]:
+                    /si/
+                [sg, acc]:
+                    /sike/
+                [sg, gen]:
+                    /sino/
+                [sg, loc]:
+                    /sise/
+                [sg, dat]:
+                    /sili/
+                [sg, ins]:
+                    /sito/
+                [_, acc]:
+                    /sike/
+                [_, gen]:
+                    /sino/
+                [_, loc]:
+                    /sise/
+                [_, dat]:
+                    /sili/
+                [_, ins]:
+                    /sito/
+                [pl, _]:
+                    /sira/
+                base:
