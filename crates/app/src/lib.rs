@@ -46,6 +46,7 @@
 pub mod cache;
 pub mod compile;
 pub mod ipc;
+pub mod preview;
 pub mod view;
 pub mod wire;
 pub mod workspace;

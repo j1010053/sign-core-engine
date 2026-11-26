@@ -1,23 +1,11 @@
-//! `conlang` CLI —— 步驟 22 的前置。
+//! CLI command dispatch over the same application services used by Tauri.
 //!
-//! # 為什麼 UI 之前先做 CLI
+//! [`run`] accepts argv and writes to a caller-owned string; the executable owns
+//! stdout, exit status and request tracing. Hand-written option parsing retains
+//! its existing defaults, first-match behavior and error messages.
 //!
-//! CLAUDE.md §0.2 是硬規則:**「不存在『做完但沒有測試綠燈』的階段」**。
-//! 而 UI 沒有天然的綠燈。CLI 的整合測試是真綠燈,不必為了 UI 發明一套勉強的
-//! 出口——而 UI 之後呼叫的是**同一組** `conlang-command`,不是重寫。
-//!
-//! 它同時是整條路的第一次端到端檢查:專案開啟 → 編譯 → 查詢 → 命令 → 提交 →
-//! 落盤。M0 當初也是這個順序(CLI 先跑通,UI 後面才來)。
-//!
-//! # 為什麼邏輯全在 lib
-//!
-//! [`run`] 取 argv 與一個輸出緩衝,不碰 stdout、不呼叫 `exit`。測試因此直接
-//! 呼叫它即可,不必開子程序;`main.rs` 只是把結果印出去的五行。
-//!
-//! # 為什麼不用 clap
-//!
-//! 子命令只有五個、旗標形狀單純。實作原則 4「功能完整下精簡」——
-//! 等旗標長到手寫會出錯時再換,那時測試已經在了。
+//! Debug: `CONLANG_LOG=cli=debug`. Real-executable regression tests also cover
+//! Windows stack limits, which direct calls from Rust test threads cannot prove.
 
 #![forbid(unsafe_code)]
 #![deny(missing_debug_implementations)]
@@ -34,9 +22,16 @@ use conlang_query::{LexiconFilter, SortKey, ViewConfig};
 use conlang_stats::{parse_prior_table, WeightTable};
 use std::fmt::Write as _;
 
+mod preview;
+
 pub const USAGE: &str = "\
 conlang <command> [options]
 
+  preview FILE.lang --sign NAME [--slot SLOT=SIGN]... [--context DIM.FEATURE=VALUE]...
+                    [--compare BEFORE.lang] [--trace] [--project DIRECTORY] [--inspect [--application EXPR]]
+  preview FILE.lang --paradigm NAME [--context DIM.FEATURE=VALUE]... [--slot SLOT=SIGN]...
+                    [--trace] [--project DIRECTORY]
+  preview FILE.lang --inventory [--project DIRECTORY]
   init    <project> --from FILE.lang [--name N] [--namespace NS]
   open    <project>                       開啟專案,列出概況
   lexicon <project> [--node ID] [--category NAME] [--sort name|form|gloss]
@@ -53,6 +48,8 @@ conlang <command> [options]
 
 #[derive(Debug, thiserror::Error)]
 pub enum CliError {
+    #[error("PREVIEW: {0}")]
+    Preview(String),
     #[error("CLI_USAGE: {0}\n\n{USAGE}")]
     Usage(String),
     #[error("CLI_UNKNOWN_NODE: {0}")]
@@ -100,6 +97,7 @@ pub fn run(args: &[String], out: &mut String) -> Result<(), CliError> {
     };
     let rest = &args[1..];
     match command.as_str() {
+        "preview" => preview::run(rest, out),
         "init" => init(rest, out),
         "open" => open(rest, out),
         "lexicon" => lexicon(rest, out),

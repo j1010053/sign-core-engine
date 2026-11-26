@@ -67,6 +67,20 @@ impl GraphStore {
         Ok(store)
     }
 
+    /// Resolve an authoring directory's project.toml and vendored packages without
+    /// creating a graph store, snapshots, or locks. Existing locks are verified.
+    pub fn resolve_authoring_packages(
+        path: impl AsRef<Path>,
+    ) -> Result<ResolvedPackages, StoreError> {
+        let store = GraphStore {
+            root: path.as_ref().to_path_buf(),
+        };
+        let project = store.read_project()?.ok_or_else(|| {
+            StoreError::Format("authoring directory requires project.toml".into())
+        })?;
+        store.resolve_project_packages(&project, std::iter::empty())
+    }
+
     pub fn root(&self) -> &Path {
         &self.root
     }
