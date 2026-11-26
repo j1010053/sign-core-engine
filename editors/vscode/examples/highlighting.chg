@@ -1,0 +1,15 @@
+/* 上色展示片段；不是可直接 replay 的完整 changeset */
+#0:
+    insert into language at end:
+        sign cat:
+            belongs Noun
+            phon:
+                /kat/
+
+#1:
+    update sign("cat").name = kitten
+
+#2:
+    insert into sign("kitten") at end:
+        phon:
+            a => e / _ t

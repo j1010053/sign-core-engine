@@ -1,0 +1,162 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "LangCraft",
+  "scopeName": "source.langcraft",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#phon" },
+    { "include": "#declarations" },
+    { "include": "#type-arguments" },
+    { "include": "#references" },
+    { "include": "#properties" },
+    { "include": "#keywords" },
+    { "include": "#atoms" }
+  ],
+  "repository": {
+    "comments": {
+      "name": "comment.block.langcraft",
+      "begin": "/\\*",
+      "end": "\\*/",
+      "beginCaptures": { "0": { "name": "punctuation.definition.comment.begin.langcraft" } },
+      "endCaptures": { "0": { "name": "punctuation.definition.comment.end.langcraft" } }
+    },
+    "strings": {
+      "name": "string.quoted.double.langcraft",
+      "begin": "\"",
+      "end": "\"|$",
+      "patterns": [
+        { "include": "#comments" },
+        { "name": "constant.character.escape.langcraft", "match": "\\\\." }
+      ]
+    },
+    "phon": {
+      "name": "string.other.phon.langcraft",
+      "begin": "(^\\s*)(/)(?![*/])|(?<=[=:(,])\\s*(/)(?![*/])",
+      "beginCaptures": {
+        "2": { "name": "punctuation.definition.string.begin.langcraft" },
+        "3": { "name": "punctuation.definition.string.begin.langcraft" }
+      },
+      "end": "/|$",
+      "endCaptures": { "0": { "name": "punctuation.definition.string.end.langcraft" } },
+      "patterns": [
+        { "include": "#comments" },
+        { "name": "constant.character.escape.langcraft", "match": "\\\\." },
+        {
+          "name": "meta.embedded.inline.langcraft",
+          "begin": "\\{",
+          "end": "\\}|(?=/)|$",
+          "beginCaptures": { "0": { "name": "punctuation.section.interpolation.begin.langcraft" } },
+          "endCaptures": { "0": { "name": "punctuation.section.interpolation.end.langcraft" } },
+          "patterns": [
+            { "include": "#references" },
+            { "include": "#atoms" }
+          ]
+        }
+      ]
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "^\\s*(?:(export)\\s+)?(?:(global|marker)\\s+)?(sign|trait|paradigm)\\s+([^\\s:<]+)",
+          "captures": {
+            "1": { "name": "storage.modifier.langcraft" },
+            "2": { "name": "storage.modifier.langcraft" },
+            "3": { "name": "storage.type.langcraft" },
+            "4": { "name": "entity.name.type.langcraft" }
+          }
+        },
+        {
+          "match": "^\\s*(Feature|Symbol|Class|Diacritic|Melody|Spell-out|Parse|Syllables|Romanizer|Deromanizer)\\b(?:\\s+([^\\s:{]+))?",
+          "captures": {
+            "1": { "name": "storage.type.sound-change.langcraft" },
+            "2": { "name": "entity.name.type.sound-change.langcraft" }
+          }
+        },
+        {
+          "match": "\\b(belongs)\\s+([^\\s:<]+)",
+          "captures": {
+            "1": { "name": "keyword.control.langcraft" },
+            "2": { "name": "entity.other.inherited-class.langcraft" }
+          }
+        }
+      ]
+    },
+    "references": {
+      "patterns": [
+        { "name": "variable.language.langcraft", "match": "\\$(?:[\\p{L}_][\\p{L}\\p{M}\\p{N}_-]*)(?:\\.[\\p{L}_][\\p{L}\\p{M}\\p{N}_-]*)*" },
+        { "name": "storage.modifier.stage.langcraft", "match": "@(?:stage|name)\\b" },
+        { "name": "variable.other.reference.langcraft", "match": "@[\\p{L}\\p{N}_][\\p{L}\\p{M}\\p{N}_:.-]*" }
+      ]
+    },
+    "type-arguments": {
+      "patterns": [
+        {
+          "name": "entity.name.type.langcraft",
+          "match": "[\\p{L}_][\\p{L}\\p{M}\\p{N}_-]*(?:\\.[\\p{L}_][\\p{L}\\p{M}\\p{N}_-]*)*(?=<)"
+        },
+        {
+          "name": "meta.type.arguments.langcraft",
+          "begin": "(?<=[\\p{L}\\p{N}_>-])<",
+          "end": ">|$",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.type.begin.langcraft"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.type.end.langcraft"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#type-arguments"
+            },
+            {
+              "name": "entity.name.type.langcraft",
+              "match": "[\\p{L}_][\\p{L}\\p{M}\\p{N}_-]*(?:\\.[\\p{L}_][\\p{L}\\p{M}\\p{N}_-]*)*"
+            },
+            {
+              "name": "punctuation.separator.langcraft",
+              "match": "[,:]"
+            }
+          ]
+        },
+        {
+          "match": "(?<=>)(\\.)([\\p{L}_][\\p{L}\\p{M}\\p{N}_-]*)(?![\\p{L}\\p{N}_-]|\\s*\\()",
+          "captures": {
+            "1": {
+              "name": "punctuation.accessor.langcraft"
+            },
+            "2": {
+              "name": "entity.name.type.langcraft"
+            }
+          }
+        }
+      ]
+    },
+    "properties": {
+      "patterns": [
+        { "name": "entity.name.section.langcraft", "match": "\\b(?:syn|phon|sem|prag|slots|slot_features|feature|features|roles|senses|constraints|realization|distribution|bundle|base)\\b(?=\\s*:)" },
+        { "name": "variable.other.property.langcraft", "match": "[\\p{L}_][\\p{L}\\p{M}\\p{N}_.~-]*(?=\\s*(?:=>|=(?!=)))" }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        { "name": "keyword.control.langcraft", "match": "\\b(?:case|when|else|then|base|partial|autofill|map|leaf|propagate|Propagate|Then|Else)\\b" },
+        { "name": "support.function.langcraft", "match": "\\b(?:enum|exists|absent|present|all|any|not|count|concat)\\b(?=\\s*\\()" }
+      ]
+    },
+    "atoms": {
+      "patterns": [
+        { "name": "constant.language.langcraft", "match": "\\b(?:true|false|null)\\b|(?<![\\p{L}\\p{N}_])_(?![\\p{L}\\p{N}_])" },
+        { "name": "constant.numeric.langcraft", "match": "(?<![\\p{L}\\p{N}_.])-?\\b[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?\\b" },
+        { "name": "entity.name.function.langcraft", "match": "[\\p{L}_][\\p{L}\\p{M}\\p{N}_-]*(?:\\.[\\p{L}_][\\p{L}\\p{M}\\p{N}_-]*)*(?=\\s*\\()" },
+        { "name": "keyword.operator.langcraft", "match": "=>|->|==|!=|<=|>=|[=+*?!|&<>/~#-]" },
+        { "name": "punctuation.section.brackets.langcraft", "match": "[\\[\\]{}()]" },
+        { "name": "punctuation.separator.langcraft", "match": "[,:.;]" }
+      ]
+    }
+  }
+}

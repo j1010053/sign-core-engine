@@ -1,0 +1,79 @@
+{
+  "name": "langcraft-language",
+  "displayName": "LangCraft Language",
+  "description": "Syntax highlighting for LangCraft .lang and .chg files, including IPA and embedded sound changes.",
+  "version": "0.1.0",
+  "publisher": "langcraft-local",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "langcraft",
+    "conlang",
+    "IPA",
+    "lang",
+    "chg"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.cjs",
+    "prepackage": "node -e \"require('node:fs').mkdirSync('dist', {recursive: true})\"",
+    "package": "npm test && vsce package --no-dependencies --allow-missing-repository --out dist/"
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "langcraft",
+        "aliases": [
+          "LangCraft",
+          "langcraft"
+        ],
+        "extensions": [
+          ".lang"
+        ],
+        "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "langcraft-changeset",
+        "aliases": [
+          "LangCraft Changeset",
+          "chg"
+        ],
+        "extensions": [
+          ".chg"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "langcraft",
+        "scopeName": "source.langcraft",
+        "path": "./syntaxes/langcraft.tmLanguage.json"
+      },
+      {
+        "language": "langcraft-changeset",
+        "scopeName": "source.langcraft.changeset",
+        "path": "./syntaxes/changeset.tmLanguage.json"
+      }
+    ],
+    "configurationDefaults": {
+      "[langcraft]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 4
+      },
+      "[langcraft-changeset]": {
+        "editor.insertSpaces": true,
+        "editor.tabSize": 4
+      }
+    }
+  },
+  "devDependencies": {
+    "@vscode/vsce": "4.0.0",
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.3.2"
+  }
+}

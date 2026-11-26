@@ -1,0 +1,38 @@
+/* LangCraft 語法上色展示：IPA、引用、分支與音變 */
+Symbol k
+Symbol a
+Symbol t
+Class vowel {a}
+
+trait Noun:
+    syn:
+        feature:
+            number = enum(singular, plural)
+
+sign cat:
+    belongs Noun
+    phon:
+        /kat/
+    sem:
+        senses:
+            core = CAT
+
+sign NounPhrase:
+    belongs Noun
+    syn:
+        slots:
+            head [Noun]
+        feature:
+            number => $slot.head.syn.number
+    phon:
+        /{$slot.head}/
+        realization:
+            case [syn.number]:
+                [plural]:
+                    a => e / _ t
+                base:
+
+/* IPA 顯示片段：需要對應 Symbol 宣告才能交給引擎驗證 */
+sign IPA展示:
+    phon:
+        /t͡ʃaːŋ˥/

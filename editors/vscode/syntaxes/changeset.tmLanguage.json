@@ -1,0 +1,30 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "LangCraft Changeset",
+  "scopeName": "source.langcraft.changeset",
+  "patterns": [
+    { "include": "source.langcraft#comments" },
+    { "include": "source.langcraft#strings" },
+    {
+      "match": "^\\s*(#)([0-9]+)(:)",
+      "captures": {
+        "1": { "name": "punctuation.definition.label.langcraft" },
+        "2": { "name": "constant.numeric.statement.langcraft" },
+        "3": { "name": "punctuation.separator.langcraft" }
+      }
+    },
+    {
+      "match": "^\\s*(changeset|package|function|statement)\\s+([^\\s:(]+(?::[^\\s:]+)*)",
+      "captures": {
+        "1": { "name": "storage.type.changeset.langcraft" },
+        "2": { "name": "entity.name.function.changeset.langcraft" }
+      }
+    },
+    { "name": "constant.other.digest.langcraft", "match": "\\bsha256:[a-fA-F0-9]+\\b" },
+    { "name": "variable.other.property.langcraft", "match": "\\b(?:schema|base_source|base_identities|package_aliases)\\b(?=\\s*=)" },
+    { "name": "keyword.control.changeset.langcraft", "match": "\\b(?:insert|update|delete|move|clone|call|into|under|at|before|after|start|end|to|as|set|library|donor|require|return|choose|weight)\\b" },
+    { "name": "support.function.selector.langcraft", "match": "\\b(?:node|sign|trait|paradigm|rule|def|slot|feature|phon|belongs)\\b(?=\\s*\\()" },
+    { "name": "variable.language.langcraft", "match": "\\blanguage\\b" },
+    { "include": "source.langcraft" }
+  ]
+}
