@@ -14,6 +14,7 @@
 |---|---|---|
 | M0 音變 | [Tshiatūn](../tshiatun/README.md)，獨立 `.qy`／CLI／workspace | 上游能力與 corpus 以子模組自己的文件為準 |
 | M1 共時，8–12e | `crates/language`；[四維系統測試](../crates/language/tests/synchronic_system.rs)、[V3 測試](../crates/language/tests/paradigm_v3.rs) | 共時欠項集中於下方待辦入口 |
+| 具名音形部分（2026-11-28） | [實作契約](implementation/phon-parts.md)、[三語操作](../tutorials/phon-parts/README.md)、[驗證紀錄](verification/phon-parts_2026-11-28.md) | `phon: parts:`／`{$slot.verb[head]}`；第一版拒絕 producer 的整體局部音韻改寫 |
 | M2 歷時，13–16 | `changeset`／`persistence`；[封板矩陣](verification/Step16_文件契約與驗收矩陣_v1.0.md) | 矩陣只覆蓋其指定契約，不自動涵蓋後續擴充 |
 | M2 Recipe／Goal，17 | [function 實作](../crates/changeset/src/function.rs)、[seeded 選擇測試](../crates/changeset/tests/goal_sampling.rs) | 候選列舉、選擇與執行分開；完整四層操作介面另驗 |
 | M3 生成／統計／State，18–20 | `generate`／`stats`；[造詞](../crates/generate/tests/coining.rs)、[分佈](../crates/stats/tests/effective_distribution.rs)、[State](../crates/changeset/src/state.rs) | 逆構詞／donor generator、完整先驗資料、NaturalLanguage provider 仍待補 |

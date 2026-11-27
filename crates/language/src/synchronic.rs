@@ -423,6 +423,79 @@ pub(crate) fn rule_slot_references(rule: &crate::Rule) -> Vec<String> {
         .collect()
 }
 
+/// Structured reads used by occurrence scheduling. Literal enum values do
+/// not become dependencies merely because they also name a feature.
+#[derive(Default)]
+pub(crate) struct DependencyReads {
+    pub slots: Vec<String>,
+    pub fields: Vec<String>,
+}
+
+fn collect_access_dependencies(access: &Access, reads: &mut DependencyReads) {
+    match access {
+        Access::Slot(access) => reads.slots.push(access.slot.clone()),
+        Access::Self_(access) => {
+            reads
+                .fields
+                .push(format!("{}.{}", access.dim.keyword(), access.path))
+        }
+    }
+}
+
+fn collect_guard_dependencies(guard: &Guard, dim: Dim, reads: &mut DependencyReads) {
+    match guard {
+        Guard::SlotFieldEq(access, _) => reads.slots.push(access.slot.clone()),
+        Guard::SlotIsA(slot, _) => reads.slots.push(slot.clone()),
+        Guard::FieldEq(field, _) => reads.fields.push(format!("{}.{}", dim.keyword(), field)),
+        Guard::SelfFieldEq(access, _) => {
+            reads
+                .fields
+                .push(format!("{}.{}", access.dim.keyword(), access.path))
+        }
+        Guard::All(guards) => {
+            for guard in guards {
+                collect_guard_dependencies(guard, dim, reads);
+            }
+        }
+        _ => {}
+    }
+}
+
+pub(crate) fn guard_dependencies(source: &str, dim: Dim) -> DependencyReads {
+    let mut reads = DependencyReads::default();
+    if let Ok(guard) = parse_guard(source) {
+        collect_guard_dependencies(&guard, dim, &mut reads);
+    }
+    reads
+}
+
+pub(crate) fn rule_dependencies(rule: &crate::Rule) -> (DependencyReads, Vec<String>) {
+    let mut reads = DependencyReads::default();
+    let mut writes = Vec::new();
+    for source in std::iter::once(&rule.body)
+        .chain(&rule.else_chain)
+        .chain(&rule.then_chain)
+    {
+        let Ok(parsed) = parse_dim_rule(source) else {
+            continue;
+        };
+        writes.push(format!("{}.{}", rule.dim.keyword(), parsed.field));
+        match &parsed.value {
+            ValueExpr::Access(access) => collect_access_dependencies(access, &mut reads),
+            ValueExpr::Unify(accesses) | ValueExpr::Require(accesses) => {
+                for access in accesses {
+                    collect_access_dependencies(access, &mut reads);
+                }
+            }
+            ValueExpr::Literal(_) => {}
+        }
+        if let Some(guard) = &parsed.guard {
+            collect_guard_dependencies(guard, rule.dim, &mut reads);
+        }
+    }
+    (reads, writes)
+}
+
 /// P71 §7 A1:**普通規則的目標路徑亦受封閉清單約束**。
 ///
 /// 規則寫入的是 `Patch` 的 Def 路徑(見本檔 `Patch::for_dim(dim).set(...)`),

@@ -1218,8 +1218,8 @@ impl CompiledSystem {
         cases: &mut Vec<CaseRecord>,
     ) -> Result<SignValue, SystemError> {
         let token = self.resolve_deferred_autofills(token, stack, rules, cases)?;
-        let selection_base = crate::phon_parts::needs_material(&token.rule_sign)
-            .then(|| Box::new(token.clone()));
+        let selection_base =
+            crate::phon_parts::needs_material(&token.rule_sign).then(|| Box::new(token.clone()));
         let token = self.finalize_part_occurrences(token, stack, rules, cases, false)?;
         let expressions = token
             .rule_sign
@@ -1234,18 +1234,44 @@ impl CompiledSystem {
         rules.extend(token_rules);
         cases.extend(token_cases);
         let mut value = SignValue::Applied(token);
-        for expression in expressions {
+        for (index, expression) in expressions.iter().enumerate() {
             let Expression::Case(case) = expression else {
                 return Err(SystemError::InvalidSignExpression(
                     "Sign body expression must return Sign".to_owned(),
                 ));
             };
             value = self.evaluate_sign_case(value, &case, cases, stack, rules)?;
+            if index + 1 < expressions.len() {
+                if let SignValue::Applied(token) = value {
+                    let pending = crate::phon_parts::schedule::pending_slots(&token);
+                    if pending.is_empty() {
+                        value = SignValue::Applied(token);
+                        continue;
+                    }
+                    let deferred = crate::phon_parts::conditional_expression_targets(
+                        expressions[index + 1..].iter(),
+                    );
+                    let token = self.finalize_part_occurrences_waiting(
+                        token, stack, rules, cases, false, &deferred,
+                    )?;
+                    let token = if crate::phon_parts::schedule::pending_slots(&token) != pending {
+                        let (token, committed, selected) = self.run_token_rules(token)?;
+                        rules.extend(committed);
+                        cases.extend(selected);
+                        token
+                    } else {
+                        token
+                    };
+                    value = SignValue::Applied(token);
+                }
+            }
         }
         if let SignValue::Applied(token) = value {
             let mut token = self.finalize_part_occurrences(token, stack, rules, cases, true)?;
             if let Some(base) = selection_base {
-                if base.construction_id == token.construction_id { token.selection_base = Some(base); }
+                if base.construction_id == token.construction_id {
+                    token.selection_base = Some(base);
+                }
             }
             value = SignValue::Applied(token);
         }
@@ -1256,27 +1282,52 @@ impl CompiledSystem {
     /// supplied slot features. Material reads themselves never run Sign code.
     fn finalize_part_occurrences(
         &self,
-        mut token: DerivedToken,
+        token: DerivedToken,
         stack: &[String],
         rules: &mut Vec<UnitRuleRecord>,
         cases: &mut Vec<CaseRecord>,
         finish: bool,
     ) -> Result<DerivedToken, SystemError> {
+        let deferred = if finish {
+            std::collections::BTreeSet::new()
+        } else {
+            crate::phon_parts::conditional_slot_targets(&token.rule_sign)
+        };
+        self.finalize_part_occurrences_waiting(token, stack, rules, cases, finish, &deferred)
+    }
+
+    fn finalize_part_occurrences_waiting(
+        &self,
+        mut token: DerivedToken,
+        stack: &[String],
+        rules: &mut Vec<UnitRuleRecord>,
+        cases: &mut Vec<CaseRecord>,
+        finish: bool,
+        deferred: &std::collections::BTreeSet<String>,
+    ) -> Result<DerivedToken, SystemError> {
         use construction::BoundFiller;
-        let deferred = if finish { std::collections::BTreeSet::new() } else { crate::phon_parts::conditional_slot_targets(&token.rule_sign) };
         let mut bound = token.bound_fillers().to_vec();
         let mut changed = false;
         for (slot, filler) in &mut bound {
-            if deferred.contains(slot) { continue; }
+            if deferred.contains(slot) {
+                continue;
+            }
             let pending = match filler {
                 BoundFiller::Owned { committed, .. } => crate::phon_parts::has_parts(committed),
-                BoundFiller::Derived(child) => child.resolved_form.is_none() && crate::phon_parts::needs_material(&child.rule_sign),
+                BoundFiller::Derived(child) => {
+                    child.resolved_form.is_none()
+                        && crate::phon_parts::needs_material(&child.rule_sign)
+                }
             };
             if !pending {
                 if let BoundFiller::Derived(child) = filler {
-                    if child.resolved_form.is_some() && !crate::phon_parts::has_parts(&child.rule_sign)
-                        && child.realized_phon_input().is_none() && child.is_saturated() {
-                        let realized = self.realize_phon(&EvaluatedToken::already_evaluated((**child).clone()))?;
+                    if child.resolved_form.is_some()
+                        && !crate::phon_parts::has_parts(&child.rule_sign)
+                        && child.realized_phon_input().is_none()
+                        && child.is_saturated()
+                    {
+                        let realized = self
+                            .realize_phon(&EvaluatedToken::already_evaluated((**child).clone()))?;
                         child.record_realized_phon_input(realized.input.into_inner());
                         child.realized_material = realized.material;
                         cases.extend(realized.cases);
@@ -1287,16 +1338,37 @@ impl CompiledSystem {
                 continue;
             }
             let child = match filler {
-                BoundFiller::Owned { committed, base, .. } => {
+                BoundFiller::Owned {
+                    committed, base, ..
+                } => {
                     let mut runtime = self.effective_language.clone();
-                    if let Some(source) = runtime.signs.iter_mut().find(|sign| sign.name == base.name) { *source = base.clone(); }
-                    else { runtime.signs.push(base.clone()); }
-                    let mut child = construction::instantiate_sign(&runtime, &self.ontology, &base.name, &[], &SlotMap::identity())?;
+                    if let Some(source) =
+                        runtime.signs.iter_mut().find(|sign| sign.name == base.name)
+                    {
+                        *source = base.clone();
+                    } else {
+                        runtime.signs.push(base.clone());
+                    }
+                    let mut child = construction::instantiate_sign(
+                        &runtime,
+                        &self.ontology,
+                        &base.name,
+                        &[],
+                        &SlotMap::identity(),
+                    )?;
                     let base_syn = base.project(Dim::Syn, &self.ontology);
                     let mut context = DerivationContext::new();
                     for (path, value) in committed.project(Dim::Syn, &self.ontology).defs {
-                        if base_syn.defs.iter().any(|(key, held)| key == &path && held == &value) { continue; }
-                        if let Some(name) = path.strip_prefix("syn.") { context = context.feature(Dim::Syn, name, value); }
+                        if base_syn
+                            .defs
+                            .iter()
+                            .any(|(key, held)| key == &path && held == &value)
+                        {
+                            continue;
+                        }
+                        if let Some(name) = path.strip_prefix("syn.") {
+                            context = context.feature(Dim::Syn, name, value);
+                        }
                     }
                     child = self.apply_context(child, &context)?;
                     child
@@ -1309,41 +1381,73 @@ impl CompiledSystem {
             let value = self.evaluate_applied_sign(child, &child_stack, &mut child_rules, cases)?;
             let mut child = self.evaluated_value_token(value)?.into_token();
             if !crate::phon_parts::has_parts(&child.rule_sign) && child.is_saturated() {
-                let realized = self.realize_phon(&EvaluatedToken::already_evaluated(child.clone()))?;
+                let realized =
+                    self.realize_phon(&EvaluatedToken::already_evaluated(child.clone()))?;
                 child.record_realized_phon_input(realized.input.into_inner());
                 child.realized_material = realized.material;
                 cases.extend(realized.cases);
                 child_rules.extend(realized.nested_rules);
             }
-            rules.extend(child_rules.into_iter().map(|mut record| { record.unit = format!("{slot}.{}", record.unit); record }));
+            rules.extend(child_rules.into_iter().map(|mut record| {
+                record.unit = format!("{slot}.{}", record.unit);
+                record
+            }));
             *filler = BoundFiller::Derived(Box::new(child));
             changed = true;
         }
         if changed {
             let mut runtime = self.effective_language.clone();
-            if let Some(source) = runtime.signs.iter_mut().find(|sign| sign.name == token.construction) { *source = token.source_sign().clone(); }
-            else { runtime.signs.push(token.source_sign().clone()); }
-            let mut rebuilt = construction::resume_sign(&runtime, &self.ontology, &token.construction, &bound, &[], token.invocation_mapping())?;
+            if let Some(source) = runtime
+                .signs
+                .iter_mut()
+                .find(|sign| sign.name == token.construction)
+            {
+                *source = token.source_sign().clone();
+            } else {
+                runtime.signs.push(token.source_sign().clone());
+            }
+            let mut rebuilt = construction::resume_sign(
+                &runtime,
+                &self.ontology,
+                &token.construction,
+                &bound,
+                &[],
+                token.invocation_mapping(),
+            )?;
             let mut context = DerivationContext::new();
-            for ((dim, name), value) in token.context_features() { context = context.feature(*dim, name.clone(), value.clone()); }
+            for ((dim, name), value) in token.context_features() {
+                context = context.feature(*dim, name.clone(), value.clone());
+            }
             rebuilt = self.apply_context(rebuilt, &context)?;
             // The consumer's cases are already committed. Rebind its semantic
             // roles against the completed children without selecting cases again.
-            token = if finish { self.run_token_rules(rebuilt)?.0 } else { rebuilt };
+            token = if finish {
+                self.run_token_rules(rebuilt)?.0
+            } else {
+                rebuilt
+            };
         }
         let uses_parts = crate::phon_parts::needs_material(&token.rule_sign)
             || token.bound_fillers().iter().any(|(_, filler)| matches!(filler, BoundFiller::Derived(child) if child.resolved_form.is_some()));
         if finish && token.is_saturated() && uses_parts {
-            token.resolved_form = Some(crate::phon_parts::resolve(&token).map_err(construction::CxgError::from)?);
+            token.resolved_form =
+                Some(crate::phon_parts::resolve(&token).map_err(construction::CxgError::from)?);
             if crate::phon_parts::has_parts(&token.rule_sign) {
-                crate::phon_parts::validate_positions(&token, token.phon_material().unwrap_or(&crate::phon_parts::PhonMaterial::default()))
-                    .map_err(construction::CxgError::from)?;
+                crate::phon_parts::validate_positions(
+                    &token,
+                    token
+                        .phon_material()
+                        .unwrap_or(&crate::phon_parts::PhonMaterial::default()),
+                )
+                .map_err(construction::CxgError::from)?;
             }
             if let Some(material) = token.phon_material() {
                 // Realization may select another template. Position constraints
                 // are checked against that selected material in realize_phon.
                 let root = format!("/{}/", material.text);
-                if let Some((_, value)) = token.phon.iter_mut().find(|(path, _)| path == "phon") { *value = root; }
+                if let Some((_, value)) = token.phon.iter_mut().find(|(path, _)| path == "phon") {
+                    *value = root;
+                }
             }
         }
         Ok(token)
@@ -1668,8 +1772,14 @@ impl CompiledSystem {
         let unit = token.construction.clone();
         let (deferred, _) = crate::phon_parts::schedule::deferred_items(&token);
         let full_sign = token.rule_sign.clone();
-        token.rule_sign.items = token.rule_sign.items.iter().enumerate()
-            .filter(|(index, _)| !deferred.contains(index)).map(|(_, item)| item.clone()).collect();
+        token.rule_sign.items = token
+            .rule_sign
+            .items
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| !deferred.contains(index))
+            .map(|(_, item)| item.clone())
+            .collect();
         let (mut token, records, occurrence_cases) =
             construction::evaluate_token_pipeline(token, &self.ontology).map_err(|error| {
                 match error {
@@ -2170,21 +2280,26 @@ impl CompiledSystem {
         token.realized_material = realization.material.clone();
         // Explicitly empty parts can yield no phonological word at all.
         let (phon_steps, surface) = if token.resolved_form.is_some()
-            && realization.input.as_str().chars().all(|ch| ch.is_whitespace() || ch == '+') {
+            && realization
+                .input
+                .as_str()
+                .chars()
+                .all(|ch| ch.is_whitespace() || ch == '+')
+        {
             (Vec::new(), String::new())
         } else {
-        let word = tshiatun_dsl::build_phrase(&program, realization.input.as_str())
-            .map_err(|error| SystemError::PhonRuntime(error.to_string()))?;
-        let fallback = word.clone();
-        let phon_steps = tshiatun_dsl::run_program(&program, word)
-            .map_err(|error| SystemError::PhonRuntime(error.to_string()))?;
-        let last = phon_steps
-            .last()
-            .map(|step| &step.word)
-            .unwrap_or(&fallback);
-        let surface = tshiatun_dsl::surface_phrase(&program, last)
-            .map_err(|error| SystemError::PhonRuntime(error.to_string()))?;
-        (phon_steps, surface)
+            let word = tshiatun_dsl::build_phrase(&program, realization.input.as_str())
+                .map_err(|error| SystemError::PhonRuntime(error.to_string()))?;
+            let fallback = word.clone();
+            let phon_steps = tshiatun_dsl::run_program(&program, word)
+                .map_err(|error| SystemError::PhonRuntime(error.to_string()))?;
+            let last = phon_steps
+                .last()
+                .map(|step| &step.word)
+                .unwrap_or(&fallback);
+            let surface = tshiatun_dsl::surface_phrase(&program, last)
+                .map_err(|error| SystemError::PhonRuntime(error.to_string()))?;
+            (phon_steps, surface)
         };
         let diagnostics: Vec<_> = rules
             .iter()

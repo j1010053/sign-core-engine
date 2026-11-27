@@ -85,6 +85,7 @@ fn kind_keyword_round_trips_for_every_node_kind() {
         NodeKind::SlotFeatureBinding,
         NodeKind::RoleDeclaration,
         NodeKind::RoleBinding,
+        NodeKind::PhonPart,
         NodeKind::Sense,
         NodeKind::SenseEdge,
         NodeKind::FeatureRule,

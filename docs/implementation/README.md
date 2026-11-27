@@ -13,6 +13,7 @@
 - [Sign 實例型別（I35）](sign-instance-types.md)
 - [具名型別實參（I36）](named-type-arguments.md)
 - [未綁參數 base 與 Sign 值呼叫（I37）](partial-base-and-value-calls.md)
+- [具名音形部分與外部引用](phon-parts.md)
 - [lang_preview](lang_preview.md)
 - [模組分工與除錯](modular-debugging.md)
 - [M1plus_共時完整性_英語格位與歷時入口_v0.1](M1plus_共時完整性_英語格位與歷時入口_v0.1.md)

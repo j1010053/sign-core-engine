@@ -132,17 +132,18 @@ cargo run -p conlang-cli -- preview tutorials/english-phrasal-verbs/phrases.lang
 | 一次列出兩種合法語序 | 呼叫端分別推導 `joined`／`split` 即可；若要方便使用，只需增加候選列舉介面，沿用現有 feature 與推導驗證。`joined \| split` 是未決值，不是要求輸出兩個結果。 |
 | 動詞屈折，例如 `gave it up` | 將固定的動詞字面改為 typed `head` 槽，以既有 stored Sign／Paradigm 提供屈折形，particle 維持獨立部分；仍不需要專用「片語動詞移位」原語。本例未實作這套完整英文屈折庫。 |
 | 任意大小的受詞片語 | 一個槽可以填已推導的 `FullNP` token；`the important meeting` 整體移到 particle 前或後，保留內部語義。測試走完整 `derive`，不是字串替換。 |
-| 從外層拆開不透明的 `phon: /give up/` filler | 目前不能直接靠 `{$slot.verb}` 做到，因為它插入整個 filler 的形。最小方案先用現有槽把 head、particle、object 放在同一構式內；只有堅持外層存取內層形式組件時，才需要新的結構投影能力。 |
+| 從外層拆開不透明的 `phon: /give up/` filler | `{$slot.verb}` 仍插入整體。2026-11-27 起可改為明確宣告 `phon: parts:`，再由 `{$slot.verb[head]}` 引用；見[新機制範例](../phon-parts/README.md)。不會自動切割原子字串。 |
 | 重量、訊息結構與頻率偏好 | 可另用 prag／選擇層表達已知條件；本例只定義合法集合，不聲稱實作或估計英語機率模型。不能把長受詞的偏好寫成禁止規則。 |
 
 **不透明詞形的具體限制：**
 [引用契約](../../crates/language/src/reference.rs) 的 `SUBJECT_ONLY` 禁止插值引用追加維度／子路徑；
 [模板展開](../../crates/language/src/construction.rs) 的 `substitute` 代入整個直接 filler。
 所以把一個原子 `/give up/` 放進 `verb` 槽後，不能憑空寫出「它的第一部分／第二部分」。
-若確實要擴充，最小新原語應是**具型別的直接形式組件投影**：來源先明確宣告可存取的
+後續已加入的最小新原語是**具型別的直接形式組件投影**：來源先明確宣告可存取的
 head／particle 組件，限制可見性與邊界，沿用既有 slot/template/case 求值，並保留整個詞項
 的語義身分。不可用空白切字猜結構，也不必同時新增 move、gap、trace 等多套機制。
-這是條件式設計建議，**未新增語法、未修改引擎、未宣稱已實作**。
+本頁及其舊語法 fixture 保留為零擴充基準；新增語法的實作及獨立驗證見
+[具名音形部分](../../docs/implementation/phon-parts.md)。
 
 **巢狀 context 的實際邊界：**已推導的 `FullNP` token 可作為 object；但目前某些來源內
 巢狀 application 會把外層 `syn.order` context 傳入沒有宣告它的 `FullNP`，

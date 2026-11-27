@@ -1117,8 +1117,12 @@ fn item_updates(before: &SignItem, after: &SignItem) -> Result<Vec<NodeUpdate>, 
             }
         }
         (SignItem::PhonPart(old), SignItem::PhonPart(new)) => {
-            if old.name != new.name { updates.push(NodeUpdate::PhonPartName(new.name.clone())); }
-            if old.template != new.template { updates.push(NodeUpdate::PhonPartTemplate(new.template.clone())); }
+            if old.name != new.name {
+                updates.push(NodeUpdate::PhonPartName(new.name.clone()));
+            }
+            if old.template != new.template {
+                updates.push(NodeUpdate::PhonPartTemplate(new.template.clone()));
+            }
         }
         // rule 的 then/else 分支各自有 entry ⇒ 這裡只比 rule 自己的欄位。
         (SignItem::Rule(old), SignItem::Rule(new)) => {

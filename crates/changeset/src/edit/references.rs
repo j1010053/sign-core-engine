@@ -337,7 +337,9 @@ pub(crate) fn rewrite_local_slot_refs_in_items(items: &mut [SignItem], old: &str
                 def.value = reference::rename_slot(&def.value, old, new);
             }
             SignItem::PhonPart(part) => {
-                if let Some(template) = &mut part.template { *template = reference::rename_slot(template, old, new); }
+                if let Some(template) = &mut part.template {
+                    *template = reference::rename_slot(template, old, new);
+                }
             }
             SignItem::Realization(realization) => {
                 // Typed realization case slot-renames flow through the shared

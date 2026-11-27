@@ -38,25 +38,54 @@ sign y:
 fn phon_parts_keep_material_sources_and_context_after_store_reopen() {
     use conlang_language::construction::{SlotFiller, SlotMap};
     let document = LanguageDocument::import_new_root(
-        include_str!("../../../tutorials/phon-parts/phrases.lang"), "store:phon-parts").unwrap();
+        include_str!("../../../tutorials/phon-parts/phrases.lang"),
+        "store:phon-parts",
+    )
+    .unwrap();
     assert_eq!(document.identities().reference_semantics, Some(6));
-    let before_system = conlang_language::compile_document(&document, &LibrarySpec::default()).unwrap();
-    let derive = |system: &conlang_language::CompiledSystem| system.derive_with_context("Bathing",
-        &[SlotFiller::sign("actor", "ta"), SlotFiller::sign("word", "XiZaoLexeme")], &SlotMap::identity(),
-        conlang_language::DerivationContext::new().feature(conlang_language::Dim::Syn, "expansion", "aab")).unwrap();
+    let before_system =
+        conlang_language::compile_document(&document, &LibrarySpec::default()).unwrap();
+    let derive = |system: &conlang_language::CompiledSystem| {
+        system
+            .derive_with_context(
+                "Bathing",
+                &[
+                    SlotFiller::sign("actor", "ta"),
+                    SlotFiller::sign("word", "XiZaoLexeme"),
+                ],
+                &SlotMap::identity(),
+                conlang_language::DerivationContext::new().feature(
+                    conlang_language::Dim::Syn,
+                    "expansion",
+                    "aab",
+                ),
+            )
+            .unwrap()
+    };
     let before = derive(&before_system);
     let mut graph = EvolutionGraph::new(LibrarySpec::default());
     let root = graph.add_root(document.clone()).unwrap();
     let temp = TestDirectory::new("phon-parts");
     GraphStore::init(&temp.0).unwrap().save(&graph).unwrap();
-    let loaded = GraphStore::open(&temp.0).unwrap().load(LibrarySpec::default()).unwrap();
+    let loaded = GraphStore::open(&temp.0)
+        .unwrap()
+        .load(LibrarySpec::default())
+        .unwrap();
     let restored = loaded.snapshot(&root).unwrap();
     assert_eq!(restored.dump_pair().unwrap(), document.dump_pair().unwrap());
-    let after = derive(&conlang_language::compile_document(restored, &LibrarySpec::default()).unwrap());
+    let after =
+        derive(&conlang_language::compile_document(restored, &LibrarySpec::default()).unwrap());
     assert_eq!(after.surface, "他洗洗澡");
     assert_eq!(after.token, before.token);
     assert_eq!(after.cases, before.cases);
-    assert!(after.token.phon_material().unwrap().emissions.iter().filter(|e| e.part.is_some()).all(|e| e.definition_id.is_some()));
+    assert!(after
+        .token
+        .phon_material()
+        .unwrap()
+        .emissions
+        .iter()
+        .filter(|e| e.part.is_some())
+        .all(|e| e.definition_id.is_some()));
 }
 
 const PARADIGM_ROOT: &str = r#"

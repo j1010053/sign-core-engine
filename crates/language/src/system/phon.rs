@@ -49,8 +49,13 @@ impl CaseHost for PhonCaseHost<'_> {
 
 impl PhonHost for PhonCaseHost<'_> {
     fn expand(&self, template: &str) -> Result<String, SystemError> {
-        if self.token.resolved_form.is_some() || crate::reference::scan_phon_interpolations(template).iter().any(|r| r.part.is_some()) {
-            let material = crate::phon_parts::expand(self.token, template).map_err(crate::construction::CxgError::from)?;
+        if self.token.resolved_form.is_some()
+            || crate::reference::scan_phon_interpolations(template)
+                .iter()
+                .any(|r| r.part.is_some())
+        {
+            let material = crate::phon_parts::expand(self.token, template)
+                .map_err(crate::construction::CxgError::from)?;
             let text = material.text.clone();
             *self.material.borrow_mut() = Some(material);
             return Ok(text);
@@ -82,6 +87,23 @@ impl PhonHost for PhonCaseHost<'_> {
 }
 
 impl CompiledSystem {
+    /// Read a part of an already selected value returned by
+    /// `evaluate_sign_expression` or `evaluate_application`. This does not
+    /// rerun its selecting case/Paradigm or require a whole phon template.
+    pub fn realize_sign_part(
+        &self,
+        value: &SignValue,
+        name: &str,
+    ) -> Result<crate::phon_parts::PhonMaterial, SystemError> {
+        let evaluated = self.evaluated_value_token(value.clone())?;
+        evaluated
+            .as_token()
+            .phon_part(name)
+            .cloned()
+            .map_err(crate::construction::CxgError::from)
+            .map_err(Into::into)
+    }
+
     /// Realize a selected stored or applied Sign without selecting it again.
     /// Required residual parameters must be bound before phon is requested.
     pub fn realize_sign_value(&self, value: &SignValue) -> Result<PhonRealization, SystemError> {
@@ -157,7 +179,8 @@ impl CompiledSystem {
         }
         let material = material.into_inner();
         if let Some(material) = &material {
-            crate::phon_parts::validate_positions(token, material).map_err(crate::construction::CxgError::from)?;
+            crate::phon_parts::validate_positions(token, material)
+                .map_err(crate::construction::CxgError::from)?;
         }
         Ok(PhonRealization {
             input: RealizedPhonInput(input),

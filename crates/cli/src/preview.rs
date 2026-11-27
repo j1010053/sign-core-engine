@@ -478,11 +478,42 @@ fn render_trace(label: &str, result: &PreviewResult, out: &mut String) {
     }
     if let Some(material) = result.token.phon_material() {
         for emission in &material.emissions {
-            if emission.part.is_none() { continue; }
-            writeln!(out, "  形式部分 {}: [{}..{})；來源 {}；節點 {}；來源行 {}；路徑 {}",
-                emission.reference, emission.start, emission.end, emission.source_sign,
-                emission.definition_id.as_ref().map(ToString::to_string).unwrap_or_else(|| "未綁定".into()),
-                emission.definition.line, emission.owner_path.join(".")).ok();
+            if emission.part.is_none() {
+                continue;
+            }
+            writeln!(
+                out,
+                "  形式部分 {}: [{}..{})；來源 {}；節點 {}；來源行 {}；路徑 {}",
+                emission.reference,
+                emission.start,
+                emission.end,
+                emission.source_sign,
+                emission
+                    .definition_id
+                    .as_ref()
+                    .map(ToString::to_string)
+                    .unwrap_or_else(|| "未綁定".into()),
+                emission.definition.line,
+                if emission.occurrence_path.is_empty() {
+                    "$self".into()
+                } else {
+                    emission.occurrence_path.join(".")
+                }
+            )
+            .ok();
+            for origin in &emission.shadowed_definitions {
+                writeln!(
+                    out,
+                    "    覆寫來源: 節點 {}；來源行 {}",
+                    origin
+                        .id
+                        .as_ref()
+                        .map(ToString::to_string)
+                        .unwrap_or_else(|| "未綁定".into()),
+                    origin.source.line
+                )
+                .ok();
+            }
         }
     }
     for (index, step) in result.phon_steps.iter().enumerate() {

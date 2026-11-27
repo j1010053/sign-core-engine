@@ -1558,12 +1558,19 @@ fn parse_body(lang: &mut Language, body: &[Line]) -> Result<Vec<Block>, ParseErr
             continue;
         }
         if in_constraints {
-            blocks.last_mut().unwrap().items.push(SignItem::Constraint(parse_constraint(text, no)?));
+            blocks
+                .last_mut()
+                .unwrap()
+                .items
+                .push(SignItem::Constraint(parse_constraint(text, no)?));
             continue;
         }
         if text == "parts:" {
             if cur_dim != Some(DimKw::Phon) {
-                return Err(err(no, "PHON_PART_WRONG_CONTEXT: parts belongs inside phon"));
+                return Err(err(
+                    no,
+                    "PHON_PART_WRONG_CONTEXT: parts belongs inside phon",
+                ));
             }
             let mut names = std::collections::BTreeSet::new();
             let entry_indent = body.get(index).map(|line| line.indent);
@@ -1577,20 +1584,36 @@ fn parse_body(lang: &mut Language, body: &[Line]) -> Result<Vec<Block>, ParseErr
                     None => (entry.text.trim(), None),
                 };
                 if !crate::phon_parts::part_name_valid(name) {
-                    return Err(err(entry.no, "PHON_PART_INVALID_SELECTOR: expected a part name"));
+                    return Err(err(
+                        entry.no,
+                        "PHON_PART_INVALID_SELECTOR: expected a part name",
+                    ));
                 }
                 if !names.insert(name.to_owned()) {
                     return Err(err(entry.no, format!("PHON_PART_DUPLICATE: {name}")));
                 }
-                if template.is_some_and(|value| !(value.starts_with('/') && value.ends_with('/') && value.len() >= 2)) {
-                    return Err(err(entry.no, "a phon part definition requires a /…/ template"));
+                if template.is_some_and(|value| {
+                    !(value.starts_with('/') && value.ends_with('/') && value.len() >= 2)
+                }) {
+                    return Err(err(
+                        entry.no,
+                        "a phon part definition requires a /…/ template",
+                    ));
                 }
-                blocks.last_mut().unwrap().items.push(SignItem::PhonPart(crate::PhonPart {
-                    id: None,
-                    name: name.to_owned(),
-                    template: template.map(str::to_owned),
-                    source: SourceLocation::line(entry.no),
-                }));
+                blocks
+                    .last_mut()
+                    .unwrap()
+                    .items
+                    .push(SignItem::PhonPart(crate::PhonPart {
+                        id: Some(crate::NodeId::new(
+                            crate::IdentityNamespace::Ephemeral,
+                            entry.no as u64,
+                        )),
+                        name: name.to_owned(),
+                        template: template.map(str::to_owned),
+                        source: SourceLocation::line(entry.no),
+                        shadowed: Vec::new(),
+                    }));
                 index += 1;
             }
             if names.is_empty() {

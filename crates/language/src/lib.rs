@@ -977,7 +977,11 @@ impl SignItem {
             SignItem::RoleDecl(value) => value.source = blank,
             SignItem::RoleBinding(value) => value.source = blank,
             SignItem::RoleExpression(value) => value.source = blank,
-            SignItem::PhonPart(value) => { value.source = blank; value.id = None; },
+            SignItem::PhonPart(value) => {
+                value.source = blank;
+                value.id = None;
+                value.shadowed.clear();
+            }
             SignItem::Sense(value) => value.source = blank,
             SignItem::SenseEdge(value) => value.source = blank,
             SignItem::Rule(rule) | SignItem::FeatureRule(rule) => {
@@ -1091,10 +1095,18 @@ pub enum SignItem {
 /// defines an explicitly empty material. Neither is a scalar feature.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PhonPart {
-    /// Bound by LanguageDocument; raw AST-only callers have no persistent ID.
+    /// Ephemeral in parsed source, persistent when bound by LanguageDocument.
     pub id: Option<NodeId>,
     pub name: String,
     pub template: Option<String>,
+    pub source: SourceLocation,
+    /// Computed by effective-content merging; not printed into `.lang`.
+    pub shadowed: Vec<PhonPartDefinition>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PhonPartDefinition {
+    pub id: Option<NodeId>,
     pub source: SourceLocation,
 }
 
@@ -1382,7 +1394,44 @@ impl Language {
     /// Kept crate-private so raw `.lang` source cannot spoof package ownership;
     /// the std/package loader validates its config before calling this method.
     pub(crate) fn bind_rule_namespace(&mut self, namespace: RuleNamespace) {
+        fn bind_part_expression(expression: &mut Expression, namespace: &RuleNamespace) {
+            match expression {
+                Expression::Case(case) => {
+                    for branch in &mut case.branches {
+                        bind_part_expression(&mut branch.result, namespace);
+                    }
+                }
+                Expression::SignFragment(items) | Expression::DimFragment { items, .. } => {
+                    bind_parts(items, namespace)
+                }
+                _ => {}
+            }
+        }
+        fn bind_parts(items: &mut [SignItem], namespace: &RuleNamespace) {
+            for item in items {
+                match item {
+                    SignItem::PhonPart(part) => {
+                        if let Some(id) = &mut part.id {
+                            id.namespace = match namespace {
+                                RuleNamespace::Local => IdentityNamespace::Ephemeral,
+                                RuleNamespace::Document(name) => {
+                                    IdentityNamespace::Document(name.clone())
+                                }
+                                RuleNamespace::Package(name) => {
+                                    IdentityNamespace::Library(name.clone())
+                                }
+                            };
+                        }
+                    }
+                    SignItem::SignExpression(value) => {
+                        bind_part_expression(&mut value.expression, namespace)
+                    }
+                    _ => {}
+                }
+            }
+        }
         fn bind_items(items: &mut [SignItem], namespace: &RuleNamespace) {
+            bind_parts(items, namespace);
             for item in items {
                 if let SignItem::Rule(rule) | SignItem::FeatureRule(rule) = item {
                     rule.id.0.namespace = match namespace {

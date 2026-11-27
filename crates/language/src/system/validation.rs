@@ -3,8 +3,8 @@
 //! Schema and expression checks live in focused child modules.
 
 mod expressions;
-mod schemas;
 mod parts;
+mod schemas;
 pub(super) use expressions::validate_fp_expressions;
 pub(super) use schemas::validate_typed_schemas;
 
@@ -526,7 +526,8 @@ fn template_references(template: &str) -> Result<Vec<String>, String> {
             return Err(format!("empty slot reference at byte {at}"));
         }
         if name.contains('[') {
-            let part = crate::phon_parts::PhonPartRef::parse(name).map_err(|error| error.to_string())?;
+            let part =
+                crate::phon_parts::PhonPartRef::parse(name).map_err(|error| error.to_string())?;
             if let reference::Subject::Slot(slot) = part.subject {
                 references.push(slot);
             }
@@ -579,7 +580,11 @@ pub(super) fn validate_constructions_and_local_phon(
             for item in &effective.items {
                 if let SignItem::PhonPart(part) = item {
                     if let Some(template) = &part.template {
-                        used_slots.extend(reference::scan_phon_interpolations(template).iter().filter_map(|r| r.slot().map(str::to_owned)));
+                        used_slots.extend(
+                            reference::scan_phon_interpolations(template)
+                                .iter()
+                                .filter_map(|r| r.slot().map(str::to_owned)),
+                        );
                     }
                 }
             }
@@ -732,7 +737,7 @@ pub(super) fn validate_constructions_and_local_phon(
                 .get("phon")
                 .map(str::to_owned);
             match phon {
-                None if crate::phon_parts::has_parts(&effective) => {},
+                None if crate::phon_parts::has_parts(&effective) => {}
                 None => report.push(Diagnostic::new(
                     Severity::Error,
                     "CONSTRUCTION_PHON_MISSING",
@@ -817,10 +822,19 @@ pub(super) fn validate_constructions_and_local_phon(
                     let slot = reference::parse(&reference::CONSTRAINT_OPERAND, operand)
                         .ok()
                         .and_then(|reference| reference.slot().map(str::to_owned))
-                        .or_else(|| crate::phon_parts::PhonPartRef::parse(operand).ok().and_then(|part| match part.subject {
-                            reference::Subject::Slot(name) => Some(name), _ => None,
-                        }));
-                    if crate::phon_parts::PhonPartRef::parse(operand).is_ok_and(|part| part.subject == reference::Subject::SelfSign) { continue; }
+                        .or_else(|| {
+                            crate::phon_parts::PhonPartRef::parse(operand)
+                                .ok()
+                                .and_then(|part| match part.subject {
+                                    reference::Subject::Slot(name) => Some(name),
+                                    _ => None,
+                                })
+                        });
+                    if crate::phon_parts::PhonPartRef::parse(operand)
+                        .is_ok_and(|part| part.subject == reference::Subject::SelfSign)
+                    {
+                        continue;
+                    }
                     if slot
                         .as_deref()
                         .is_some_and(|slot| slot_names.contains(&slot))

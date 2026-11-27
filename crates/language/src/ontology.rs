@@ -1185,8 +1185,26 @@ impl OntologyRegistry {
             _ => None,
         });
         let mut parts: BTreeMap<String, (usize, crate::PhonPart)> = BTreeMap::new();
-        for (index, part) in inherited_parts.into_iter().chain(local_parts).enumerate() {
+        for (index, mut part) in inherited_parts.into_iter().chain(local_parts).enumerate() {
             if part.template.is_some() || !parts.contains_key(&part.name) {
+                if let Some((_, previous)) = parts.get(&part.name) {
+                    let mut origins = previous.shadowed.clone();
+                    if previous.template.is_some()
+                        && (previous.id != part.id || previous.source != part.source)
+                    {
+                        origins.push(crate::PhonPartDefinition {
+                            id: previous.id.clone(),
+                            source: previous.source,
+                        });
+                    }
+                    origins.extend(part.shadowed);
+                    part.shadowed = Vec::new();
+                    for origin in origins {
+                        if !part.shadowed.contains(&origin) {
+                            part.shadowed.push(origin);
+                        }
+                    }
+                }
                 parts.insert(part.name.clone(), (index, part));
             }
         }

@@ -874,10 +874,17 @@ pub(crate) fn update(
     let (mut language, mut manifest) = source.into_edit_parts();
     let old_group = item_at_address(&language, &node.address).map(item_group);
     let explicit_ref_field = if let NodeUpdate::PhonPartName(name) = &change {
-        conlang_language::identity::rename_phon_part(&mut language, &manifest.nodes, &node.id, name)
-            .map_err(EditError::FieldMismatch)?;
+        conlang_language::identity::rename_phon_part(
+            &mut language,
+            &manifest.nodes,
+            &node.id,
+            name,
+        )
+        .map_err(EditError::FieldMismatch)?;
         None
-    } else { update_payload(&mut language, &node, change)? };
+    } else {
+        update_payload(&mut language, &node, change)?
+    };
     if let Some(field) = explicit_ref_field {
         manifest.refs.retain(|binding| {
             if binding.owner != node.id {
@@ -1156,7 +1163,9 @@ pub(crate) fn update_payload(
             Ok(None)
         }
         (NodeKind::PhonPart, NodeUpdate::PhonPartTemplate(value)) => {
-            let SignItem::PhonPart(part) = item_at_address_mut(language, &node.address)? else { return Err(field_mismatch(node, "phon part")); };
+            let SignItem::PhonPart(part) = item_at_address_mut(language, &node.address)? else {
+                return Err(field_mismatch(node, "phon part"));
+            };
             part.template = value;
             Ok(None)
         }

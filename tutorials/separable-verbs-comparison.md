@@ -172,7 +172,10 @@ cargo run -p conlang-cli -- preview tutorials/mandarin-separable-verbs/phrases.l
 德語採原拼字作為診斷音段，句首大小寫與標點未處理；漢字暫作代理音段，並被列入
 診斷用 `Class vowel` 以通過音韻邊界。這不表示漢字是元音，也不是語音學分析。
 
-## 還做不到什麼；最少要加什麼
+## 本例的範圍與後續機制
+
+本頁的舊語法 fixture 保留作回歸基準。2026-11-27 新增的
+[`phon: parts:` 三語範例](phon-parts/README.md)已能從外層取得明確公開的音形部分。
 
 | 需求 | 本次結論與最小方案 |
 |---|---|
@@ -181,11 +184,11 @@ cargo run -p conlang-cli -- preview tutorials/mandarin-separable-verbs/phrases.l
 | 德語任意前域／中域／後域、嵌套動詞群 | 目前只有主詞前置 V2、是非問句 V1 與 dass 句末的診斷構式。可先用更多既有 typed slots／構式組合，未證明必須新增通用移位引擎。 |
 | 所有離合詞自動允許相同擴展 | 不應如此實作。先逐詞記錄可用的擴展 family 與參與者位置；部分離合詞、動補式與主謂式仍未覆蓋。 |
 | 統一時量有無的單一入口 | 本例用獨立構式與必要槽保持配價明確；可先由既有 Sign case／入口選擇構式，條件配價的統一寫法未在此驗證。 |
-| 把原子 `/aufstehen/` 或 `/洗澡/` 的內部交給任意外層拆分 | 整體 slot 插值不公開內部組件。先在可控制的同一構式用 head／particle 或 V／N 槽建模；只有堅持跨 filler 邊界存取時，才考慮具型別、受範圍限制的形式組件投影。不能以空白／字數猜結構。 |
+| 把原子 `/aufstehen/` 或 `/洗澡/` 的內部交給外層組合 | 整體 slot 插值仍不拆字串。新範例由來源宣告 `phon: parts:`，以 `{$slot.verb[left]}`／`{$slot.word[head]}` 引用具名部分。不能以空白／字數猜結構。 |
 | 任意巢狀 source application 的不同 context | 前例已發現 context 傳入未宣告 feature 的子構式會失敗。本例固定詞形使用 typed stored Sign，避開該路徑；若要普遍解決，最小方向是明確的 application context 範圍，並保留頂層未知 feature 錯誤。 |
 | 所有變體一次輸出 | 呼叫端列舉合法 enum 值，逐一完整推導；無須新增分離動詞專用語法。 |
 
-這些擴充方向沒有被加入引擎。本例的重疊是詞項內模板，沒有冒稱已實作任意音節／
+除上述具名部分機制外，其餘延伸不因本次實作自動完成。本例的重疊是詞項內模板，沒有冒稱已實作任意音節／
 詞素複製；stored 不規則詞形也沒有冒稱是生產性音變規則。
 
 ## 驗證證據

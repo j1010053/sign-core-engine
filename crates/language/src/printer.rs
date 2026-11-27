@@ -402,7 +402,10 @@ fn push_body(out: &mut String, blocks: &[Block]) {
                 && items
                     .iter()
                     .any(|item| matches!(item, SignItem::Realization(_)));
-            let has_parts = dim == "phon" && items.iter().any(|item| matches!(item, SignItem::PhonPart(_)));
+            let has_parts = dim == "phon"
+                && items
+                    .iter()
+                    .any(|item| matches!(item, SignItem::PhonPart(_)));
             let has_context_expression = items.iter().any(|item| {
                 matches!(
                     item,

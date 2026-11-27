@@ -525,26 +525,54 @@ impl DerivedToken {
             return Err(CxgError::Unsaturated(missing));
         }
         if let Some(form) = &self.resolved_form {
-            return form.whole.as_ref().map(|material| material.text.clone()).ok_or_else(||
-                crate::phon_parts::PhonPartError::new("PHON_WHOLE_UNDEFINED", &self.construction).into());
+            return form
+                .whole
+                .as_ref()
+                .map(|material| material.text.clone())
+                .ok_or_else(|| {
+                    crate::phon_parts::PhonPartError::new(
+                        "PHON_WHOLE_UNDEFINED",
+                        &self.construction,
+                    )
+                    .into()
+                });
         }
         if crate::phon_parts::needs_material(&self.rule_sign) {
-            return Err(crate::phon_parts::PhonPartError::new("PHON_PART_CONTEXT_CYCLE", "material requested before occurrence evaluation").into());
+            return Err(crate::phon_parts::PhonPartError::new(
+                "PHON_PART_CONTEXT_CYCLE",
+                "material requested before occurrence evaluation",
+            )
+            .into());
         }
         Ok(substitute(&self.template, &self.filled))
     }
 
     /// Read a published part from an evaluated occurrence, without rerunning it.
-    pub fn phon_part(&self, name: &str) -> Result<&crate::phon_parts::PhonMaterial, crate::phon_parts::PhonPartError> {
+    pub fn phon_part(
+        &self,
+        name: &str,
+    ) -> Result<&crate::phon_parts::PhonMaterial, crate::phon_parts::PhonPartError> {
         if !self.is_saturated() {
-            return Err(crate::phon_parts::PhonPartError::new("PHON_PART_UNSATURATED", self.missing_required().join(", ")));
+            return Err(crate::phon_parts::PhonPartError::new(
+                "PHON_PART_UNSATURATED",
+                self.missing_required().join(", "),
+            ));
         }
-        let form = self.resolved_form.as_ref().ok_or_else(|| crate::phon_parts::PhonPartError::new("PHON_PART_UNBOUND", "occurrence has no resolved material interface"))?;
-        form.parts.get(name).ok_or_else(|| crate::phon_parts::PhonPartError::new("PHON_PART_INTERFACE_MISMATCH", name))
+        let form = self.resolved_form.as_ref().ok_or_else(|| {
+            crate::phon_parts::PhonPartError::new(
+                "PHON_PART_UNBOUND",
+                "occurrence has no resolved material interface",
+            )
+        })?;
+        form.parts.get(name).ok_or_else(|| {
+            crate::phon_parts::PhonPartError::new("PHON_PART_INTERFACE_MISMATCH", name)
+        })
     }
 
     pub fn phon_material(&self) -> Option<&crate::phon_parts::PhonMaterial> {
-        self.realized_material.as_ref().or_else(|| self.resolved_form.as_ref()?.whole.as_ref())
+        self.realized_material
+            .as_ref()
+            .or_else(|| self.resolved_form.as_ref()?.whole.as_ref())
     }
 
     pub(crate) fn expand_phon_template(&self, template: &str) -> Result<String, CxgError> {
@@ -553,7 +581,11 @@ impl DerivedToken {
         if !missing.is_empty() {
             return Err(CxgError::Unsaturated(missing));
         }
-        if self.resolved_form.is_some() || reference::scan_phon_interpolations(template).iter().any(|r| r.part.is_some()) {
+        if self.resolved_form.is_some()
+            || reference::scan_phon_interpolations(template)
+                .iter()
+                .any(|r| r.part.is_some())
+        {
             return Ok(crate::phon_parts::expand(self, template)?.text);
         }
         let inner = template
@@ -757,7 +789,9 @@ fn substitute_symbolic(template: &str, filled: &[(String, String)]) -> String {
 fn template_refs(template: &str) -> Vec<String> {
     reference::scan_phon_interpolations(template)
         .iter()
-        .filter(|found| !(found.part.is_some() && matches!(found.subject, Ok(reference::Subject::SelfSign))))
+        .filter(|found| {
+            !(found.part.is_some() && matches!(found.subject, Ok(reference::Subject::SelfSign)))
+        })
         .map(|found| {
             found
                 .slot()
@@ -909,7 +943,9 @@ fn sign_material(sign: &SignDef, reg: &OntologyRegistry) -> Result<FillerMateria
     let base_sign = reg.effective_sign(sign);
     let (sign, probe_rules, cases) = if crate::phon_parts::has_parts(&base_sign) {
         (base_sign.clone(), Vec::new(), Vec::new())
-    } else { evaluate_occurrence_sign(&base_sign, reg)? };
+    } else {
+        evaluate_occurrence_sign(&base_sign, reg)?
+    };
     let phon_projection = sign.project(Dim::Phon, reg).defs;
     let phon = phon_projection
         .iter()
@@ -1071,7 +1107,9 @@ fn committed_bound_filler(material: &FillerMaterial) -> Result<BoundFiller, CxgE
     // enclosing Sign later receives another argument.
     let pending_parts = crate::phon_parts::has_parts(&sign);
     sign.items.retain(|item| {
-        if pending_parts { return true; }
+        if pending_parts {
+            return true;
+        }
         !matches!(
             item,
             SignItem::Rule(_)
@@ -1235,7 +1273,8 @@ fn validate_binary_constraints(
             ConstraintPredicate::Before | ConstraintPredicate::Adjacent => {
                 if crate::phon_parts::needs_material(sign)
                     || crate::phon_parts::PhonPartRef::parse(&constraint.left).is_ok()
-                    || crate::phon_parts::PhonPartRef::parse(&constraint.right).is_ok() {
+                    || crate::phon_parts::PhonPartRef::parse(&constraint.right).is_ok()
+                {
                     // Named pieces have no faithful position until expansion.
                     continue;
                 }
@@ -1714,8 +1753,17 @@ fn apply_occurrence_constraints(
     for (feature, value) in constraints {
         validate_occurrence_feature(slot, feature, value, material)?;
     }
-    if material.occurrence_token.as_ref().is_some_and(|token| token.resolved_form.is_some())
-        && constraints.iter().all(|(name, value)| material.syn.iter().any(|(path, actual)| path == &format!("syn.{name}") && actual == value)) {
+    if material
+        .occurrence_token
+        .as_ref()
+        .is_some_and(|token| token.resolved_form.is_some())
+        && constraints.iter().all(|(name, value)| {
+            material
+                .syn
+                .iter()
+                .any(|(path, actual)| path == &format!("syn.{name}") && actual == value)
+        })
+    {
         return Ok(());
     }
     if let Some(base) = material.base_sign.clone() {
@@ -1766,7 +1814,9 @@ fn apply_occurrence_constraints(
         }
         let (evaluated, records, cases) = if crate::phon_parts::has_parts(&constrained) {
             (constrained, Vec::new(), Vec::new())
-        } else { evaluate_occurrence_sign(&constrained, reg)? };
+        } else {
+            evaluate_occurrence_sign(&constrained, reg)?
+        };
         for (feature, value) in constraints {
             let path = format!("syn.{feature}");
             let projection = evaluated.project(Dim::Syn, reg);
@@ -1887,7 +1937,10 @@ fn apply_occurrence_constraints(
     }
     let (next, records, cases) = if crate::phon_parts::needs_material(&token.rule_sign) {
         (token, Vec::new(), Vec::new())
-    } else { evaluate_token_pipeline(token, reg).map_err(TokenExpressionError::into_construction_error)? };
+    } else {
+        evaluate_token_pipeline(token, reg)
+            .map_err(TokenExpressionError::into_construction_error)?
+    };
     token = next;
     for (feature, value) in constraints {
         let path = format!("syn.{feature}");
@@ -2004,8 +2057,15 @@ fn realize_stored_filler(
     reg: &OntologyRegistry,
     declarations: &[String],
 ) -> Result<(), CxgError> {
-    if material.occurrence_sign.as_ref().is_some_and(crate::phon_parts::has_parts)
-        || material.occurrence_token.as_ref().is_some_and(|token| crate::phon_parts::needs_material(&token.rule_sign)) {
+    if material
+        .occurrence_sign
+        .as_ref()
+        .is_some_and(crate::phon_parts::has_parts)
+        || material
+            .occurrence_token
+            .as_ref()
+            .is_some_and(|token| crate::phon_parts::needs_material(&token.rule_sign))
+    {
         return Ok(());
     }
     let (source, sign, default) = if let Some(token) = material.occurrence_token.as_ref() {
@@ -2235,8 +2295,12 @@ pub(crate) fn resume_with<'a>(
 
 /// Internal occurrence rebuilding also admits a zero-parameter lexical Sign.
 pub(crate) fn resume_sign<'a>(
-    lang: &Language, reg: &OntologyRegistry, sign: &str,
-    committed: &[(String, BoundFiller)], additional: &[SlotFiller<'a>], mapping: &SlotMap,
+    lang: &Language,
+    reg: &OntologyRegistry,
+    sign: &str,
+    committed: &[(String, BoundFiller)],
+    additional: &[SlotFiller<'a>],
+    mapping: &SlotMap,
 ) -> Result<DerivedToken, CxgError> {
     apply_with_committed(lang, reg, sign, committed, additional, mapping)
 }

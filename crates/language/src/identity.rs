@@ -386,14 +386,22 @@ impl LanguageDocument {
         }
         let mut language = Language::parse(&canonical_source)
             .map_err(|error| IdentityError::Parse(error.to_string()))?;
-        if has_value_applications(&language) && !matches!(identities.reference_semantics, Some(5 | 6)) {
+        if has_value_applications(&language)
+            && !matches!(identities.reference_semantics, Some(5 | 6))
+        {
             return Err(IdentityError::InvalidManifest(
                 "Sign-value calls require reference_semantics 5".to_owned(),
             ));
         }
-        if identities.nodes.iter().any(|node| node.kind == NodeKind::PhonPart)
-            && identities.reference_semantics != Some(6) {
-            return Err(IdentityError::InvalidManifest("phon parts require reference_semantics 6".to_owned()));
+        if identities
+            .nodes
+            .iter()
+            .any(|node| node.kind == NodeKind::PhonPart)
+            && identities.reference_semantics != Some(6)
+        {
+            return Err(IdentityError::InvalidManifest(
+                "phon parts require reference_semantics 6".to_owned(),
+            ));
         }
         validate_shape(&language, &identities)?;
         bind_runtime_ids(&mut language, &identities.nodes)?;
@@ -1570,7 +1578,9 @@ fn bind_runtime_ids(language: &mut Language, nodes: &[NodeEntryV1]) -> Result<()
             )?,
             _ if entry.kind == NodeKind::PhonPart => {
                 let Some(SignItem::PhonPart(part)) = item_at_mut(language, &entry.address) else {
-                    return Err(IdentityError::ShapeMismatch("part identity points to a non-part item".into()));
+                    return Err(IdentityError::ShapeMismatch(
+                        "part identity points to a non-part item".into(),
+                    ));
                 };
                 part.id = Some(entry.id.clone());
             }

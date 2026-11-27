@@ -5,7 +5,7 @@ use crate::SignCallee;
 impl CompiledSystem {
     /// Materialize the selected value for occurrence/phon consumers without
     /// changing its identity or selecting its source expression again.
-    pub fn evaluated_value_token(
+    pub(super) fn evaluated_value_token(
         &self,
         value: SignValue,
     ) -> Result<EvaluatedToken, SystemError> {
@@ -18,9 +18,13 @@ impl CompiledSystem {
                 &evaluation.sign,
             )?,
         };
-        let token = if token.resolved_form.is_none() && crate::phon_parts::needs_material(&token.rule_sign) {
+        let token = if token.resolved_form.is_none()
+            && crate::phon_parts::needs_material(&token.rule_sign)
+        {
             self.finalize_part_occurrences(token, &[], &mut Vec::new(), &mut Vec::new(), true)?
-        } else { token };
+        } else {
+            token
+        };
         Ok(EvaluatedToken::already_evaluated(token))
     }
 

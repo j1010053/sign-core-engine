@@ -46,6 +46,9 @@
 <a id="new-syntax"></a>
 ## 新語法查詢
 
+具名音形部分見[三語可執行範例](phon-parts/README.md)：`phon: parts:`、
+`{$slot.verb[head]}`、德語句框、漢語 AAB 與外部 API。
+
 | 主題 | 分篇入口 | 深入參考 |
 |---|---|---|
 | 套件 export 與限定引用 | [可操作的 English 範例](package-exports/README.md) | [I31 契約](../docs/implementation/package-exports-and-qualified-names.md) |

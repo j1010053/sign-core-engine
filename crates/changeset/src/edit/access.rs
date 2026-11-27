@@ -104,6 +104,7 @@ pub(crate) fn is_item_kind(kind: NodeKind) -> bool {
             | NodeKind::SlotFeatureBinding
             | NodeKind::RoleDeclaration
             | NodeKind::RoleBinding
+            | NodeKind::PhonPart
             | NodeKind::Sense
             | NodeKind::SenseEdge
             | NodeKind::Case
