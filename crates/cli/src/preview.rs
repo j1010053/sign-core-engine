@@ -231,9 +231,9 @@ fn run_inner(args: &[String], out: &mut String) -> Result<(), CliError> {
             out.push_str("  表層相同，但內部特徵或語義已改變。\n");
         }
     }
-    diagnostics("目前來源", &current, out);
+    diagnostics("目前來源", &current, trace, out);
     if let Some(previous) = &previous {
-        diagnostics("比較來源", previous, out);
+        diagnostics("比較來源", previous, trace, out);
     }
     if trace {
         render_trace("目前來源", &current, out);
@@ -364,12 +364,17 @@ fn inspect_value(
     Ok(())
 }
 
-fn diagnostics(label: &str, result: &PreviewResult, out: &mut String) {
+fn diagnostics(label: &str, result: &PreviewResult, trace: bool, out: &mut String) {
+    let mut summaries = std::collections::BTreeMap::new();
     for diagnostic in result
         .compilation_diagnostics
         .iter()
         .chain(&result.derivation.diagnostics)
     {
+        if !trace && diagnostic.severity != Severity::Error {
+            *summaries.entry(diagnostic.code).or_insert(0usize) += 1;
+            continue;
+        }
         writeln!(
             out,
             "{label} [{:?} {}] {}",
@@ -390,6 +395,17 @@ fn diagnostics(label: &str, result: &PreviewResult, out: &mut String) {
                 diagnostic.level, step.rule, diagnostic.message
             )
             .ok();
+        }
+    }
+    if !summaries.is_empty() {
+        writeln!(
+            out,
+            "\n{label}有 {} 則非錯誤診斷（加 --trace 查看內容）:",
+            summaries.values().sum::<usize>()
+        )
+        .ok();
+        for (code, count) in summaries {
+            writeln!(out, "  {code}: {count}").ok();
         }
     }
 }

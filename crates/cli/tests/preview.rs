@@ -584,3 +584,18 @@ fn selection_and_partial_inspection_follow_user_source() {
     .status
     .success());
 }
+
+#[test]
+fn non_error_diagnostics_are_summarized_unless_traced() {
+    let files = Files::new();
+    let source = include_str!("../../../tutorials/my-language/01-lexicon-and-categories.lang");
+    let path = files.put("lexicon.lang", source);
+    let quiet = success(run(&["preview", &path, "--sign", "dog"]));
+    assert!(!quiet.contains("[Warning BLOCK_EMPTY_WITHOUT_PASS]"), "{quiet}");
+    assert!(quiet.contains("目前來源有 "), "{quiet}");
+    assert!(quiet.contains("則非錯誤診斷（加 --trace 查看內容）:"), "{quiet}");
+    assert!(quiet.contains("  BLOCK_EMPTY_WITHOUT_PASS: "), "{quiet}");
+    let traced = success(run(&["preview", &path, "--sign", "dog", "--trace"]));
+    assert!(traced.contains("[Warning BLOCK_EMPTY_WITHOUT_PASS]"), "{traced}");
+    assert!(!traced.contains("則非錯誤診斷"), "{traced}");
+}

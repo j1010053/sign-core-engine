@@ -37,8 +37,8 @@ cargo test --workspace --locked
 以下為 `sign-core-engine` 在 2026-10-01 的實測，未併入相鄰工作樹的修正：
 
 - **觀察路徑（2026-10-28 修正）**：同一維度前綴只輸出一次，例如 syn.number、slot.item.syn.number。
-- **診斷輸出**：不加 `--trace` 仍逐條列出 compilation／derivation diagnostics；
-  非錯誤訊息的彙總修正尚未整合。
+- **診斷輸出（2026-12-01 修正）**：不加 `--trace` 時，非錯誤 compilation／derivation diagnostics
+  依代碼彙總為「有 N 則非錯誤診斷」；錯誤仍逐條列出，加 `--trace` 時全部逐條列出。
 - **Sign body 的 stored 結果**：零槽分支直接回傳 `cat()` 之類 Stored 值時，完整推導仍可能報
   `a saturated construction must evaluate to an applied Sign`。教學改用已套用的構式分支。
 - **無槽的 fragment 分支**：無槽 Sign 的維度 `when` fragment 經完整推導仍可能報
