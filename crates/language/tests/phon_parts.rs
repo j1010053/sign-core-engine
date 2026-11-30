@@ -339,6 +339,27 @@ sign caller:
 }
 
 #[test]
+fn same_sign_nested_in_an_argument_is_not_an_application_cycle() {
+    let source = format!("{PRELUDE}\ntrait Parts:\n    phon:\n        parts:\n            head\n            tail\nsign word:\n    belongs Parts\n    Parts\n    phon:\n        parts:\n            head = /pi/\n            tail = /pìs/\n        /{{$self[head]}}{{$self[tail]}}/\nsign Dim:\n    belongs Parts\n    Parts\n    syn:\n        slots:\n            noun [Parts]\n    phon:\n        parts:\n            head = /{{$slot.noun[head]}}/\n            tail = /{{$slot.noun[head]}}{{$slot.noun[tail]}}/\n        /{{$self[head]}}{{$self[tail]}}/\n");
+    let system = compile(&source);
+    let word = system
+        .evaluate_sign_expression("word", &DerivationContext::new())
+        .unwrap()
+        .value;
+    let realize = |call: &str| {
+        let applied = system
+            .evaluate_application(
+                &word,
+                &conlang_language::parser::parse_sign_application_source(call).unwrap(),
+            )
+            .unwrap();
+        system.realize_sign_value(&applied.value).unwrap().input
+    };
+    assert_eq!(realize("Dim(noun: word())").as_str(), "pipipìs");
+    assert_eq!(realize("Dim(noun: Dim(noun: word()))").as_str(), "pipipipìs");
+}
+
+#[test]
 fn realization_positions_and_trace_follow_the_selected_template() {
     let source = outer("{$slot.word[head]}c{$slot.word[tail]}", "        constraints:\n            adjacent($slot.word[head], $slot.word[tail])\n")
         + "        realization:\n            case:\n                base: /{$slot.word[tail]}+{$slot.word[head]}/\n";

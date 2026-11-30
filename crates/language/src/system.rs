@@ -1079,7 +1079,7 @@ impl CompiledSystem {
                 )));
             }
             let value =
-                match self.argument_value(current, &argument.value, &next_stack, rules, cases)? {
+                match self.argument_value(current, &argument.value, stack, rules, cases)? {
                     Some(value) => Some(self.bound_filler_from_value(&value)?),
                     None => {
                         let SignArgumentValue::Slot(slot) = &argument.value else {
