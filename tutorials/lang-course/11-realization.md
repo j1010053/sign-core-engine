@@ -38,6 +38,11 @@ sign InflectedAnimal:
                 base:
 ```
 
+分支底下只寫規則；不要在分支裡另寫 `/…/` 模板（會得到 `REALIZATION_TEMPLATE_FORBIDDEN`）。
+槽的排列留在構式自己的 `phon:` 模板。若某條規則不論範疇都要套用，就直接寫在
+`phon:` 模板下一行，不必包成 case：它和分支規則一樣在這個 Sign 每次實現時套用，
+即使它是填入別的構式的值，且先於分支規則執行。
+
 `a => e` 是音段規則；`base:` 保留沒有命中 plural 時的 deep 模板。規則只在這個構式被實際推導、且 number 為 plural 時才有可比較的 surface。把 `a => e` 改成另一組已宣告音段，應改變派生結果；把 `cat` 直接改寫成 `/cet/` 則是另一回事。
 
 ## 比較兩個 context

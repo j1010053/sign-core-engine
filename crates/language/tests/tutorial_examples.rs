@@ -579,7 +579,7 @@ fn introductory_fragments_work_with_their_documented_prerequisites() {
             "dog dog",
         ),
         (
-            "template-realization",
+            "rule-realization",
             "TutorialNP",
             vec![SlotFiller::sign("stem", "nominal")],
             "dogs",

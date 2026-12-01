@@ -35,13 +35,13 @@ sign DefaultPast:
         $slot.stem == [GO]: GO_SUPPLETION()
         base:
     phon:
-        /{$slot.stem}ed/
+        /{$slot.stem}/
         realization:
             case:
                 $slot.stem == [SING]:
-                    /{$slot.stem}/
                     i => a
                 base:
+                    * => ed / _ #
 
 paradigm GO_SUPPLETION:
     case [syn.tense]:

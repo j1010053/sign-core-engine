@@ -18,7 +18,8 @@
 | `?`／缺值 | 宣告允許沒有值；未編碼不等於否定值 | [P75](specifications/feature缺席語意與optional標記_v1.0.md) |
 | Paradigm／bundle | 選擇既存成員 Sign 的水平關係／用來比對分支的有序特徵座標組 | [V3 規格](specifications/Paradigm與SignApplication_V3.md) |
 | UR／deep form／surface | UR（底層表示）與 deep form 指底層音形或模板；surface 是推導與音變後的表層，不作來源儲存 | [音形實現](specifications/sem_roles_self_phon_realization_v1.md) |
-| realization | 在深層 Sign 上依條件選擇音形實現；收縮方向與既有實作的差別需分開閱讀 | [realization 契約](implementation/realization收縮與規則分支_v0.1.md) |
+| realization | 在深層 Sign 上依範疇條件選擇音段規則；分支不放模板（I40） | [realization 契約](implementation/realization收縮與規則分支_v0.1.md) |
+| 循環／後循環規則 | 循環（cyclic）規則逐層作用於單一 Sign 的產物：Sign 局部規則與 realization 分支規則（I39）；後循環（post-cyclic）規則是 global trait 規則，末端對整個片語跑一次 | [realization 契約 §2.1](implementation/realization收縮與規則分支_v0.1.md) |
 | Compiled Grammar／IR | 可重算的編譯產物／管線階段之間的中介表示 | [2.0 架構](architecture/架構2.0總鳥瞰_v1.0.md) |
 | Primitive Edit／Atomic Rewrite／Recipe／Goal | 歷時處理的四個抽象層；各層職責與命名以右列總表為準 | [P11／P16、§3](architecture/架構修補彙整_01-04_v1.0.md) |
 | ChangeSet／`.chg`／replay | 變更表示及檔案／在指定來源、身分與套件鎖上重播變更 | [Step 14 契約](verification/Step14_ChangeSetInterpreter_封板_v1.md) |

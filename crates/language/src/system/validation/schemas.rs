@@ -948,8 +948,8 @@ pub(in crate::system) fn validate_typed_schemas(
                                                 "REALIZATION_RULE_WITHOUT_BASE",
                                                 format!(
                                                     "{owner:?} phon case branch carries rules but \
-                                                     has no base: neither the branch nor the sign \
-                                                     declares a `/…/` template for them to change"
+                                                     has no base: the sign declares no `phon:` \
+                                                     `/…/` template for them to change"
                                                 ),
                                             ));
                                         }
@@ -966,6 +966,19 @@ pub(in crate::system) fn validate_typed_schemas(
                                 continue;
                             }
                         };
+                        // G3 終局收縮:realization 只留受範疇條件控制的規則。語序由 Sign
+                        // 的深層模板承擔(P94),詞位內替換由 Paradigm 承擔(D5 補裁)。
+                        // 英文庫與教學語料遷移完成前先以 Warning 提示,模板分支照舊求值。
+                        report.push(Diagnostic::new(
+                            Severity::Warning,
+                            "REALIZATION_TEMPLATE_FORBIDDEN",
+                            format!(
+                                "{owner:?} realization branch returns the template {template:?}; \
+                                 realization branches may carry only rules. Keep word order in \
+                                 the Sign's own `phon:` template and select stored forms through \
+                                 a Paradigm"
+                            ),
+                        ));
                         let inner = template
                             .strip_prefix('/')
                             .and_then(|value| value.strip_suffix('/'));

@@ -9,7 +9,7 @@ use super::{
 use crate::case_eval::{BranchValue, CaseEvent, CaseHost, PhonHost};
 use crate::construction::DerivedToken;
 use crate::diagnostic::SourceLocation;
-use crate::{codegen, Dim, Expression, SignItem, TypedCase};
+use crate::{Expression, SignItem, TypedCase};
 use std::cell::RefCell;
 
 struct PhonCaseHost<'a> {
@@ -34,7 +34,8 @@ impl CaseHost for PhonCaseHost<'_> {
     }
     fn base(&self) -> Result<String, SystemError> {
         *self.material.borrow_mut() = self.token.phon_material().cloned();
-        Ok(self.default.to_owned())
+        self.system
+            .apply_local_phon_rules(&self.token.rule_sign, self.default.to_owned())
     }
     fn leaf(&mut self, expression: &Expression) -> Result<BranchValue<String>, SystemError> {
         crate::case_eval::phon_leaf(self, expression)
@@ -58,11 +59,13 @@ impl PhonHost for PhonCaseHost<'_> {
                 .map_err(crate::construction::CxgError::from)?;
             let text = material.text.clone();
             *self.material.borrow_mut() = Some(material);
-            return Ok(text);
+            return self
+                .system
+                .apply_local_phon_rules(&self.token.rule_sign, text);
         }
-        self.token
-            .expand_phon_template(template)
-            .map_err(Into::into)
+        let expanded = self.token.expand_phon_template(template)?;
+        self.system
+            .apply_local_phon_rules(&self.token.rule_sign, expanded)
     }
     fn rules(&self, input: &str, rules: &[&crate::Rule]) -> Result<String, SystemError> {
         self.system.apply_realization_rules(input, rules)
@@ -172,7 +175,8 @@ impl CompiledSystem {
         let (input, branch, source) = if let Some(result) = typed {
             result
         } else {
-            (default, None, SourceLocation::unknown())
+            let input = self.apply_local_phon_rules(&token.rule_sign, default)?;
+            (input, None, SourceLocation::unknown())
         };
         if !crate::phon_rules::is_pure_input(&input) {
             return Err(SystemError::ImpureRealizedPhon(input));
@@ -213,21 +217,26 @@ impl CompiledSystem {
         )
     }
 
-    pub(super) fn phon_program(
+    /// A Sign's own phon rules run on its template output, before its
+    /// realization branch rules. Like branch rules this pass is cyclic: a
+    /// filler's rules are settled before the consumer reads its form.
+    fn apply_local_phon_rules(
         &self,
-        token: &DerivedToken,
-    ) -> Result<tshiatun_dsl::Program, SystemError> {
-        conlang_observability::trace_entry!("language::system::phon", "phon_program");
-        let mut source = self.artifacts.grammar.phon_source.clone();
-        let mut number = self.artifacts.grammar.program.rules.len() as u32 + 1;
-        for item in &token.rule_sign.items {
-            if let SignItem::Rule(rule) = item {
-                if rule.dim == Dim::Phon {
-                    codegen::emit_rule(&mut source, &mut number, rule)
-                        .map_err(|error| SystemError::PhonCompile(error.to_string()))?;
-                }
-            }
+        sign: &crate::SignDef,
+        input: String,
+    ) -> Result<String, SystemError> {
+        let rules = crate::phon_rules::local_rules(sign);
+        if rules.is_empty() {
+            return Ok(input);
         }
-        tshiatun_dsl::compile(&source).map_err(|error| SystemError::PhonCompile(error.to_string()))
+        self.apply_realization_rules(&input, &rules)
+    }
+
+    /// The post-cyclic program: grammar-wide rules only. Sign-local rules
+    /// already ran in [`Self::realize_phon`], once per Sign layer.
+    pub(super) fn phon_program(&self) -> Result<tshiatun_dsl::Program, SystemError> {
+        conlang_observability::trace_entry!("language::system::phon", "phon_program");
+        tshiatun_dsl::compile(&self.artifacts.grammar.phon_source)
+            .map_err(|error| SystemError::PhonCompile(error.to_string()))
     }
 }

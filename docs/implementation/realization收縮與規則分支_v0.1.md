@@ -4,6 +4,11 @@
 > **擬編 P93–P96**，待擁有者確認編號後回填《架構修補彙整》。§5 保留原問題脈絡，
 > 現行裁定以 `Paradigm與SignApplication_V3.md` 為準。
 >
+> **2026-12-01 擁有者裁定**:(1) **I39** Sign 自帶的 `phon:` 規則改為循環套用,見 §2.1;
+> (2) **I40** realization 分支禁止 `/…/` 模板,見 §3 B4。教學語料已遷移(D7);
+> 英文庫遷移(D1–D3、D5)完成前,B4 暫以 Warning 落地。決策正文登記於
+> [實作決策 §9](05_M0實作參照_v1.0.md)。
+>
 > 上游依賴:Tshiatūn `3105363`(插入語法 `* => er / _ #`、方向敏感邊界、1→N 擴張)。
 
 ---
@@ -19,7 +24,9 @@
 | **realization** | **音段變換**,條件寫在範疇上 |
 
 **終局是 realization 只剩規則。** V3 已把補充形移成 Paradigm 選擇的 stored Sign；
-模板分支仍為其他尚未遷移的語序與詞位內 allomorph 案例保留。
+2026-12-01 起分支模板屬禁止形(§3 B4)。尚未遷移的語序與詞位內 allomorph 案例
+在遷移期仍可求值,但會收到 `REALIZATION_TEMPLATE_FORBIDDEN` Warning。
+Sign 不受任何範疇條件控制的局部規則,直接寫在自己的 `phon:` 底下(§2.1)。
 
 **2026-09-12 擁有者補裁**：`she`／`her` 這類詞位內替換也移交 Paradigm，
 由獨立 Sign 承擔成員身分；不再以同一 Sign 的 realization 模板替換作終局。
@@ -83,6 +90,10 @@ phon:                              realization:
 
 語意統一為 **分支 =(base, rules)**:base 預設為 sign 的深層模板,rules 預設空。
 只有模板的分支 = `(模板, [])`,是新語意的特例。
+
+> **2026-12-01 收縮**:分支 body 的模板部分已被 §3 B4 禁止,終局的分支只剩
+> `(sign 深層模板, rules)`。下方表示統一與 fragment 結構仍有效:它們描述既有語料
+> 與遷移期的解析,不是對模板分支的鼓勵。
 
 **表示也統一:phon 模板一律存成 fragment,單行也是。** 曾讓單行 `/…/` 留在純量
 `PhonTemplate` 以求 digest 不動,但那使同一件事有兩種節點結構——純量**不產生節點**
@@ -158,11 +169,24 @@ material.phon = if let Some(realized) = token.realized_phon_input() { ... }  // 
 
 | 層 | 何時跑 | 對象 |
 |---|---|---|
-| **realization 規則** | 逐構式,展開槽之後 | 該構式的產物 |
-| **`@stage` 一般音變** | Tshiatūn 最後一趟 | 整個 phrase |
+| **Sign 局部 `phon:` 規則**(含繼承自非 global trait 者) | 逐層,模板展開(槽已填入內層實現形)之後 | 該 Sign 的產物 |
+| **realization 分支規則** | 逐層,緊接局部規則之後 | 該 Sign 的產物 |
+| **global trait 的 `@stage` 一般音變** | Tshiatūn 最後一趟 | 整個 phrase |
 
-前者**循環**(cyclic),後者**後循環**(post-cyclic)。這是 Lexical Phonology 的標準分層。
+前兩者**循環**(cyclic),後者**後循環**(post-cyclic)。這是 Lexical Phonology 的標準分層。
 `{$slot.X}s` 的 /s/~/z/~/əz/ 同位異形歸後循環,架構上乾淨。
+
+每層的順序是:**模板展開 → Sign 局部規則 → 命中分支的規則**。兩種循環規則都只含
+DSL 域宣告與該 Sign 的規則,不含全域規則;同一套順序在根節點、derived token filler
+與 stored filler 三條路徑一致(`system/phon.rs` 的 `realize_phon`、`construction.rs`
+的 filler realization)。
+
+**2026-12-01 擁有者裁定**:此前 Sign 局部規則只在該 Sign 是推導根節點時接在全域規則
+之後、對整個 phrase 跑一次;作為填入值時從未被收集,也沒有診斷——靜默丟失,迫使
+作者以單值假特徵加 realization case 來讓無條件規則生效。裁定改為上表的循環套用,
+並接受根節點的次序變更(由「全域之後、整個 phrase」改為「全域之前、只作用於該 Sign
+的產物」)。登記為 **I39**;測試與迴歸見
+[驗證紀錄](../verification/realization-cyclic-local_2026-12-01.md)。
 
 ---
 
@@ -184,8 +208,9 @@ material.phon = if let Some(realized) = token.realized_phon_input() { ... }  // 
 | # | 碼 | 條件 | 級別 |
 |---|---|---|---|
 | B1 | `TEMPLATE_ADJACENT_SLOTS_FUSED` | 相鄰 `{$slot.X}{$slot.Y}` 無分隔 | Warning(融合對非串接形態合法) |
-| B2 | `REALIZATION_RULE_WITHOUT_BASE` | 分支只有規則但無深層模板 | Error |
+| B2 | `REALIZATION_RULE_WITHOUT_BASE` | 分支帶規則但 sign 沒有深層模板(B4 後分支本身不再提供 base) | Error |
 | B3 | `REALIZATION_RULES_INERT` | 分支帶規則卻對展開形無作用 | `CaseRecord.diagnostic_code`(執行期) |
+| B4 | `REALIZATION_TEMPLATE_FORBIDDEN` | 分支(含巢狀 case)回傳 `/…/` 模板,不論是否帶規則 | I40 裁定為禁止;英文庫 D1–D3、D5 遷移完成前暫為 Warning,模板照舊求值 |
 
 ### C. changeset / `.chg`
 
@@ -208,6 +233,11 @@ C1/C3 免費得到,是 P93「不新增 `Expression` variant、改用既有 `DimF
 | D4 | `EnglishPluralNP`、std:cxg 的 `PrefixNegation` / `SuffixNegation` | 三處相鄰槽補 `+` | 可做;三處皆為真缺陷,但 **B1 只抓到第一處**(見 §5 覆蓋缺口) |
 | D5 | #1 `she`/`her` | **2026-09-12 補裁：移為獨立 Sign，由 Paradigm 選擇**；取代先前「不動」安排 | 待遷移 |
 | D6 | #5–#8 硬編 `is`/`does` | `EnglishBE`／`EnglishDO` 選 stored Sign | **V3 已完成** |
+| D7 | 教學與測試語料的模板分支:`tutorials/sem-prag-encoding/encoding.lang` 的 `Give`(`pa-` 前綴)、`tutorials/partial-value-calls/past.lang` 的 `DefaultPast`(`SING` 分支以模板去掉 `ed`)、`crates/language/tests/fixtures/tutorial_complete.lang` 的 `TutorialNP`(`{$slot.stem}s`) | 改為規則分支:`Give` respectful 分支 `* => pa / # _`;`DefaultPast` 深層模板改 `/{$slot.stem}/`,base 分支 `* => ed / _ #`、`SING` 分支只留 `i => a`;`TutorialNP` plural 分支 `* => s / _ #`。表層不變(`paagibo`、`walked`／`sang`、`dogs`) | **2026-12-01 完成** |
+
+2026-12-01 D7 遷移後,B4 Warning 只出現在英文庫:`she`(D5)、`EnglishCountNounForm`(D3)、
+`EnglishIntransitiveClause`／`EnglishSVOTransitiveClause`(D1/D2)。這四處遷移後,B4 才能升為 Error。
+`sem_roles_self_phon_realization_v1.md` 以這些英文庫 Sign 為例的段落已標為遷移期寫法。
 
 **D6 的 V3 解法**不是把字串分支搬到另一個構式，而是讓 `is`／`does` 成為帶範疇的
 獨立 Sign，由具名 Paradigm 在 frozen bundle 上 first-match，consumer 再用 deferred
@@ -326,6 +356,7 @@ PFM 的 rule block),但這是獨立語意決定。
 (b) 復用多,但巢狀推導時會套到整個 phrase 而非只有本構式的產物。
 
 **本輪取 (a)**,與 §2.1 的循環分層一致。`word.rs:138` 的「小規則組」已有同形作法可參照。
+2026-12-01 起 Sign 局部規則也走同一趟,排在分支規則之前(§2.1)。
 
 ---
 

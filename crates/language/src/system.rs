@@ -2269,7 +2269,7 @@ impl CompiledSystem {
         );
         occurrences.extend(final_occurrences);
 
-        let program = self.phon_program(&token)?;
+        let program = self.phon_program()?;
         // `token` 是上方 `evaluate_applied_sign` 解構出來的 `SignValue::Applied`。
         let evaluated = EvaluatedToken::already_evaluated(token);
         let realization = self.realize_phon(&evaluated)?;

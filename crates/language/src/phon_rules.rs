@@ -40,6 +40,18 @@ pub(crate) fn apply(
         .map_err(|error| RuleError::Runtime(error.to_string()))
 }
 
+/// A Sign's own phon rules (inherited non-global trait rules included).
+/// They are cyclic: each realization runs them on that Sign's product only.
+pub(crate) fn local_rules(sign: &crate::SignDef) -> Vec<&crate::Rule> {
+    sign.items
+        .iter()
+        .filter_map(|item| match item {
+            crate::SignItem::Rule(rule) if rule.dim == crate::Dim::Phon => Some(rule),
+            _ => None,
+        })
+        .collect()
+}
+
 /// A realized phon string must no longer contain DSL references or delimiters.
 /// Keep the caller's error type and input untouched; this is only a predicate.
 pub(crate) fn is_pure_input(input: &str) -> bool {

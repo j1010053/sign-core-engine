@@ -31,7 +31,7 @@
 | D1–D14 | [語法 v0.2 凍結附錄](specifications/03_語法規格_v0.2_凍結附錄.md)；後續修改依 v0.3 的明示決策 |
 | D15–D28 | [音變 DSL 語法 v0.3](specifications/02_語法規格_v0.3.md) |
 | A1–A4／B5–B9／C10–C11 | [執行語意](specifications/04_執行語意規格_v0.1.md) |
-| I 系列（含 I19–I37） | [實作決策 §9](implementation/05_M0實作參照_v1.0.md)；I30 修訂並列 feature 合併，I31 定義 export／限定名稱，I32 定義巢狀宣告與型別傳遞，I33 統一 Sign／trait 作用域與接收者成員，I34 統一 case 求值並取消命中後回退，I35 接通 Sign 實例型別與 token 推導，I36 加入具名型別實參，I37 加入未綁參數 base 與 Sign 值呼叫 |
+| I 系列（含 I19–I40） | [實作決策 §9](implementation/05_M0實作參照_v1.0.md)；I30 修訂並列 feature 合併，I31 定義 export／限定名稱，I32 定義巢狀宣告與型別傳遞，I33 統一 Sign／trait 作用域與接收者成員，I34 統一 case 求值並取消命中後回退，I35 接通 Sign 實例型別與 token 推導，I36 加入具名型別實參，I37 加入未綁參數 base 與 Sign 值呼叫，I38 定義 D23 lazy reparse，I39 讓 Sign 局部 phon 規則循環套用，I40 禁止 realization 分支模板 |
 | P1–P19 | [修補彙整 01–04 §1](architecture/架構修補彙整_01-04_v1.0.md)；P7→P14，P19 的 nativization 放置由 P56／P58／P64 覆寫 |
 | P20–P64 | [修補彙整 05–11 §1](architecture/架構修補彙整_05-11_v1.0.md)；個別修補保留推導和細部契約 |
 | P65–P68 | [授權面與封裝面分離提案](architecture/架構修補12_授權面與封裝面分離_v0.1_提案.md)，未定案 |

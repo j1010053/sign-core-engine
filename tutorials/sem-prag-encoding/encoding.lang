@@ -74,9 +74,8 @@ sign Give:
         realization:
             case $self.prag.register:
                 == respectful:
-                    /pa{$slot.subject}gi{$slot.object}/
+                    * => pa / # _
                 base:
-                    /{$slot.subject}gi{$slot.object}/
 
 /* Embedding keeps the inner proposition, but does not inherit its force. */
 sign Report:

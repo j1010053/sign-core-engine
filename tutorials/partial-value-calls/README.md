@@ -12,7 +12,7 @@ PAST()(stem: GO())
 PAST()(stem: SING())
 ```
 
-補入 WALK 後使用一般 `ed` 模板；GO 由內層 `GO_SUPPLETION` paradigm 選出 WENT；SING 由 phon realization 分支保留詞幹並執行 `i => a`。結果分別是 `walked`、`went`、`sang`。範例中的兩個 paradigm 目前只有 base 成員，後續可依已宣告的 bundle 增加選擇列。
+DefaultPast 的深層模板只有 `/{$slot.stem}/`。補入 WALK 後走 realization 的 base 分支，以插入規則 `* => ed / _ #` 加上 `ed`；GO 由內層 `GO_SUPPLETION` paradigm 選出 WENT；SING 命中 realization 分支，只執行 `i => a`，不加 `ed`。結果分別是 `walked`、`went`、`sang`。範例中的兩個 paradigm 目前只有 base 成員，後續可依已宣告的 bundle 增加選擇列。
 
 傳入另一個構式時，可以呼叫槽內的 Sign 值：
 

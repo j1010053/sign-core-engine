@@ -129,4 +129,35 @@ fn a_rule_only_branch_with_a_deep_template_is_fine() {
         "有 base 不該報錯: {:?}",
         codes(&source)
     );
+    assert!(
+        !codes(&source).contains(&"REALIZATION_TEMPLATE_FORBIDDEN".to_owned()),
+        "純規則分支不該被當成模板: {:?}",
+        codes(&source)
+    );
+}
+
+/// G3:分支裡的 `/…/` 模板(單獨或連同規則)都屬收縮對象。遷移期為 Warning。
+#[test]
+fn templates_in_realization_branches_are_flagged() {
+    for body in [
+        "\x20                   /in/\n",
+        "\x20                   /in/\n\x20                   i => a\n",
+    ] {
+        let source = format!(
+            "{HEAD}sign Templated:\n\
+\x20   belongs Piece\n\
+\x20   phon:\n\
+\x20       /an/\n\
+\x20       realization:\n\
+\x20           case:\n\
+\x20               base:\n{body}"
+        );
+        let report = check_language(&Language::parse(&source).expect("parse"));
+        let found = report
+            .diagnostics()
+            .iter()
+            .find(|d| d.code == "REALIZATION_TEMPLATE_FORBIDDEN")
+            .unwrap_or_else(|| panic!("分支模板應警告: {:?}", codes(&source)));
+        assert_eq!(found.severity, conlang_language::Severity::Warning);
+    }
 }

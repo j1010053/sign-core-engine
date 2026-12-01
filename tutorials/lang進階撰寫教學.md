@@ -233,8 +233,13 @@ value 可以保留待檢查條件，但需要飽和結果的 `derive` 不能把�
 ## 4. realization：用規則派生音段
 
 可派生屈折在 realization 分支寫音段規則；補充形以 Paradigm 選獨立 Sign，
-槽的排列放在構式深層模板。現行引擎仍接受過渡期的模板替換；分支可以是
-`(base, rules)`，省略 base 沿用深層模板，省略 rules 表示沒有音段變换。
+槽的排列放在構式深層模板。分支只放規則，base 一律是 Sign 的深層模板；
+空分支（如 `base:`）表示沒有音段變換。分支內寫 `/…/` 模板會得到
+`REALIZATION_TEMPLATE_FORBIDDEN`（I40；英文庫遷移期為 Warning，之後升為 Error）。
+
+不受範疇條件控制的規則不必包成 case：直接寫在 Sign 自己的 `phon:` 底下（I39）。
+這些局部規則與分支規則一樣逐層套用：Sign 不論是推導根節點還是填入別的構式，
+都依「模板展開 → 局部規則 → 命中分支的規則」實現自己的產物，再交給外層。
 
 完整範例：`stem` 構式把 input 的 a 在 past 下變成 e；present 保留 a。
 
@@ -280,10 +285,10 @@ stored filler 路徑也會執行自己的 realization；測試變體將 stem 改
 詞條、固定 past，再填入 wrapper，
 驗證 occurrence 記錄為 e，而非回退成 deep a。
 
-目前 realization 的 M0 規則支援音段替換（例如 `a => e`），不支援以 `*` 作為
-selector 的插入規則；需要增添音段時，先用模板分支或末端音變 pipeline 表達。
-realization 規則逐構式在槽展開後執行；一般 `@stage` 音變在末端 Tshiatūn pipeline
-執行，兩種次序不要混用。詳細契約見[realization 規則分支](../docs/implementation/realization收縮與規則分支_v0.1.md)。
+需要增添音段時寫插入規則（例如 `* => er / _ #`），多音段實現須寫成單一 token
+（`er` 而非 `e r`，P95）。局部規則與 realization 規則逐層在槽展開後執行；
+global trait 的一般 `@stage` 音變在末端 Tshiatūn pipeline 對整個片語執行一次，
+兩種次序不要混用。詳細契約見[realization 規則分支](../docs/implementation/realization收縮與規則分支_v0.1.md)。
 
 <a id="phonology"></a>
 ## 5. 在 `.lang` 內放音系規則

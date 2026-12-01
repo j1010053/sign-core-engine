@@ -2008,7 +2008,7 @@ impl crate::case_eval::CaseHost for FillerPhonHost<'_> {
         .map_err(|message| self.invalid(message))
     }
     fn base(&self) -> Result<String, CxgError> {
-        Ok(self.default.clone())
+        self.local(self.default.clone())
     }
     fn leaf(
         &mut self,
@@ -2030,14 +2030,15 @@ impl crate::case_eval::CaseHost for FillerPhonHost<'_> {
 
 impl crate::case_eval::PhonHost for FillerPhonHost<'_> {
     fn expand(&self, template: &str) -> Result<String, CxgError> {
-        match self.source {
-            FillerPhonSource::Applied(token) => token.expand_phon_template(template),
-            FillerPhonSource::Stored(_) => Ok(template
+        let expanded = match self.source {
+            FillerPhonSource::Applied(token) => token.expand_phon_template(template)?,
+            FillerPhonSource::Stored(_) => template
                 .strip_prefix('/')
                 .and_then(|s| s.strip_suffix('/'))
                 .unwrap_or(template)
-                .to_owned()),
-        }
+                .to_owned(),
+        };
+        self.local(expanded)
     }
     fn rules(&self, input: &str, rules: &[&crate::Rule]) -> Result<String, CxgError> {
         use crate::case_eval::CaseHost;
@@ -2049,6 +2050,23 @@ impl crate::case_eval::PhonHost for FillerPhonHost<'_> {
         // Construction's low-level occurrence API has no Sign application
         // service. Keep this existing capability boundary explicit.
         Err(self.invalid("phon projection applications require system evaluation; unavailable in filler realization".to_owned()))
+    }
+}
+
+impl FillerPhonHost<'_> {
+    /// The filler Sign's own phon rules, run cyclically on its template output
+    /// before any realization branch rules (same order as `realize_phon`).
+    fn local(&self, input: String) -> Result<String, CxgError> {
+        use crate::case_eval::PhonHost;
+        let sign = match self.source {
+            FillerPhonSource::Stored(sign) => sign,
+            FillerPhonSource::Applied(token) => &token.rule_sign,
+        };
+        let rules = crate::phon_rules::local_rules(sign);
+        if rules.is_empty() {
+            return Ok(input);
+        }
+        self.rules(&input, &rules)
     }
 }
 
@@ -2088,23 +2106,24 @@ fn realize_stored_filler(
         SignItem::Realization(realization) => Some(realization),
         _ => None,
     });
-    let input = if let Some(realization) = realization {
-        crate::case_eval::evaluate(
-            &realization.expression,
-            &mut FillerPhonHost {
-                source,
-                default,
-                filler: &material.name,
-                reg,
-                declarations,
-                records: &mut material.committed_cases,
-            },
-        )?
-        .value
-    } else if matches!(source, FillerPhonSource::Stored(_)) {
+    if realization.is_none()
+        && matches!(source, FillerPhonSource::Stored(_))
+        && crate::phon_rules::local_rules(sign).is_empty()
+    {
         return Ok(());
+    }
+    let mut host = FillerPhonHost {
+        source,
+        default,
+        filler: &material.name,
+        reg,
+        declarations,
+        records: &mut material.committed_cases,
+    };
+    let input = if let Some(realization) = realization {
+        crate::case_eval::evaluate(&realization.expression, &mut host)?.value
     } else {
-        default
+        crate::case_eval::CaseHost::base(&host)?
     };
     if !crate::phon_rules::is_pure_input(&input) {
         return Err(CxgError::ImpureFillerRealization {

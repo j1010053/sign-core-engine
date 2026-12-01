@@ -167,7 +167,13 @@ sign EnglishCountNounForm:
                     /{$slot.stem}/
 ```
 
-`realization:` branch 是完整 phon template。guard 只能讀 `$self` 與 frozen `$slot`，不能寫 Syn/Sem/Prag。按書寫順序 first-match；Error 不進 fallback；所有 guard Unmatched 時使用 deep/default template。選中後先展開 `{$slot.NAME}`，若仍有 `{...}`、`$self`、`$slot` 或非 phon metadata，即為 error。
+> **已被 I39／I40 修訂（2026-12-01）**：分支不再是完整 phon template，只放受範疇條件控制的
+> 音段規則；上例的模板分支是英文庫待遷移的寫法（D3），驗證時只得到
+> `REALIZATION_TEMPLATE_FORBIDDEN` Warning。實現順序改為「深層模板展開 → Sign 局部規則 →
+> 命中分支的規則」，見[realization 收縮 §2.1、§3](../implementation/realization收縮與規則分支_v0.1.md)。
+> 本段其餘 guard 與純字串檢查仍有效。
+
+`realization:` branch 是完整 phon template（歷史描述，見上方修訂）。guard 只能讀 `$self` 與 frozen `$slot`，不能寫 Syn/Sem/Prag。按書寫順序 first-match；Error 不進 fallback；所有 guard Unmatched 時使用 deep/default template。選中後先展開 `{$slot.NAME}`，若仍有 `{...}`、`$self`、`$slot` 或非 phon metadata，即為 error。
 
 展開結果是透明的 `RealizedPhonInput(String)`。只有這個純字串被交給 Tshiatūn；realization trace、source line 和 reads 留在 language runtime。surface 從不存入 Language 或 Sign。已實現的 transient token 可保留純 input 以便作為下一個 construction 的 filler，但它不是 phonological surface。
 
@@ -231,6 +237,9 @@ phon template 內的空白是結構性的詞界，不是事後排版：
 多層嵌套循環的上限與相關提案見《架構修補13》。
 
 ### 4.2 觀察：deep template 是 realization 的無條件分支（未裁定）
+
+> 2026-12-01 注：下例的 `/her/` 模板分支已被 I40 禁止，`she`／`her` 依 D5 補裁改為獨立 Sign 由
+> Paradigm 選擇（英文庫待遷移）。本節保留為表示層的觀察紀錄。
 
 **現況是一件事被拆成兩個 `SignItem`**：
 

@@ -196,7 +196,8 @@ sidecar、export 與 Query catalog 都有獨立的 Paradigm 身分，lexicon 則
 不要直接刪掉舊模板而沒有補好 consumer 與成員。
 
 BE／DO 的庫 consumer 已使用 Paradigm；she／her 與部分語序仍有遷移待辦。
-現行引擎仍接受模板替換，不表示模板替換是這些功能的終局模型。
+realization 分支的模板替換已被 I40 禁止；英文庫遷移完成前只報
+`REALIZATION_TEMPLATE_FORBIDDEN` Warning，新寫的成員替換應交給 Paradigm。
 逐 slot 的不同選擇 context 也不能從 consumer-wide bundle 自動推導。
 
 <a id="new-syntax"></a>

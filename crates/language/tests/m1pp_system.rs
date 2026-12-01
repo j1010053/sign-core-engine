@@ -138,6 +138,10 @@ Symbol b
 Symbol p
 Class vowel {a}
 
+global trait Sandhi:
+    phon:
+        p => b / _ ## b @stage phrase
+
 sign left:
     phon:
         /ap/
@@ -153,7 +157,6 @@ sign Phrase:
             right [*]
     phon:
         /{$slot.left} {$slot.right}/
-        p => b / _ ## b @stage phrase
 "#;
     let system = compile_system(Language::parse(source).unwrap()).unwrap();
     let derivation = system
@@ -170,7 +173,7 @@ sign Phrase:
     assert_eq!(derivation.realization.input.as_str(), "ap ba");
     assert_eq!(derivation.token.phon_form().unwrap(), "ap ba");
     assert_eq!(derivation.surface, "ab ba");
-    let output = &derivation.phon_steps.last().expect("local phon rule").word;
+    let output = &derivation.phon_steps.last().expect("global phon rule").word;
     assert_eq!(
         output
             .morph
@@ -203,7 +206,9 @@ fn derived_token_can_fill_another_construction() {
         )
         .unwrap();
 
-    assert_eq!(wrapped.phon_form().unwrap(), "xdogrun");
+    // Clause's own `o => u` is cyclic: it is settled on Clause's product
+    // before Wrapper reads the filler, so it is not lost in filler position.
+    assert_eq!(wrapped.phon_form().unwrap(), "xdugrun");
     assert_eq!(
         wrapped
             .sem

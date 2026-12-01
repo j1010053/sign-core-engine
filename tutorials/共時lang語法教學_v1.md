@@ -496,12 +496,12 @@ autofill。各成員若有相同 slot 介面，`TutorialBE()` 也可先回傳 pa
 <a id="section-8"></a>
 ## 8. 一個 deep sign，多個 surface realization
 
-`phon:` 的 `/.../` 是 deep/default template；`realization:` 依 finalized token 第一匹配選 phon 分支；分支可含模板與音段規則，省略模板時沿用 deep template。選定後展開 `{$slot.NAME}`，確認只剩純 phon 字串，才交給 Tshiatūn 音變。詞界由 phon phrase 保存，`surface_phrase` 最後映射成空格；surface 永不寫回 sign。
+`phon:` 的 `/.../` 是唯一的 deep template；`realization:` 依 finalized token 第一匹配選 phon 分支，分支只放音段規則（空分支表示不變）。實現時先展開 `{$slot.NAME}`，再跑 Sign 自己寫在 `phon:` 下的局部規則，最後跑命中分支的規則；確認只剩純 phon 字串，才交給 Tshiatūn 的全域音變（I39）。詞界由 phon phrase 保存，`surface_phrase` 最後映射成空格；surface 永不寫回 sign。
 
 使用此片段前，請在檔案開頭的 inventory 區補上 `Symbol s`（與 §1 的 Symbol 並列，
 不能插在 trait／sign 定義之後），才能輸出複數字尾。
 
-<!-- conlang-test: template-realization -->
+<!-- conlang-test: rule-realization -->
 ```lang
 sign TutorialNP:
     belongs TutorialNominal
@@ -513,15 +513,14 @@ sign TutorialNP:
         realization:
             case:
                 $self.syn.number == plural:
-                    /{$slot.stem}s/
+                    * => s / _ #
                 base:
-                    /{$slot.stem}/
 ```
 
-上面的模板替換仍是目前支援的表面，並非 realization 的終局職責。新撰寫的可派生
-屈折應優先用[realization 音段規則](lang進階撰寫教學.md#realization-rules)；
-補充形成員由 Paradigm 選擇，槽排列由 Sign 深層模板承擔。`she`／`her` 與語序
-案例仍有庫遷移待辦，不能由模板範例推定所有遷移已完成。
+`* => s / _ #` 是插入規則：在詞尾加 `s`。分支裡不能另寫 `/…/` 模板（I40，
+`REALIZATION_TEMPLATE_FORBIDDEN`）：槽排列由 Sign 深層模板承擔，補充形成員由
+Paradigm 選擇。更多寫法見[realization 音段規則](lang進階撰寫教學.md#realization-rules)。
+英文庫的 `she`／`her` 與主謂一致案例仍有遷移待辦，目前只會收到 Warning。
 
 Rust 端以 `DerivationContext::new().feature(Dim::Syn, "number", "plural")` 約束同一個 `TutorialNP` deep SignId。這是 occurrence constraint，不是 priority override；與固定值或規則結果衝突時在 phon 前失敗。
 
@@ -596,9 +595,8 @@ sign TutorialNP:
         realization:
             case:
                 $self.syn.number == plural:
-                    /{$slot.stem}s/
+                    * => s / _ #
                 base:
-                    /{$slot.stem}/
 
 sign TutorialClause:
     belongs TutorialClauseFrame
